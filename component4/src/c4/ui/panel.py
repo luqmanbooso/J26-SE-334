@@ -255,7 +255,7 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
                 variables["status"].set(f"Error: {error}")
                 return
             run_async(action_buttons, lambda: controller.heal_last_failure(
-                result, "lexical", threshold, verify=True, config_path=variables["config"].get()), _show_heal)
+                result, controller.preferred_embedder(), threshold, verify=True, config_path=variables["config"].get()), _show_heal)
 
     healing = card("D  Healing result", "Auditable confidence, narrowing, candidates, diff, and versions")
     healing_box = ctk.CTkTextbox(healing, height=190, state="disabled", font=ctk.CTkFont(family="Consolas", size=10))
@@ -292,7 +292,7 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
     button(offline, "Load sample", _load_sample, theme["warning"])
     button(offline, "Heal (no device)", lambda: run_async(action_buttons,
         lambda: controller.offline_heal(variables["script"].get(), int(variables["step"].get()),
-            variables["hierarchy"].get(), variables["baseline"].get() or None, "lexical"), _show_heal))
+            variables["hierarchy"].get(), variables["baseline"].get() or None, controller.preferred_embedder()), _show_heal))
 
     logs = card("F  Log", "Panel messages are also sent to the shared HEART log")
     log_box = ctk.CTkTextbox(logs, height=80, state="disabled", font=ctk.CTkFont(family="Consolas", size=10))

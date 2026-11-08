@@ -6,6 +6,7 @@ import difflib
 import json
 import re
 import shutil
+from importlib.util import find_spec
 from dataclasses import dataclass, field
 from pathlib import Path
 from collections.abc import Callable
@@ -365,6 +366,11 @@ class C4DemoController:
             source=document.source, session_id=journey.session_id,
             app_version=document.app_version, source_file=source_file,
         )
+
+    @staticmethod
+    def preferred_embedder() -> str:
+        """Sentence-BERT when it is installed, otherwise the lexical embedder."""
+        return "sbert" if find_spec("sentence_transformers") else "lexical"
 
     def _embedder(self, value: Embedder | str | None) -> Embedder:
         selected = value or self.embedder or "lexical"
