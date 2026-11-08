@@ -8,11 +8,14 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from c4.c3_interface.contract import C3Verdict
 from c4.execution.models import ExecutionResult, FailureKind
 from c4.execution.service import ExecutionService
 from c4.healing.baseline import BaselineStore
 from c4.healing.engine import HealingEngine
 from c4.healing.models import HealingConfig, HealingDecision, HealingStatus
+from c4.healing.policy import c3_blocks_healing
+from c4.healing.script_ast import StepNotFoundError, extract_step
 from c4.store.repository import TestRepository
 from c4.synthesis.service import SynthesisResult
 
@@ -62,8 +65,14 @@ class HealingService:
         execution_result: ExecutionResult,
         run_dir: Path,
         test_id: str,
+        c3_verdict: C3Verdict | None = None,
     ) -> HealingOutcome:
-        """Heal locator failures and rerun each accepted replacement."""
+        """Heal locator failures and rerun each accepted replacement.
+
+        ``c3_verdict`` is C3's reading of the failure screen. A confident missing-component
+        or frozen-screen finding means the element is gone because of a defect, so the
+        test is left unchanged instead of being repaired around it.
+        """
         rounds: list[HealingRound] = []
         versions: list[int] = []
         healed_path: Path | None = None
@@ -81,6 +90,17 @@ class HealingService:
         if self.repository and not self.repository.history(test_id):
             versions.append(
                 self.repository.add_version(test_id, current_script, "synthesized", None, None)
+            )
+        if c3_blocks_healing(c3_verdict, self.config):
+            step_index = execution_result.failure.step_index or 0
+            decision = self._veto_decision(current_script, step_index, c3_verdict)
+            return self._write(
+                run_dir,
+                HealingOutcome(
+                    final_status="refused",
+                    rounds=[HealingRound(decision=decision)],
+                    versions=versions,
+                ),
             )
         current_execution = execution_result
         for round_number in range(1, self.config.max_heal_rounds + 1):
@@ -181,6 +201,27 @@ class HealingService:
                 rounds=rounds,
                 final_script_path=str(healed_path) if healed_path else None,
                 versions=versions,
+            ),
+        )
+
+    def _veto_decision(self, script: str, step_index: int, verdict: C3Verdict) -> HealingDecision:
+        try:
+            step = extract_step(script, step_index)
+            action, locator = step.action, {"by": step.by, "value": step.value}
+        except StepNotFoundError:
+            action, locator = None, {}
+        return HealingDecision(
+            status=HealingStatus.REFUSED_VISUAL_DEFECT,
+            step_index=step_index,
+            action=action,
+            original_locator=locator,
+            embedder=self.engine.embedder.name,
+            threshold=self.config.confidence_threshold,
+            latency_ms=0.0,
+            reason=(
+                f"C3 reports {verdict.defect_type} on the failure screen "
+                f"(confidence {verdict.confidence:.2f}); the element is missing because of a "
+                "defect, so a locator repair would hide it."
             ),
         )
 

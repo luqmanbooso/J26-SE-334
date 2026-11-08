@@ -174,12 +174,16 @@ class Pipeline:
             record_status = "executed"
             c3_verdict = result.c3_verdict
             c3_status = result.c3_status
+            failure_verdict = None
             if execution.failure is not None:
                 handoff = self._c3_execution_handoff(
                     journey, execution, root / safe_id
                 )
                 if handoff is not None:
                     c3_verdict, c3_status = handoff
+                    # Only a verdict for the failure screen may block a repair; the
+                    # one from synthesis describes a different screen.
+                    failure_verdict = c3_verdict if c3_status == "used" else None
                     if self.c3_strict and c3_status in {"unavailable", "invalid"}:
                         record_status = "error"
             baseline_store = getattr(self.healer, "baseline_store", None)
@@ -197,7 +201,11 @@ class Pipeline:
                 and execution.failure.kind is FailureKind.LOCATOR_NOT_FOUND
             ):
                 healing = self.healer.heal_and_rerun(
-                    result, execution, root / safe_id, safe_id
+                    result,
+                    execution,
+                    root / safe_id,
+                    safe_id,
+                    c3_verdict=failure_verdict,
                 )
                 record_status = (
                     "healed"

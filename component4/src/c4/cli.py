@@ -46,6 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     run.add_argument("--embedder", choices=("sbert", "lexical"), default="sbert")
     run.add_argument("--heal-threshold", type=float, default=0.5)
     run.add_argument("--max-heal-rounds", type=int, default=3)
+    run.add_argument("--c3-veto-confidence", type=float, default=0.8)
     journeys = subparsers.add_parser("journeys")
     journeys.add_argument("--telemetry")
     journeys.add_argument("--source", choices=("sentry", "crashlytics", "trace"), default="sentry")
@@ -133,6 +134,7 @@ def main(argv: list[str] | None = None) -> int:
                 embedder=args.embedder,
                 confidence_threshold=args.heal_threshold,
                 max_heal_rounds=args.max_heal_rounds,
+                c3_veto_confidence=args.c3_veto_confidence,
             )
             healer = HealingService(
                 HealingEngine(
