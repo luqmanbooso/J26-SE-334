@@ -89,6 +89,16 @@ and the replacement locator matches exactly one element on the screen.
 7. Telemetry-only fallback descriptors use only the locator and selected
    journey context; they do not dump an entire context object.
 
+## C3 veto
+
+When C3 inspects the failure screen and reports a `missing_component` or `frozen_state`
+defect with confidence of at least `c3_veto_confidence` (default 0.8), no repair is
+attempted: the element is missing because of a defect, and a new locator would hide it.
+The decision is recorded with status `refused_visual_defect` and the reason, nothing is
+re-run, and no version is written. Any other defect type, lower confidence, an
+inconclusive verdict, or no real verdict leaves the normal checks in charge. The veto
+only ever refuses; it never makes a repair easier to accept.
+
 ## What verified means
 
 A repair is reported as verified only when the repaired script is re-run on the
@@ -98,8 +108,8 @@ A suggested repair that has not been re-run is reported as suggested only.
 
 ## Limitations and future scope
 
-- The desktop panel runs the lexical embedder. It reuses a baseline only after
-  a passing run of the same script; otherwise rule R6 is skipped.
+- A baseline is reused only after a passing run of the same script; otherwise
+  rule R6 is skipped.
 - Healing does not cover timing, element-state, or flow changes such as an
   inserted screen. Each would need its own repair and safety rule.
 - An unexpected screen is refused, not repaired. On a real AndroR2 failure the

@@ -23,40 +23,44 @@ flowchart LR
     TEL["Sentry / Firebase Crashlytics"]
     USERS --> TEL
   end
+  TRACES["Step traces from datasets (evaluation)"]
   APP --> C3["C3: judges each screen for visual and non-crash defects"]
   C3 -->|"verdicts"| C4["C4: telemetry-driven test synthesis and self-healing"]
   TEL --> C4
+  TRACES --> C4
   C4 --> JC["Journey creation"]
   JC --> SYN["Synthesis, execution and safe healing"]
-  SYN -->|"failure screen + UI hierarchy"| C3
-  C4 -->|"journey seed (exported by C4; consumed by C1 and C2)"| C1C2["C1 / C2"]
+  SYN -->|"failure screen + UI hierarchy; the verdict can block a repair"| C3
+  C4 -. "journey seed exported by C4 for C1 / C2" .-> C1C2["C1 / C2"]
   APP -. "planned: failure logs, not implemented" .-> C4
 ```
 
 C1 and C2 create the conditions and input that expose failures, C3 judges what
 is on screen, and C4 turns real failures into regression tests and keeps them
 working as the UI changes. C4 uses production telemetry and C3 verdicts; the
-explicit `--no-c3` mode is reserved for offline tests and ablation runs.
+explicit `--no-c3` mode is reserved for offline tests and ablation runs. C4
+exports a journey seed for C1 and C2 as an export contract (the dotted arrow).
 
 ## How C4 works
 
 ```mermaid
 flowchart TD
-  A["Sentry / Crashlytics JSON or JSONL"] --> B["Ingestion: normalise events, drop malformed and duplicate records"]
+  A["Sentry / Crashlytics JSON or JSONL, or step traces"] --> B["Ingestion: normalise events, drop duplicates, redact PII and tokens, quarantine malformed records"]
   B --> C["Sessionization: one failure journey per crash"]
-  C --> C4["C4 journey creation: build and export a versioned journey seed"]
-  C4 --> JC["Journey seed available for C4 synthesis"]
-  JC --> D["Synthesis: local Qwen3 via Ollama writes steps, then an Appium script is generated"]
-  V["C3 verdict and evidence"] --> D
+  C --> C4["Journey creation: build and export a versioned journey seed"]
+  C4 --> D["Synthesis: local Qwen3 via Ollama writes the steps, in parts for long journeys. Each response must parse, trace to the journey, cover every event and compile, or it is retried (up to 3 times)"]
+  V["C3 verdict (optional evidence)"] --> D
   D --> E["Execution: run on device through Appium, save run artifacts"]
-  E -->|"pass"| F["Done"]
+  E -->|"pass"| F["Done; the screens are saved as a baseline for later healing"]
   E -->|"other failure"| K["Recorded, no healing"]
-  E -->|"fail: locator not found"| G["Healing: compare old and new UI, narrow candidates, rank with Sentence-BERT"]
+  E -->|"fail: locator not found"| CF["C3 reads the failure screen (pipeline)"]
+  CF --> W{"Missing component or frozen screen?"}
+  W -->|"yes"| X["Refuse, script unchanged"]
+  W -->|"no, or no verdict"| G["Healing: compare with the baseline screen, narrow candidates, rank with Sentence-BERT"]
   G --> H{"Confident, unique match?"}
   H -->|"no"| I["Refuse, script unchanged"]
-  H -->|"yes"| J["Rewrite locator, re-run, store a new test version"]
-  C4 -->|"journey seed (exported by C4; consumed by C1 and C2)"| SEED["C1 / C2 seed hand-off"]
-  SEED -. "consumed by C1 and C2" .-> C1C2["C1 / C2"]
+  H -->|"yes"| J["Rewrite the locator and re-run; verified only if it passes; store a new version"]
+  C4 -. "journey seed exported for C1 / C2" .-> SEED["C1 / C2"]
 ```
 
 ## Synthesis checks
@@ -238,7 +242,9 @@ python -m evaluation.run_healing_eval --hierarchies evaluation\data\hierarchies 
 The checked-in `evaluation/samples/` files are fabricated smoke-test fixtures;
 real device dumps belong in the gitignored `evaluation/data/` directory. The
 lexical embedder is for smoke tests and CI only. Report results from the
-Sentence-BERT run. Outputs include scenarios, per-method results, summaries,
+Sentence-BERT run, with `--targets-per-screen 40`: the default of 3 builds too few
+scenarios (8 on the four real screens) to tell the methods apart. Outputs include
+scenarios, per-method results, summaries,
 threshold sweep, run metadata, and counts/reasons for skipped precondition or
 non-breaking mutations.
 
@@ -270,13 +276,22 @@ failing screen, and C4 uses it in test synthesis and failure diagnosis.
   `missing_component`, `unrendered_asset`, `functional_incongruence`,
   `frozen_state` and `other_defect`. Unknown values are mapped to
   `other_defect`.
-- C4 uses the verdict as evidence in the synthesis prompt and the failure
-  record. It does not modify layouts or application code.
+- C4 uses a verdict in three places: as evidence in the synthesis prompt
+  (only a real verdict, never a placeholder), in the failure record, and as a
+  safety check on healing. It does not modify layouts or application code.
+- **Healing veto.** When the failure screen is judged by C3 to have a
+  `missing_component` or `frozen_state` defect with confidence of at least 0.8
+  (`--c3-veto-confidence`), the element is gone because of a defect, so healing
+  is refused with status `refused_visual_defect` and the test is left unchanged.
+  Other defect types, low confidence, an inconclusive verdict, and a verdict
+  that was not actually obtained do not block a repair. The veto applies in the
+  pipeline and CLI, where C3 inspects the failure screen; the desktop panel
+  attaches C3 evidence at generation time only.
 
 **Evidence exchange**
 
 - After a failed run, C4 sends the saved `page_source.xml` and `screenshot.png`
-  to C3 and stores the response as `c3_verdict.json`.
+  to C3, stores the response as `c3_verdict.json`, and passes it to healing.
 - C4 reads the UI hierarchy from the Appium session and never runs
   `uiautomator dump`.
 - Every pipeline record carries a `c3_status`: `not_requested`, `used`,
@@ -350,6 +365,17 @@ ambiguity margin, and produce a locator that matches exactly one element
 (resource id, then accessibility id, then text). A refusal never modifies the
 original script, and every accepted repair is stored as a new version. Details:
 [`docs/healing-scope.md`](docs/healing-scope.md).
+
+What is demonstrated, and what is not. On four real device screens (68 in-scope
+scenarios) text, description and id changes were healed correctly, and removed
+elements were refused in 8 of 8 cases. The other rows of the table rest on the
+design and on unit tests with fixtures, not on real screens: moving an element or
+changing its class within a family does not break an id or text locator, so there
+was nothing to heal, and no valid real-screen scenario could be built for "id
+removed, text kept", a change of widget family, or lookalike elements. A
+positional XPath locator (`(//Class)[n]`) is healed only when the older screen is
+available. See the healing experiments in
+[`docs/experiment-log.md`](docs/experiment-log.md).
 
 ### Evaluation on AndroR2
 
@@ -445,6 +471,11 @@ experiment log).
   recorded so far.
 - A baseline exists only after a passing run of the same script on the earlier
   release; without one, rule R6 is skipped.
+- Healing on a real change between two releases of an app has not been
+  demonstrated: 11 release pairs were run and no locator broke. The healing
+  evaluation uses mutated real screens.
+- On those screens, structure alone matched or beat the combined structure and
+  Sentence-BERT method, so the contribution of the semantic layer is not shown.
 - There is no shared results store or REST bus in the repository; C4 writes
   files.
 - Live operation of the C3 link requires the C3 service to be running and to
