@@ -168,7 +168,14 @@ class CaptureBundle(BaseModel):
     hierarchy_status: str = Field(default="available", description="available, stale, missing, malformed")
     inter_modality_skew_ms: Optional[float] = Field(
         default=0.0,
-        description="Time difference between screenshot capture and hierarchy capture"
+        description="Gap between the screenshot finishing and the hierarchy dump finishing"
+    )
+    hierarchy_dump_ms: Optional[float] = Field(
+        default=None, description="Wall time of the hierarchy call (near zero when a cached dump was reused)"
+    )
+    previous_capture_id: Optional[str] = Field(
+        default=None,
+        description="Newest earlier capture of the same session and device: the frame the action started from",
     )
     capture_started_epoch_ms: Optional[int] = Field(default=None)
     capture_completed_epoch_ms: Optional[int] = Field(default=None)

@@ -61,6 +61,23 @@ def extract_foreground_package(device: AdbDevice) -> Optional[str]:
     return None
 
 
+def previous_session_capture_id(captures: List[CaptureBundle], device_serial: Optional[str] = None) -> Optional[str]:
+    """ID of the newest real capture in `captures` (chronological), or None.
+
+    This is the frame a C2 action started from: post-action frame n is the
+    pre-action frame of action n+1. Placeholder rows that the repository inserts
+    to satisfy foreign keys (no image) are skipped, and when both serials are
+    known a capture from a different device is never paired.
+    """
+    for cap in reversed(captures):
+        if not cap.image_sha256 or not cap.artifact_path:
+            continue
+        if device_serial and cap.device_serial and cap.device_serial != device_serial:
+            continue
+        return cap.capture_id
+    return None
+
+
 class CaptureService:
     """Service responsible for acquiring, validating, and persisting immutable evidence captures."""
 
@@ -126,6 +143,7 @@ class CaptureService:
         capture_started_epoch_ms = int(time.time() * 1000)
         capture_id = f"cap_{uuid.uuid4().hex[:12]}"
         warnings: List[str] = []
+        hierarchy_dump_ms: Optional[float] = None
 
         # 2. Acquire screenshot bytes
         if image_bytes_override:
@@ -143,11 +161,19 @@ class CaptureService:
             t_cap_end_mono = time.monotonic()
 
             fg_pkg = extract_foreground_package(device)
-            # Hierarchy capture with skew measurement
+            # Hierarchy capture with skew measurement. Skew is the gap between the
+            # moment the screenshot finished and the moment the hierarchy dump
+            # finished. Timing from before the dump would leave the dump itself
+            # (seconds on a real phone) out of the skew.
             try:
-                t_hier_mono = time.monotonic()
+                t_hier_start = time.monotonic()
                 raw_hierarchy = device.dump_hierarchy(max_age_s=0.5)
-                skew_ms = abs(t_hier_mono - t_cap_end_mono) * 1000.0
+                t_hier_end = time.monotonic()
+                hierarchy_dump_ms = round((t_hier_end - t_hier_start) * 1000.0, 2)
+                dumped_at = getattr(device, "last_dump_monotonic", None)
+                if not isinstance(dumped_at, (int, float)):
+                    dumped_at = t_hier_end
+                skew_ms = abs(dumped_at - t_cap_end_mono) * 1000.0
             except Exception as err:
                 raw_hierarchy = None
                 skew_ms = 0.0
@@ -185,12 +211,16 @@ class CaptureService:
         # 6. Atomic artifact write with SHA-256
         artifact_path, sha256_hex = self._repo.save_image_artifact(capture_id, image_bytes)
 
-        # 7. Persist immutable CaptureBundle
+        # 7. Persist immutable CaptureBundle, linked to the frame just before it
+        resolved_serial = device_serial or (getattr(device, "serial", None) if device else None)
+        previous_capture_id = previous_session_capture_id(existing_captures, resolved_serial)
         bundle = CaptureBundle(
             capture_id=capture_id,
             session_id=session_id,
             action_id=action_id,
-            device_serial=device_serial or (getattr(device, "serial", None) if device else None),
+            previous_capture_id=previous_capture_id,
+            hierarchy_dump_ms=hierarchy_dump_ms,
+            device_serial=resolved_serial,
             app_package=fg_pkg or app_package,
             width=width,
             height=height,
@@ -221,6 +251,8 @@ class CaptureService:
             "capture_started_epoch_ms": capture_started_epoch_ms,
             "capture_completed_epoch_ms": capture_completed_epoch_ms,
             "inter_modality_skew_ms": round(skew_ms, 2),
+            "hierarchy_dump_ms": hierarchy_dump_ms,
+            "previous_capture_id": previous_capture_id,
             "warnings": warnings,
             "non_blocking_inference": True,
         }

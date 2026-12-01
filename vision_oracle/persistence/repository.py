@@ -78,8 +78,9 @@ class OracleRepository:
                     capture_id, session_id, action_id, app_package, device_serial,
                     image_path, image_sha256, width, height,
                     hierarchy_xml, hierarchy_status, inter_modality_skew_ms,
-                    capture_started_epoch_ms, capture_completed_epoch_ms, warnings_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    capture_started_epoch_ms, capture_completed_epoch_ms, warnings_json, created_at,
+                    previous_capture_id, hierarchy_dump_ms
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                 """,
                 (
                     bundle.capture_id,
@@ -98,6 +99,8 @@ class OracleRepository:
                     bundle.capture_completed_epoch_ms,
                     warnings_json,
                     bundle.timestamp_utc,
+                    bundle.previous_capture_id,
+                    bundle.hierarchy_dump_ms,
                 ),
             )
 
@@ -120,8 +123,17 @@ class OracleRepository:
             inter_modality_skew_ms=row["inter_modality_skew_ms"],
             capture_started_epoch_ms=row["capture_started_epoch_ms"] if "capture_started_epoch_ms" in row.keys() else None,
             capture_completed_epoch_ms=row["capture_completed_epoch_ms"] if "capture_completed_epoch_ms" in row.keys() else None,
+            previous_capture_id=row["previous_capture_id"] if "previous_capture_id" in row.keys() else None,
+            hierarchy_dump_ms=row["hierarchy_dump_ms"] if "hierarchy_dump_ms" in row.keys() else None,
             warnings=warnings,
         )
+
+    def get_previous_capture(self, capture_id: str) -> Optional[CaptureBundle]:
+        """The capture this one was linked to as its pre-action frame, if any."""
+        current = self.get_capture(capture_id)
+        if current is None or not current.previous_capture_id:
+            return None
+        return self.get_capture(current.previous_capture_id)
 
     def get_capture(self, capture_id: str) -> Optional[CaptureBundle]:
         """Loads capture bundle by ID."""

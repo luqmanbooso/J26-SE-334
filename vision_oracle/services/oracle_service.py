@@ -42,7 +42,7 @@ if _mine is None or _mine > _first_installed:
         del _sys.path[_mine]
     _sys.path.insert(_first_installed, _C3_DIR)
 _stale = _sys.modules.get("local_vision_oracle")
-if _stale is not None and not str(getattr(_stale, "__file__", "")).startswith(_C3_DIR):
+if _stale is not None and not _norm(getattr(_stale, "__file__", "")).startswith(_norm(_C3_DIR)):
     raise ImportError(
         f"Stale local_vision_oracle already imported from {_stale.__file__}; expected {_C3_DIR}. "
         "Run 'pip uninstall local-vision-oracle' or import vision_oracle.services first."

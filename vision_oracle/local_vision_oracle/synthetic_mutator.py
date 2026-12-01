@@ -71,8 +71,15 @@ class SyntheticMutator:
     Node bounds are scaled from hierarchy device pixels to screenshot pixels.
     """
 
-    def __init__(self, seed: int = 42):
+    # The strings drawn for data_binding_null. v3 (and its stored seed-for-seed output)
+    # includes "None", which is also a normal option label in real apps; the v3
+    # adapter learned to flag it (EXP-23 review). New datasets pass NULL_STRINGS_V4.
+    NULL_STRINGS_V3 = ("null", "nullnull", "NULL", "NaN", "undefined", "null null", "{}", "%s", "None")
+    NULL_STRINGS_V4 = ("null", "nullnull", "NULL", "NaN", "undefined", "null null", "{}", "%s")
+
+    def __init__(self, seed: int = 42, null_strings=None):
         self.rng = random.Random(seed)
+        self.null_strings = list(null_strings) if null_strings else list(self.NULL_STRINGS_V3)
 
     @staticmethod
     def _extract_leaf_nodes(data: Dict[str, Any]) -> List[UINode]:
@@ -369,7 +376,7 @@ class SyntheticMutator:
         bg_color = self._dominant_color(image, (x1, y1, x2, y2))
 
         draw.rectangle([x1, y1, x2, y2], fill=bg_color)
-        null_str = self.rng.choice(["null", "nullnull", "NULL", "NaN", "undefined", "null null", "{}", "%s", "None"])
+        null_str = self.rng.choice(self.null_strings)
         font_size = max(14, min(36, int((y2 - y1) * 0.7)))
         try:
             font = ImageFont.truetype("arial.ttf", font_size)

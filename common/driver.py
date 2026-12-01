@@ -176,7 +176,7 @@ class CommonTestDriver:
                 screen_id=step_id,
                 action_context=action_desc,
                 action_id=step_id,  # lets C3 hand a finding to C4 as reproducible
-                enable_sahi=False,  # tiles flagged 29/29 clean validation screens (C3 audit 2026-10-21)
+                enable_sahi=False,  # tiles flagged 29/32 clean validation screens (C3 audit 2026-10-21)
                 session_id=session_id,
             )
 
