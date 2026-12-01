@@ -23,41 +23,60 @@ flowchart LR
     TEL["Sentry / Firebase Crashlytics"]
     USERS --> TEL
   end
+  TRACES["Step traces from datasets (evaluation)"]
   APP --> C3["C3: judges each screen for visual and non-crash defects"]
   C3 -->|"verdicts"| C4["C4: telemetry-driven test synthesis and self-healing"]
   TEL --> C4
+  TRACES --> C4
   C4 --> JC["Journey creation"]
   JC --> SYN["Synthesis, execution and safe healing"]
-  SYN -->|"failure screen + UI hierarchy"| C3
-  C4 -->|"journey seed (exported by C4; consumed by C1 and C2)"| C1C2["C1 / C2"]
+  SYN -->|"failure screen + UI hierarchy; the verdict can block a repair"| C3
+  C4 -. "journey seed exported by C4 for C1 / C2" .-> C1C2["C1 / C2"]
   APP -. "planned: failure logs, not implemented" .-> C4
 ```
 
 C1 and C2 create the conditions and input that expose failures, C3 judges what
 is on screen, and C4 turns real failures into regression tests and keeps them
 working as the UI changes. C4 uses production telemetry and C3 verdicts; the
-explicit `--no-c3` mode is reserved for offline tests and ablation runs.
+explicit `--no-c3` mode is reserved for offline tests and ablation runs. C4
+exports a journey seed for C1 and C2 as an export contract (the dotted arrow).
 
 ## How C4 works
 
 ```mermaid
 flowchart TD
-  A["Sentry / Crashlytics JSON or JSONL"] --> B["Ingestion: normalise events, drop malformed and duplicate records"]
+  A["Sentry / Crashlytics JSON or JSONL, or step traces"] --> B["Ingestion: normalise events, drop duplicates, redact PII and tokens, quarantine malformed records"]
   B --> C["Sessionization: one failure journey per crash"]
-  C --> C4["C4 journey creation: build and export a versioned journey seed"]
-  C4 --> JC["Journey seed available for C4 synthesis"]
-  JC --> D["Synthesis: local Qwen3 via Ollama writes steps, then an Appium script is generated"]
-  V["C3 verdict and evidence"] --> D
+  C --> C4["Journey creation: build and export a versioned journey seed"]
+  C4 --> D["Synthesis: local Qwen3 via Ollama writes the steps, in parts for long journeys. Each response must parse, trace to the journey, cover every event and compile, or it is retried (up to 3 times)"]
+  V["C3 verdict (optional evidence)"] --> D
   D --> E["Execution: run on device through Appium, save run artifacts"]
-  E -->|"pass"| F["Done"]
+  E -->|"pass"| F["Done; the screens are saved as a baseline for later healing"]
   E -->|"other failure"| K["Recorded, no healing"]
-  E -->|"fail: locator not found"| G["Healing: compare old and new UI, narrow candidates, rank with Sentence-BERT"]
+  E -->|"fail: locator not found"| CF["C3 reads the failure screen (pipeline)"]
+  CF --> W{"Missing component or frozen screen?"}
+  W -->|"yes"| X["Refuse, script unchanged"]
+  W -->|"no, or no verdict"| G["Healing: compare with the baseline screen, narrow candidates, rank with Sentence-BERT"]
   G --> H{"Confident, unique match?"}
   H -->|"no"| I["Refuse, script unchanged"]
-  H -->|"yes"| J["Rewrite locator, re-run, store a new test version"]
-  C4 -->|"journey seed (exported by C4; consumed by C1 and C2)"| SEED["C1 / C2 seed hand-off"]
-  SEED -. "consumed by C1 and C2" .-> C1C2["C1 / C2"]
+  H -->|"yes"| J["Rewrite the locator and re-run; verified only if it passes; store a new version"]
+  C4 -. "journey seed exported for C1 / C2" .-> SEED["C1 / C2"]
 ```
+
+## Synthesis checks
+
+Model output is never accepted as written. Each response must parse into the
+step schema, trace back to the journey (grounding), cover every replayable
+journey event in order, and generate a script that compiles. A response that
+fails is retried with the reason (up to three attempts), and a journey that
+never passes is reported as `failed`, not as a shorter test.
+
+Journeys longer than eight events are generated in ordered parts (`chunk_size`,
+default 8; `--chunk-size 0` in the evaluation sends the whole journey at once).
+Each part is checked and retried on its own, then the steps are merged and
+re-indexed. This keeps each request short on slow hardware and lets journeys
+exceed the 30-step response limit. The attempts in a result carry a `part`
+label such as `part 2 of 3`.
 
 ## Quick start
 
@@ -110,7 +129,9 @@ pip install -e "component4[semantic]"
 cd component4
 ```
 
-On Linux or macOS use `export PYTHONPATH="$PWD"`. For tests only,
+On Linux or macOS use `export PYTHONPATH="$PWD"`. If `PYTHONPATH` is not set,
+C4 looks for `common/adb.py` at this checkout's repository root, so running from
+`component4` also works. For tests only,
 `pip install -e "component4[dev]"` is enough. The `semantic` extra installs
 Sentence-BERT support.
 
@@ -158,7 +179,8 @@ python -m c4 run --telemetry crash.json --source crashlytics `
 Useful options: `--dry-run`, `--no-c3` (disable the C3 stage for offline
 runs), `--c3-strict`, `--limit`, `--model`, `--ollama-url`, `--heal-threshold`,
 `--max-heal-rounds`, `--capture-baseline`, `--baseline-dir`. `--source`
-defaults to `sentry`.
+defaults to `sentry`; `crashlytics` and the neutral step format `trace` (see
+[`docs/ingestion-field-assumptions.md`](docs/ingestion-field-assumptions.md)) are also accepted.
 
 ### Offline healing (no device, no LLM)
 
@@ -176,10 +198,15 @@ for the real semantic model.
 ### Baseline snapshots
 
 `--capture-baseline` saves the hierarchy before every step into the run folder.
-Baseline comparison (rule R6 removes elements that did not change between the
-old and new screen) is evaluated offline through `c4 heal --baseline-hierarchy`
-and the evaluation harness. Reusing a baseline across app releases through the
-pipeline is a known limitation, see [Limitations](#limitations).
+A baseline is stored (under `<runs>/baselines/<test id>`) only from a run that
+passed, because that run describes the previous release; a failing run captures
+the changed screen and would hide every change. When a later run of the same
+script fails with a locator error, healing loads that baseline and rule R6
+removes the elements that did not change. A baseline is used only for the script
+it was captured from, so step indexes cannot drift. The desktop panel captures
+and reuses baselines automatically, and the healing result states whether one
+was used. Baseline comparison can also be run offline with
+`c4 heal --baseline-hierarchy` and through the evaluation harness.
 
 ### Evaluation
 
@@ -215,7 +242,9 @@ python -m evaluation.run_healing_eval --hierarchies evaluation\data\hierarchies 
 The checked-in `evaluation/samples/` files are fabricated smoke-test fixtures;
 real device dumps belong in the gitignored `evaluation/data/` directory. The
 lexical embedder is for smoke tests and CI only. Report results from the
-Sentence-BERT run. Outputs include scenarios, per-method results, summaries,
+Sentence-BERT run, with `--targets-per-screen 40`: the default of 3 builds too few
+scenarios (8 on the four real screens) to tell the methods apart. Outputs include
+scenarios, per-method results, summaries,
 threshold sweep, run metadata, and counts/reasons for skipped precondition or
 non-breaking mutations.
 
@@ -247,13 +276,22 @@ failing screen, and C4 uses it in test synthesis and failure diagnosis.
   `missing_component`, `unrendered_asset`, `functional_incongruence`,
   `frozen_state` and `other_defect`. Unknown values are mapped to
   `other_defect`.
-- C4 uses the verdict as evidence in the synthesis prompt and the failure
-  record. It does not modify layouts or application code.
+- C4 uses a verdict in three places: as evidence in the synthesis prompt
+  (only a real verdict, never a placeholder), in the failure record, and as a
+  safety check on healing. It does not modify layouts or application code.
+- **Healing veto.** When the failure screen is judged by C3 to have a
+  `missing_component` or `frozen_state` defect with confidence of at least 0.8
+  (`--c3-veto-confidence`), the element is gone because of a defect, so healing
+  is refused with status `refused_visual_defect` and the test is left unchanged.
+  Other defect types, low confidence, an inconclusive verdict, and a verdict
+  that was not actually obtained do not block a repair. The veto applies in the
+  pipeline and CLI, where C3 inspects the failure screen; the desktop panel
+  attaches C3 evidence at generation time only.
 
 **Evidence exchange**
 
 - After a failed run, C4 sends the saved `page_source.xml` and `screenshot.png`
-  to C3 and stores the response as `c3_verdict.json`.
+  to C3, stores the response as `c3_verdict.json`, and passes it to healing.
 - C4 reads the UI hierarchy from the Appium session and never runs
   `uiautomator dump`.
 - Every pipeline record carries a `c3_status`: `not_requested`, `used`,
@@ -274,8 +312,13 @@ failing screen, and C4 uses it in test synthesis and failure diagnosis.
 - `configs/target_app.example.json`: package, activity or APK, device id,
   Appium URL, ADB path, reset behaviour and setup commands. Copy it to
   `target_app.json` and edit it. The local copy is not committed.
-- `configs/prompts/synthesis_v1.txt`: the versioned synthesis prompt. It
-  restricts actions and locator fields and requires JSON output.
+- `configs/prompts/synthesis_v3.txt`: the versioned synthesis prompt. It
+  restricts actions and locator fields, requires JSON output, asks for one step
+  per journey event in order, and uses compact steps (`action`, `target`, and
+  `value` for inputs) so the model writes fewer tokens. Each step is linked to
+  its event by the coverage check, not by the model. `synthesis_v1.txt` let the
+  model return a single step for a multi-step journey, and `synthesis_v2.txt`
+  asked for full steps; both are kept for reference.
 - CLI flags control the model, C3, healing, capture and output locations.
 
 ## Run-folder layout
@@ -323,6 +366,87 @@ ambiguity margin, and produce a locator that matches exactly one element
 original script, and every accepted repair is stored as a new version. Details:
 [`docs/healing-scope.md`](docs/healing-scope.md).
 
+What is demonstrated, and what is not. On four real device screens (68 in-scope
+scenarios) text, description and id changes were healed correctly, and removed
+elements were refused in 8 of 8 cases. The other rows of the table rest on the
+design and on unit tests with fixtures, not on real screens: moving an element or
+changing its class within a family does not break an id or text locator, so there
+was nothing to heal, and no valid real-screen scenario could be built for "id
+removed, text kept", a change of widget family, or lookalike elements. A
+positional XPath locator (`(//Class)[n]`) is healed only when the older screen is
+available. See the healing experiments in
+[`docs/experiment-log.md`](docs/experiment-log.md).
+
+### Evaluation on AndroR2
+
+[AndroR2](https://github.com/SageSELab/AndroR2) holds manually reproduced bug
+reports. Each has a metadata file and a UiAutomator script. Convert them into
+the neutral trace format and evaluate synthesis on the result:
+
+```powershell
+git clone --depth 1 https://github.com/SageSELab/AndroR2.git evaluation/data/andror2
+python -m evaluation.andror2_import --dataset evaluation/data/andror2 `
+  --out evaluation/data/andror2_traces
+python -m evaluation.run_synthesis_eval --telemetry-dir evaluation/data/andror2_traces `
+  --source trace --config configs/target_app.json --runs-dir evaluation/runs/andror2 `
+  --no-execute --no-c3 --llm-timeout 300 --num-predict 2048
+```
+
+To replay each journey on its own app, add `--apk-root evaluation/data/andror2`
+(with the `apks` folder present) and drop `--no-execute`. Each trace records its
+package and APK, so every journey is installed and run on the right app; a
+journey whose APK is missing is generated but not executed. Other options:
+`--chunk-size` (events per model request; 0 sends the whole journey),
+`--llm-timeout` and `--num-predict` (per-request limits), `--max-actions`.
+
+The importer reads the Python-style metadata, takes the steps from the script
+bodies, and writes `traces.jsonl` plus `conversion_report.json`. By default only
+`crash` reports are kept (`--failure-types crash output gui` keeps others;
+`--only-complete` keeps only scripts in which every UI action converted).
+
+What converts: taps and text inputs on `UiSelector` targets (text, resource id,
+description, or a `className`/`clickable` plus `instance` form written as an
+XPath), swipes as scrolls, and back presses. What does not: coordinate taps,
+home and recent-apps presses, app relaunches, and selectors that use `index`
+or other filters. These are listed per script in the report and in the trace's
+`conversion.dropped`, so the share of each script that C4 actually sees is
+known. Selectors that also carry an `instance` or `index` are marked
+`approximate_locator`.
+
+The scripts have no timestamps. Steps get ordinal timestamps one second apart
+and are flagged `synthetic_time`. Journeys from traces keep repeated identical
+steps, and the evaluation keeps up to 30 actions per trace (`--max-actions`).
+
+Replaying a converted trace does not prove the original bug was reproduced: the
+failure is taken from the metadata, not observed, and dropped actions can leave
+a script short of its trigger. Report replay success, not reproduction.
+
+The desktop app's Journeys card also accepts the `trace` source, keeps up to 30
+actions per trace journey, and shows which part and attempt is being generated.
+
+To heal across real releases, `python -m evaluation.release_healing survey` installs
+and launches every APK on the emulator to find the ones it can run, and
+`python -m evaluation.release_healing run` generates a test from a journey recorded
+on one release, runs it there to capture a baseline, runs the same script on another
+release of the same app, and heals what breaks against the older screen. The app is
+installed by a setup command, so both releases run the identical script. Steps that
+tap the Android system (permission dialogs) are dropped and counted, and the driver
+sets `debug.wm.disable_deprecated_target_sdk_dialog` so Android 15 does not cover
+older apps with its compatibility dialog. A target config can set `wait_activity`
+(Appium's `appWaitActivity`) for apps whose launch screen redirects.
+
+Measured results, with the commands and environment, are in
+[`docs/experiment-log.md`](docs/experiment-log.md). On the 21 AndroR2 crash
+traces (188 converted steps), generation with prompt v3 and chunking kept all 188
+steps in 21 of 21 journeys, against 43 steps in 8 journeys before the coverage
+check and prompt change. Replay on six apps passed one: one app could not be
+installed on Android 15 (target SDK 23), three reported that their launch activity
+never started (later traced, on another app, to Appium's wait for the launch
+activity, so not proven incompatible and not retested), and one was a missing
+locator behind a system dialog. Healing across two real releases of the same app
+was tried on 11 pairs and found no locator that broke between releases (see the
+experiment log).
+
 ## Limitations
 
 - Execution needs a real emulator or device, Appium with UiAutomator2, ADB and
@@ -335,9 +459,23 @@ original script, and every accepted repair is stored as a new version. Details:
 - Replay success is not proof that the original production crash was
   reproduced; telemetry alone does not contain the application bug.
 - Evaluation telemetry that comes from datasets or hand-written files is
-  synthesized, not genuine production data.
-- Baselines are not yet reused across releases inside the pipeline; baseline
-  comparison is evaluated offline.
+  synthesized, not genuine production data. AndroR2 gives reproduction scripts,
+  not production telemetry, and has no timestamps, so converted traces use
+  ordinal ones.
+- Some script actions have no C4 action (coordinate taps, drags, home and
+  recent-apps presses, selectors that use `index`). They are reported as
+  dropped, so a converted journey can be shorter than the original script.
+- Generation on CPU-only hardware is slow (about 13 s per step with a local 8B
+  model), and replay of dataset apps needs an emulator at the Android version
+  each report names; only an Android 15 image was available for the results
+  recorded so far.
+- A baseline exists only after a passing run of the same script on the earlier
+  release; without one, rule R6 is skipped.
+- Healing on a real change between two releases of an app has not been
+  demonstrated: 11 release pairs were run and no locator broke. The healing
+  evaluation uses mutated real screens.
+- On those screens, structure alone matched or beat the combined structure and
+  Sentence-BERT method, so the contribution of the semantic layer is not shown.
 - There is no shared results store or REST bus in the repository; C4 writes
   files.
 - Live operation of the C3 link requires the C3 service to be running and to

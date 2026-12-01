@@ -35,3 +35,12 @@ def test_ui_unknown_exception_has_no_hint(tmp_path) -> None:
         str(_sentry(tmp_path, "NullPointerException")), "sentry", str(tmp_path / "out")
     )
     assert views[0].hints == []
+
+
+def test_the_panel_uses_sentence_bert_only_when_it_is_installed(monkeypatch) -> None:
+    import c4.ui.controller as controller
+
+    monkeypatch.setattr(controller, "find_spec", lambda name: object())
+    assert C4DemoController.preferred_embedder() == "sbert"
+    monkeypatch.setattr(controller, "find_spec", lambda name: None)
+    assert C4DemoController.preferred_embedder() == "lexical"
