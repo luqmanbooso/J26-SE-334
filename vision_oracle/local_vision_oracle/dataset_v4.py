@@ -49,6 +49,20 @@ def _posix(path: Path | str) -> str:
     return Path(path).resolve().as_posix()
 
 
+def remap_image_path(path: str, path_remaps: Optional[Dict[str, str]] = None) -> str:
+    """Apply prefix remaps (case-insensitive on forward-slash paths) when datasets moved disks."""
+    norm = str(path).replace("\\", "/")
+    if not path_remaps:
+        return norm
+    low = norm.lower()
+    for old, new in path_remaps.items():
+        old_n = old.replace("\\", "/").rstrip("/")
+        new_n = new.replace("\\", "/").rstrip("/")
+        if low.startswith(old_n.lower() + "/") or low == old_n.lower():
+            return new_n + norm[len(old_n):]
+    return norm
+
+
 def _label_key(image_path: str) -> str:
     return os.path.basename(str(image_path).replace("\\", "/"))
 
@@ -323,6 +337,8 @@ def build_v4(
     unflagged_clean_count: int = 600,
     v3_threshold: float = 0.30075,
     dataset_name: str = "c3v4_vision_train",
+    path_remaps: Optional[Dict[str, str]] = None,
+    verify_images_exist: bool = True,
     seed: int = 42,
 ) -> Dict:
     """Build ``c3v4_vision_train.json`` + provenance + report + inference contract."""
@@ -443,8 +459,21 @@ def build_v4(
     # Deterministic shuffle of (row, prov) together so hard negatives aren't clustered at epoch end.
     paired = list(zip(combined_rows, combined_prov))
     random.Random(seed).shuffle(paired)
-    shuffled_rows = [r for r, _ in paired]
-    shuffled_prov = [p for _, p in paired]
+    shuffled_rows = []
+    shuffled_prov = []
+    missing_images: List[str] = []
+    for r, p in paired:
+        remapped = remap_image_path(r["images"][0], path_remaps)
+        row_copy = {**r, "images": [remapped]}
+        prov_copy = {**p, "image": remapped}
+        if verify_images_exist and not Path(remapped).exists():
+            missing_images.append(remapped)
+        shuffled_rows.append(row_copy)
+        shuffled_prov.append(prov_copy)
+    if missing_images:
+        raise FileNotFoundError(
+            f"{len(missing_images)} dataset_v4 image(s) missing on disk; first 3: {missing_images[:3]}"
+        )
 
     # Summarize counts & class balance.
     by_source_type: Counter = Counter()
@@ -530,8 +559,18 @@ def main(argv=None) -> Dict:
                     help="Disjoint unflagged clean Rico screens to add from EXP-23 pool (default 600)")
     ap.add_argument("--v3-threshold", type=float, default=0.30075)
     ap.add_argument("--dataset-name", default="c3v4_vision_train")
+    ap.add_argument("--path-remap", action="append", default=[],
+                    help="Prefix remap OLD=NEW for moved datasets (repeatable, e.g. C:/Games/OwlEye=D:/Dataset/OwlEye)")
+    ap.add_argument("--skip-image-check", action="store_true", help="Skip on-disk existence verification")
     ap.add_argument("--seed", type=int, default=42)
     a = ap.parse_args(argv)
+
+    remaps: Dict[str, str] = {}
+    for spec in a.path_remap:
+        if "=" not in spec:
+            raise ValueError(f"Invalid --path-remap '{spec}'; expected OLD=NEW")
+        old, new = spec.split("=", 1)
+        remaps[old] = new
 
     report = build_v4(
         v3_train_manifest=Path(a.v3_train),
@@ -550,6 +589,8 @@ def main(argv=None) -> Dict:
         unflagged_clean_count=a.unflagged_clean,
         v3_threshold=a.v3_threshold,
         dataset_name=a.dataset_name,
+        path_remaps=remaps or None,
+        verify_images_exist=not a.skip_image_check,
         seed=a.seed,
     )
     print(json.dumps(report, indent=2))

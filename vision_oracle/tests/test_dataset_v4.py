@@ -11,6 +11,7 @@ import pytest
 from local_vision_oracle.dataset_v2 import TRAINING_PROMPT
 from local_vision_oracle.dataset_v4 import (
     build_v4,
+    remap_image_path,
     select_hard_negatives,
     select_unflagged_clean,
     verify_no_eval_leakage,
@@ -217,3 +218,17 @@ def test_build_v4_end_to_end_regenerates_null_without_none_and_registers_dataset
     info = json.loads((data_dir / "dataset_info.json").read_text(encoding="utf-8"))
     assert "c3v4_vision_train" in info
     assert (data_dir / "c3v4_vision_train.json").exists()
+
+
+def test_remap_image_path_handles_moved_owleye_root():
+    assert (
+        remap_image_path(
+            "C:/Games/OwlEye/Dataset/bug-aug/bug-aug/bug.4001.jpg",
+            {"C:/Games/OwlEye": "D:/Dataset/OwlEye"},
+        )
+        == "D:/Dataset/OwlEye/Dataset/bug-aug/bug-aug/bug.4001.jpg"
+    )
+    assert (
+        remap_image_path("D:/Dataset/rico_selected_dataset/100.jpg", {"C:/Games/OwlEye": "D:/Dataset/OwlEye"})
+        == "D:/Dataset/rico_selected_dataset/100.jpg"
+    )
