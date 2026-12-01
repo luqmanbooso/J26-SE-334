@@ -20,6 +20,9 @@ Thumbs.db
 *.log
 /perturbation_event_log.json
 /environment_failure_attribution.json
+/emu_*.png
+/test.png
+env testing/results/*.db*
 /results/*
 !/results/*.py
 !/results/exp-02/
