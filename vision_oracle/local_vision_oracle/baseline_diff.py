@@ -22,12 +22,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFont
 
 from local_vision_oracle.false_alarms import wilson_ci
 from local_vision_oracle.temporal_consistency import PIXEL_THRESHOLD, WORK_HEIGHT
@@ -142,6 +143,16 @@ def _extract_layout_nodes(hierarchy: Optional[Dict]) -> List[Tuple[str, Tuple[in
     return out
 
 
+def _mcnemar_exact(a_correct: Sequence[bool], b_correct: Sequence[bool]) -> Dict:
+    """Two-sided exact binomial McNemar test between two paired classifiers."""
+    a_wins = sum(1 for a, b in zip(a_correct, b_correct) if a and not b)
+    b_wins = sum(1 for a, b in zip(a_correct, b_correct) if b and not a)
+    n = a_wins + b_wins
+    kmin = min(a_wins, b_wins)
+    p = min(1.0, 2.0 * sum(math.comb(n, i) * (0.5 ** n) for i in range(kmin + 1))) if n else 1.0
+    return {"n_paired": len(a_correct), "a_wins": a_wins, "b_wins": b_wins, "exact_p": round(p, 8)}
+
+
 def _box_iou(a: Tuple[int, int, int, int], b: Tuple[int, int, int, int]) -> float:
     ix1, iy1 = max(a[0], b[0]), max(a[1], b[1])
     ix2, iy2 = min(a[2], b[2]), min(a[3], b[3])
@@ -229,11 +240,14 @@ def make_benign_dynamic_edit(
     image: Image.Image,
     hierarchy: Dict,
     seed: int = 42,
+    donor_image: Optional[Image.Image] = None,
 ) -> Tuple[Image.Image, List[int]]:
-    """Create a benign dynamic-content variant (e.g., banner/image tint or timestamp swap) without breaking layout.
+    """Create a realistic benign dynamic-content edit (banner/image update or clean content refresh) without breaking layout.
 
-    Returns ``(edited_image, changed_box_yxyx_1000)`` so the ignore-regions variant can mask the
-    exact dynamic area (fair comparison against Applitools ignore regions / Dynamic match level).
+    Prefers swapping a real ImageView crop from ``donor_image`` (when supplied) or applying a clean
+    luminance/tint card refresh inside an existing ImageView/TextView widget. Always stays strictly
+    inside the target widget bounds and returns ``(edited_image, changed_box_yxyx_1000)`` so the
+    ignore-regions variant can mask the exact dynamic area.
     """
     import random
 
@@ -242,36 +256,58 @@ def make_benign_dynamic_edit(
     w, h = edited.size
     nodes = _extract_layout_nodes(hierarchy)
 
-    # Prefer an ImageView or medium-sized leaf widget inside the screen to simulate dynamic feed/ad/clock content.
-    candidates = []
-    for sig, (x1, y1, x2, y2) in nodes:
-        if "ImageView" in sig or "TextView" in sig:
-            bw, bh = x2 - x1, y2 - y1
-            if 60 <= bw <= 900 and 30 <= bh <= 600:
-                candidates.append((sig, (x1, y1, x2, y2)))
+    root = (hierarchy.get("activity") or {}).get("root") or {}
+    rb = root.get("bounds") or [0, 0, 1440, 2560]
+    rw = max(1, int(rb[2]) - int(rb[0]))
+    rh = max(1, int(rb[3]) - int(rb[1]))
 
-    if candidates:
-        _sig, (bx1, by1, bx2, by2) = rng.choice(candidates)
-        # Scale Rico 1440x2560 bounds to screenshot pixels.
-        root = (hierarchy.get("activity") or {}).get("root") or {}
-        rb = root.get("bounds") or [0, 0, 1440, 2560]
-        rw = max(1, int(rb[2]) - int(rb[0]))
-        rh = max(1, int(rb[3]) - int(rb[1]))
+    def _to_px(box):
+        bx1, by1, bx2, by2 = box
         x1 = max(0, min(w - 2, int(round(bx1 * w / rw))))
         y1 = max(0, min(h - 2, int(round(by1 * h / rh))))
         x2 = max(x1 + 2, min(w, int(round(bx2 * w / rw))))
         y2 = max(y1 + 2, min(h, int(round(by2 * h / rh))))
+        return x1, y1, x2, y2
+
+    img_cands = []
+    other_cands = []
+    for sig, b in nodes:
+        x1, y1, x2, y2 = _to_px(b)
+        area_frac = ((x2 - x1) * (y2 - y1)) / max(1, w * h)
+        if 0.015 <= area_frac <= 0.35:
+            if "ImageView" in sig:
+                img_cands.append((x1, y1, x2, y2))
+            elif "TextView" in sig:
+                other_cands.append((x1, y1, x2, y2))
+
+    if img_cands:
+        x1, y1, x2, y2 = rng.choice(img_cands)
+    elif other_cands:
+        x1, y1, x2, y2 = rng.choice(other_cands)
     else:
-        # Fallback: a dynamic hero banner strip in the upper content area.
         x1, y1, x2, y2 = int(w * 0.1), int(h * 0.15), int(w * 0.9), int(h * 0.30)
 
-    # Apply a clean benign content change (subtle hue/luminance swap inside the widget bounds).
-    crop = np.asarray(edited.crop((x1, y1, x2, y2)), dtype=np.int16)
-    shifted = np.roll(crop, shift=1, axis=2) if crop.std() >= 10 else crop.copy()
-    if abs(float(shifted.mean()) - float(crop.mean())) < 35.0:
-        delta = np.array([-70, -45, -20]) if crop.mean() > 128 else np.array([70, 45, 20])
-        shifted = np.clip(crop + delta, 0, 255)
-    edited.paste(Image.fromarray(shifted.astype(np.uint8)), (x1, y1))
+    tw, th = max(2, x2 - x1), max(2, y2 - y1)
+    orig_crop = np.asarray(edited.crop((x1, y1, x2, y2)), dtype=np.int16)
+
+    pasted = None
+    if donor_image is not None and img_cands:
+        dw, dh = donor_image.size
+        # Take a clean center patch from the donor screen and resize cleanly to fill the ImageView.
+        dx1, dy1 = int(dw * 0.15), int(dh * 0.20)
+        dx2, dy2 = max(dx1 + 4, int(dw * 0.85)), max(dy1 + 4, int(dh * 0.60))
+        patch = donor_image.convert("RGB").crop((dx1, dy1, dx2, dy2)).resize((tw, th), Image.Resampling.BILINEAR)
+        arr = np.asarray(patch, dtype=np.int16)
+        if float((np.abs(arr.mean(axis=2) - orig_crop.mean(axis=2)) > PIXEL_THRESHOLD).mean()) >= 0.20:
+            pasted = patch
+
+    if pasted is None:
+        # Clean luminance/tone shift (like a dark/light dynamic banner refresh) guaranteeing clear diff.
+        delta = np.array([-65, -45, -20]) if orig_crop.mean() > 128 else np.array([65, 45, 20])
+        shifted = np.clip(orig_crop + delta, 0, 255).astype(np.uint8)
+        pasted = Image.fromarray(shifted)
+
+    edited.paste(pasted, (x1, y1))
 
     box_1000 = [
         int(round(y1 / h * 1000)),
@@ -280,6 +316,192 @@ def make_benign_dynamic_edit(
         int(round(x2 / w * 1000)),
     ]
     return edited, box_1000
+
+
+def run_exp22_part_b(
+    mutated_val_dir: Path,
+    clean_val_manifest: Path,
+    c3_val_scores_path: Path,
+    out_dir: Path,
+    score_fn: Callable[[Image.Image], float],
+    c3_thresholds: Sequence[float] = (0.18713, 0.50, 0.70),
+    diff_threshold: float = 0.002,
+    seed: int = 42,
+    limit: Optional[int] = None,
+) -> Dict:
+    """Run EXP-22 Part B across S1 Regression, S2 Day-Zero, S3 Novel State, and S4 Benign Dynamic.
+
+    ``score_fn(pil_image) -> float`` returns C3's ``P(defect)`` for freshly generated S4 benign-dynamic
+    screens. Existing validation scores from ``c3_val_scores_path`` are reused for S1, S2, and S3
+    (matched strictly by image basename) so results are identical to the validation benchmark.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    s4_img_dir = out_dir / "s4_benign_dynamic_images"
+    s4_img_dir.mkdir(parents=True, exist_ok=True)
+
+    c3_val = json.loads(c3_val_scores_path.read_text(encoding="utf-8"))
+    c3_by_name = {Path(r["image"].replace("\\", "/")).name: float(r["p_defect"]) for r in c3_val["records"]}
+
+    # 1. Load S1/S2/S3 defect pairs from mutated_v3/val/*.meta.json
+    metas = sorted(mutated_val_dir.glob("*.meta.json"))
+    if limit:
+        metas = metas[:limit]
+
+    # 2. Load clean Rico validation screens
+    val_rows = json.loads(clean_val_manifest.read_text(encoding="utf-8"))
+    clean_rico = [
+        Path(r["images"][0])
+        for r in val_rows
+        if "dataset/clean/" in r["images"][0].replace("\\", "/").lower()
+        and not json.loads(r["messages"][-1]["content"]).get("has_defect")
+    ]
+    if limit:
+        clean_rico = clean_rico[:limit]
+
+    raw_items: List[Dict] = []
+
+    for meta_path in metas:
+        meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        mut_img_path = meta_path.with_name(meta_path.name.replace(".meta.json", ".jpg"))
+        src_img_path = Path(meta["source_image"])
+        p_def = c3_by_name.get(mut_img_path.name)
+        if p_def is None or not mut_img_path.exists() or not src_img_path.exists():
+            continue
+
+        with Image.open(src_img_path) as im_src, Image.open(mut_img_path) as im_mut:
+            src_rgb = im_src.convert("RGB")
+            mut_rgb = im_mut.convert("RGB")
+            s1_diff = compare_strict(src_rgb, mut_rgb, threshold=diff_threshold)
+            s2_diff = compare_strict(mut_rgb, mut_rgb, threshold=diff_threshold)
+            s3_diff = compare_strict(None, mut_rgb, threshold=diff_threshold)
+
+        # S1 Regression (clean baseline -> mutated defect)
+        raw_items.append({
+            "scenario": "S1_regression",
+            "id": mut_img_path.name,
+            "defect_type": meta.get("defect_type"),
+            "gold_defect": True,
+            "diff_judged": s1_diff.judged,
+            "diff_score": s1_diff.score,
+            "diff_flagged": s1_diff.flagged,
+            "diff_ignore_flagged": s1_diff.flagged,
+            "c3_p_defect": p_def,
+        })
+        # S2 Day-zero (defective baseline -> same defective screen)
+        raw_items.append({
+            "scenario": "S2_day_zero",
+            "id": mut_img_path.name,
+            "defect_type": meta.get("defect_type"),
+            "gold_defect": True,
+            "diff_judged": s2_diff.judged,
+            "diff_score": s2_diff.score,
+            "diff_flagged": s2_diff.flagged,
+            "diff_ignore_flagged": s2_diff.flagged,
+            "c3_p_defect": p_def,
+        })
+        # S3 Novel state (defect half, no baseline)
+        raw_items.append({
+            "scenario": "S3_novel_state",
+            "id": mut_img_path.name,
+            "defect_type": meta.get("defect_type"),
+            "gold_defect": True,
+            "diff_judged": s3_diff.judged,
+            "diff_score": s3_diff.score,
+            "diff_flagged": s3_diff.flagged,
+            "diff_ignore_flagged": s3_diff.flagged,
+            "c3_p_defect": p_def,
+        })
+
+    # Clean screens: S3 Novel state (clean half) + S4 Benign dynamic (live-scored by C3!)
+    for idx, clean_path in enumerate(clean_rico):
+        p_clean = c3_by_name.get(clean_path.name)
+        hier_path = clean_path.with_suffix(".json")
+        if p_clean is None or not clean_path.exists() or not hier_path.exists():
+            continue
+
+        # S3 Novel state (clean half, no baseline)
+        raw_items.append({
+            "scenario": "S3_novel_state",
+            "id": clean_path.name,
+            "defect_type": "none",
+            "gold_defect": False,
+            "diff_judged": False,
+            "diff_score": None,
+            "diff_flagged": None,
+            "diff_ignore_flagged": None,
+            "c3_p_defect": p_clean,
+        })
+
+        # S4 Benign dynamic (clean baseline -> realistic dynamic content update)
+        donor_path = clean_rico[(idx + 1) % len(clean_rico)] if len(clean_rico) > 1 else None
+        hier = json.loads(hier_path.read_text(encoding="utf-8"))
+        with Image.open(clean_path) as im_clean:
+            clean_rgb = im_clean.convert("RGB")
+            donor_rgb = Image.open(donor_path).convert("RGB") if (donor_path and donor_path.exists()) else None
+            edited_rgb, ignore_box = make_benign_dynamic_edit(
+                clean_rgb, hier, seed=seed + idx, donor_image=donor_rgb
+            )
+            if donor_rgb is not None:
+                donor_rgb.close()
+            s4_strict = compare_strict(clean_rgb, edited_rgb, threshold=diff_threshold)
+            s4_ignore = compare_strict(clean_rgb, edited_rgb, threshold=diff_threshold, ignore_boxes=[ignore_box])
+            # Layout diff: hierarchy structure is unchanged by benign dynamic content update -> 0.0
+            s4_layout = compare_layout(hier, hier, threshold=0.05)
+
+        edited_out = s4_img_dir / f"{clean_path.stem}_benign_dynamic.jpg"
+        edited_rgb.save(edited_out, quality=95)
+        p_s4 = float(score_fn(edited_rgb))
+
+        raw_items.append({
+            "scenario": "S4_benign_dynamic",
+            "id": clean_path.name,
+            "defect_type": "none",
+            "gold_defect": False,
+            "diff_judged": s4_strict.judged,
+            "diff_score": s4_strict.score,
+            "diff_flagged": s4_strict.flagged,
+            "diff_ignore_flagged": s4_ignore.flagged,
+            "layout_diff_flagged": s4_layout.flagged,
+            "ignore_box_1000": ignore_box,
+            "c3_p_defect": round(p_s4, 5),
+        })
+
+    # Aggregate across every requested C3 operating threshold + paired McNemar tests.
+    by_threshold: Dict[str, Dict] = {}
+    for thr in c3_thresholds:
+        enriched = [{**it, "c3_flagged": it["c3_p_defect"] >= thr} for it in raw_items]
+        sc_summary = evaluate_scenarios(enriched)
+        mcnemar: Dict[str, Dict] = {}
+        for sc in ("S1_regression", "S2_day_zero", "S4_benign_dynamic"):
+            rows = [r for r in enriched if r["scenario"] == sc and r["diff_judged"]]
+            if not rows:
+                continue
+            c3_ok = [bool(r["c3_flagged"]) == bool(r["gold_defect"]) for r in rows]
+            diff_ok = [bool(r["diff_flagged"]) == bool(r["gold_defect"]) for r in rows]
+            mcnemar[f"{sc}_c3_vs_strict_diff"] = _mcnemar_exact(c3_ok, diff_ok)
+        by_threshold[str(thr)] = {"scenarios": sc_summary, "mcnemar": mcnemar}
+
+    report = {
+        "meta": {
+            "mutated_val_dir": str(mutated_val_dir),
+            "clean_val_manifest": str(clean_val_manifest),
+            "c3_val_scores_path": str(c3_val_scores_path),
+            "diff_threshold": diff_threshold,
+            "c3_thresholds": list(c3_thresholds),
+            "seed": seed,
+            "note": "Stand-in comparator for the baseline-diff class (Strict, Layout, Ignore-Regions); not Applitools Eyes itself.",
+        },
+        "counts": {
+            "S1_regression": sum(1 for r in raw_items if r["scenario"] == "S1_regression"),
+            "S2_day_zero": sum(1 for r in raw_items if r["scenario"] == "S2_day_zero"),
+            "S3_novel_state": sum(1 for r in raw_items if r["scenario"] == "S3_novel_state"),
+            "S4_benign_dynamic": sum(1 for r in raw_items if r["scenario"] == "S4_benign_dynamic"),
+        },
+        "by_c3_threshold": by_threshold,
+    }
+    (out_dir / "exp22_part_b_report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (out_dir / "exp22_part_b_records.json").write_text(json.dumps(raw_items, indent=1), encoding="utf-8")
+    return report
 
 
 def evaluate_scenarios(records: Iterable[Dict]) -> Dict:
@@ -342,12 +564,52 @@ def evaluate_scenarios(records: Iterable[Dict]) -> Dict:
 
 def main(argv=None) -> Dict:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--baseline", default=None, help="Baseline screenshot path (omit for S3 novel state)")
-    ap.add_argument("--current", required=True, help="Current screenshot path")
-    ap.add_argument("--threshold", type=float, default=0.002)
-    args = ap.parse_args(argv)
+    sub = ap.add_subparsers(dest="cmd")
 
-    base = Image.open(args.baseline).convert("RGB") if args.baseline else None
+    c = sub.add_parser("compare", help="compare one baseline/current pair")
+    c.add_argument("--baseline", default=None, help="Baseline screenshot path (omit for S3 novel state)")
+    c.add_argument("--current", required=True, help="Current screenshot path")
+    c.add_argument("--threshold", type=float, default=0.002)
+
+    b = sub.add_parser("benchmark", help="run EXP-22 Part B across S1..S4 with a C3 adapter")
+    b.add_argument("--mutated-val-dir", required=True)
+    b.add_argument("--clean-val-manifest", required=True)
+    b.add_argument("--c3-val-scores", required=True)
+    b.add_argument("--adapter", required=True)
+    b.add_argument("--out-dir", required=True)
+    b.add_argument("--c3-thresholds", default="0.18713,0.50,0.70")
+    b.add_argument("--diff-threshold", type=float, default=0.002)
+    b.add_argument("--seed", type=int, default=42)
+    b.add_argument("--limit", type=int, default=None)
+
+    args = ap.parse_args(argv)
+    if args.cmd == "benchmark":
+        from local_vision_oracle.contract_benchmark import BASE_MODEL
+        from local_vision_oracle.engine import TransformersInferenceBackend
+
+        backend = TransformersInferenceBackend(
+            model_name_or_path=str(BASE_MODEL),
+            adapter_dir=args.adapter,
+            quantization_bit=4,
+            device="cuda",
+        )
+        backend._load_model()
+        thrs = [float(x) for x in args.c3_thresholds.split(",") if x.strip()]
+        res = run_exp22_part_b(
+            mutated_val_dir=Path(args.mutated_val_dir),
+            clean_val_manifest=Path(args.clean_val_manifest),
+            c3_val_scores_path=Path(args.c3_val_scores),
+            out_dir=Path(args.out_dir),
+            score_fn=lambda im: backend.defect_probability(im, hierarchy_text=None),
+            c3_thresholds=thrs,
+            diff_threshold=args.diff_threshold,
+            seed=args.seed,
+            limit=args.limit,
+        )
+        print(json.dumps(res, indent=2))
+        return res
+
+    base = Image.open(args.baseline).convert("RGB") if getattr(args, "baseline", None) else None
     curr = Image.open(args.current).convert("RGB")
     res = asdict(compare_strict(base, curr, threshold=args.threshold))
     print(json.dumps(res, indent=2))

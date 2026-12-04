@@ -10,6 +10,7 @@ from local_vision_oracle.baseline_diff import (
     evaluate_scenarios,
     make_benign_dynamic_edit,
     pixel_diff_score,
+    run_exp22_part_b,
     ssim_dissimilarity,
 )
 
@@ -118,3 +119,60 @@ def test_evaluate_scenarios_computes_coverage_recall_and_hybrids():
     assert res["S4_benign_dynamic"]["baseline_diff_strict"]["false_alarm_rate"]["rate"] == 1.0
     assert res["S4_benign_dynamic"]["baseline_diff_ignore_regions"]["false_alarm_rate"]["rate"] == 0.0
     assert res["S4_benign_dynamic"]["baseline_optional_c3"]["false_alarm_rate"]["rate"] == 0.0
+
+
+def test_run_exp22_part_b_end_to_end_with_stub_scorer(tmp_path):
+    import json
+
+    clean_dir = tmp_path / "dataset" / "clean"
+    clean_dir.mkdir(parents=True)
+    mut_dir = tmp_path / "mutated_v3" / "val"
+    mut_dir.mkdir(parents=True)
+
+    c1 = clean_dir / "101.jpg"
+    c2 = clean_dir / "102.jpg"
+    _sample_screen().save(c1, quality=95)
+    _sample_screen(bg=(200, 215, 230)).save(c2, quality=95)
+    c1.with_suffix(".json").write_text(json.dumps(_sample_hierarchy()), encoding="utf-8")
+    c2.with_suffix(".json").write_text(json.dumps(_sample_hierarchy()), encoding="utf-8")
+
+    mut = mut_dir / "101_v3_overlap.jpg"
+    _sample_screen(patch={"box": [40, 220, 280, 320], "color": (220, 30, 30)}).save(mut, quality=95)
+    (mut_dir / "101_v3_overlap.meta.json").write_text(
+        json.dumps({"source_screen": "101", "source_image": str(c1), "source_hierarchy": str(c1.with_suffix(".json")), "defect_type": "component_overlap"}),
+        encoding="utf-8",
+    )
+
+    val_manifest = tmp_path / "val.json"
+    val_manifest.write_text(json.dumps([
+        {"images": [c1.as_posix()], "messages": [{"role": "user", "content": ""}, {"role": "assistant", "content": json.dumps({"has_defect": False})}]},
+        {"images": [c2.as_posix()], "messages": [{"role": "user", "content": ""}, {"role": "assistant", "content": json.dumps({"has_defect": False})}]},
+    ]), encoding="utf-8")
+
+    val_scores = tmp_path / "scores.json"
+    val_scores.write_text(json.dumps({"records": [
+        {"image": mut.as_posix(), "gold_has": True, "p_defect": 0.92},
+        {"image": c1.as_posix(), "gold_has": False, "p_defect": 0.05},
+        {"image": c2.as_posix(), "gold_has": False, "p_defect": 0.08},
+    ]}), encoding="utf-8")
+
+    out_dir = tmp_path / "exp22_out"
+    report = run_exp22_part_b(
+        mutated_val_dir=mut_dir,
+        clean_val_manifest=val_manifest,
+        c3_val_scores_path=val_scores,
+        out_dir=out_dir,
+        score_fn=lambda _im: 0.09,
+        c3_thresholds=(0.50,),
+    )
+    assert report["counts"] == {"S1_regression": 1, "S2_day_zero": 1, "S3_novel_state": 3, "S4_benign_dynamic": 2}
+    sc = report["by_c3_threshold"]["0.5"]["scenarios"]
+    assert sc["S1_regression"]["baseline_diff_strict"]["recall"]["rate"] == 1.0
+    assert sc["S2_day_zero"]["baseline_diff_strict"]["recall"]["rate"] == 0.0
+    assert sc["S2_day_zero"]["c3_reference_free"]["recall"]["rate"] == 1.0
+    assert sc["S3_novel_state"]["baseline_diff_strict"]["coverage"]["rate"] == 0.0
+    assert sc["S3_novel_state"]["c3_reference_free"]["coverage"]["rate"] == 1.0
+    assert sc["S4_benign_dynamic"]["baseline_diff_strict"]["false_alarm_rate"]["rate"] == 1.0
+    assert sc["S4_benign_dynamic"]["baseline_diff_ignore_regions"]["false_alarm_rate"]["rate"] == 0.0
+    assert sc["S4_benign_dynamic"]["c3_reference_free"]["false_alarm_rate"]["rate"] == 0.0
+    assert (out_dir / "exp22_part_b_report.json").exists()
