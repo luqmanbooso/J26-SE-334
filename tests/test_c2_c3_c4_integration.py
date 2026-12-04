@@ -108,3 +108,10 @@ def test_full_c2_c3_c4_integration_flow(tmp_path: Path):
     assert '"has_gui_defect": true' in prompt
     assert '"defect_type": "component_overlap"' in prompt
     assert "CheckoutActivity" in prompt
+
+
+def test_c4_preserves_data_binding_null_defect_type():
+    from c4.c3_interface.normalize import normalize_defect_type
+    assert normalize_defect_type("data_binding_null") == "data_binding_null"
+    assert normalize_defect_type("data-binding-null") == "data_binding_null"
+

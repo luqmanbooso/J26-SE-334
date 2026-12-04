@@ -77,3 +77,33 @@ def test_a_dead_oracle_never_breaks_the_loop():
     timeline = c.run([TARGET] * 5)               # must not raise
     assert len(timeline.records) == 5
     assert n.failed == 5 and n.sent == 0
+
+
+def test_notifier_attaches_app_package_and_observation_when_enabled():
+    sent = []
+
+    class FakeResp:
+        status = 202
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    n = OracleNotifier("http://oracle:8003/", session_id="replay-tremor-42",
+                       settle_ms=0, device_serial="emu-5554",
+                       app_package="com.demo.shop", include_observation=True)
+    import bridge.oracle_client as oc
+    orig = oc.urllib.request.urlopen
+    oc.urllib.request.urlopen = lambda req, timeout: (sent.append(req), FakeResp())[1]
+    try:
+        record = build(notify=None).act(TARGET)
+        assert n(record) is True
+    finally:
+        oc.urllib.request.urlopen = orig
+
+    body = json.loads(sent[0].data.decode())
+    assert body["app_package"] == "com.demo.shop"
+    assert isinstance(body["action_completed_epoch_ms"], int)
+    obs = body["observation"]
+    assert obs["responded"] is True
+    assert obs["ui_delay_ms"] == 12.0
+    assert isinstance(obs["rage_taps"], int)
+

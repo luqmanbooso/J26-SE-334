@@ -11,6 +11,7 @@ _DEFECT_KEYS = {
     "component_overlap",
     "text_truncation",
     "missing_component",
+    "data_binding_null",
     "unrendered_asset",
     "functional_incongruence",
     "frozen_state",

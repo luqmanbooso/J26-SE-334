@@ -23,6 +23,7 @@ import time
 from bridge.adb_bridge import ADBBridge
 from bridge.device import AdbDispatcher, foreground_activity, foreground_package
 from bridge.frame_probe import FrameProbe
+from bridge.oracle_client import OracleNotifier
 from engine.controller import AdaptiveFeedbackController
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
@@ -74,6 +75,8 @@ def main():
     ap.add_argument("--on-drift", choices=["relaunch", "stop", "skip"], default="relaunch",
                     help="what to do when the live screen no longer matches the plan")
     ap.add_argument("--max-resyncs", type=int, default=3)
+    ap.add_argument("--oracle-url", default=None,
+                    help="C3 Vision Oracle base URL (e.g. http://127.0.0.1:8003) for IF-C2-to-C3 triggers")
     ap.add_argument("--out", default="results/replay")
     ap.add_argument("--no-report", dest="report", action="store_false", default=True)
     ap.add_argument("--no-stamp", dest="stamp", action="store_false", default=True,
@@ -112,11 +115,21 @@ def main():
     if args.static:
         source = StaticStress(args.stress)
 
+    notify = None
+    if args.oracle_url:
+        notify = OracleNotifier(args.oracle_url,
+                                session_id=f"replay-{args.profile}-{args.seed}",
+                                device_serial=bridge.device_id,
+                                app_package=package,
+                                include_observation=True)
+        print(f"[replay] triggering C3 oracle at {notify.url}")
+
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=source,
         probe=FrameProbe(bridge.device, package),
         dispatch=AdbDispatcher(bridge),
+        notify=notify,
         run_id=f"replay-{'static' if args.static else args.profile}",
         persona_id=args.profile,
         # Land taps on their targets so the saved traversal is actually followed;
@@ -200,6 +213,8 @@ def main():
           f"in {elapsed:.1f}s ({elapsed / max(1, result.taps):.2f}s/tap)")
     print(f"[replay] stopped: {result.stop_reason}")
     print(f"[replay] reliability: {rel.get('level', '?').upper()} — {rel.get('message', '')}")
+    if notify is not None:
+        print(f"[replay] oracle triggers: sent={notify.sent} failed={notify.failed}")
     print(f"wrote {log_path}, {args.out}_timeline.json and {rel_path}")
 
     if controller.timeline.records:

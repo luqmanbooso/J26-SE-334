@@ -26,13 +26,16 @@ class OracleNotifier:
     """Posts one C2TriggerPayload per completed action to C3's oracle."""
 
     def __init__(self, base_url, session_id="live_session", settle_ms=200.0,
-                 timeout_s=2.0, sleep=time.sleep, device_serial=None):
+                 timeout_s=2.0, sleep=time.sleep, device_serial=None,
+                 app_package=None, include_observation=False):
         self.url = base_url.rstrip("/") + "/api/oracle/trigger"
         self.session_id = session_id
         self.settle_ms = settle_ms
         self.timeout_s = timeout_s
         self.sleep = sleep
         self.device_serial = device_serial
+        self.app_package = app_package
+        self.include_observation = include_observation
         self.sent = 0
         self.failed = 0
         self._action_seq = 0
@@ -40,6 +43,7 @@ class OracleNotifier:
     def __call__(self, record):
         """Notify C3 that one action (tap, burst or gesture) has completed."""
         self._action_seq += 1
+        completed_epoch_ms = int(time.time() * 1000)
         if self.settle_ms > 0:
             self.sleep(self.settle_ms / 1000.0)
         payload = {
@@ -50,6 +54,19 @@ class OracleNotifier:
             "delay_ms": self.settle_ms,     # the settle this trigger waited
             "device_serial": self.device_serial,
         }
+        if self.app_package:
+            payload["app_package"] = self.app_package
+        if self.include_observation:
+            payload["action_completed_epoch_ms"] = completed_epoch_ms
+            payload["observation"] = {
+                "responded": bool(getattr(record, "responded", True)),
+                "ui_delay_ms": getattr(record, "ui_delay_ms", None),
+                "rage_taps": int(getattr(record, "rage_taps", 0) or 0),
+                "hit_flag": bool(getattr(record, "hit_flag", True)),
+                "cognitive_state": getattr(record, "cognitive_state", None),
+                "contended": bool(getattr(record, "contended", False)),
+                "error_px": getattr(record, "error_px", None),
+            }
         req = urllib.request.Request(
             self.url, data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST")
