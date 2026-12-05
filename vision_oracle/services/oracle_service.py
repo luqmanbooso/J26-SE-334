@@ -134,9 +134,21 @@ class OracleService:
         self,
         engine: Optional[OracleEngine] = None,
         repository: Optional[OracleRepository] = None,
+        enable_temporal_veto: Optional[bool] = None,
+        temporal_veto_e: Optional[float] = None,
     ):
         self._engine: OracleEngine = engine or create_default_engine(_ADAPTER_OVERRIDE)
         self._repo: OracleRepository = repository or get_repository()
+        self._enable_temporal_veto: bool = (
+            enable_temporal_veto
+            if enable_temporal_veto is not None
+            else os.getenv("C3_ENABLE_TEMPORAL_VETO", "1") == "1"
+        )
+        self._temporal_veto_e: float = (
+            float(temporal_veto_e)
+            if temporal_veto_e is not None
+            else float(os.getenv("C3_TEMPORAL_VETO_E", "0.005"))
+        )
         self._inference_lock = threading.Lock()
         self._verdict_lock = threading.Lock()
         self._recent_verdicts: deque = deque(maxlen=100)
@@ -302,6 +314,120 @@ class OracleService:
         """Retrieves job status and metadata."""
         return self._repo.get_job(job_id)
 
+    def _apply_temporal_veto(
+        self,
+        capture: CaptureBundle,
+        img: Image.Image,
+        verdict_v2: VerdictEnvelopeV2,
+    ) -> VerdictEnvelopeV2:
+        """Apply validated S2 region temporal self-consistency veto against ``capture.previous_capture_id``.
+
+        Uses only S2 (region-level pixel change, ``use_screen=False``) because EXP-21 showed S1
+        whole-screen aHash suppresses 81% of real defects. Preserves full audit metadata and
+        never silently drops findings without recording them in ``metadata["temporal_consistency"]``.
+        """
+        if not self._enable_temporal_veto or verdict_v2.decision != AnalysisDecision.DEFECT_DETECTED:
+            return verdict_v2
+        prev_id = getattr(capture, "previous_capture_id", None)
+        if not prev_id:
+            meta = dict(verdict_v2.metadata)
+            meta["temporal_consistency"] = {
+                "enabled": True,
+                "verdict": "keep",
+                "rule": None,
+                "reason": "no previous capture in session",
+                "first_action_id": capture.action_id,
+            }
+            return verdict_v2.model_copy(update={"metadata": meta})
+
+        prev_capture = self._repo.get_capture(prev_id)
+        if not prev_capture or not prev_capture.artifact_path or not Path(prev_capture.artifact_path).exists():
+            return verdict_v2
+        prev_verdict = self._repo.get_verdict_by_capture(prev_capture.capture_id)
+        if prev_verdict is None or prev_verdict.decision == AnalysisDecision.INCONCLUSIVE:
+            return verdict_v2
+
+        primary = verdict_v2.primary_finding or (verdict_v2.findings[0] if verdict_v2.findings else None)
+        if primary is None or not primary.bbox_xyxy:
+            return verdict_v2
+
+        from vision_oracle.local_vision_oracle import temporal_consistency as tc
+
+        x1, y1, x2, y2 = primary.bbox_xyxy
+        norm_box = CoordinateMapper.pixels_to_model(x1, y1, x2, y2, img.width, img.height)
+
+        with Image.open(prev_capture.artifact_path) as prev_src:
+            prev_img = prev_src.convert("RGB")
+        rc = tc.region_change(prev_img, img, norm_box)
+
+        threshold = verdict_v2.metadata.get("decision_threshold")
+        threshold_val = float(threshold) if isinstance(threshold, (int, float)) else 0.5
+
+        post_p = verdict_v2.metadata.get("defect_probability")
+        post_score = float(post_p) if isinstance(post_p, (int, float)) else 1.0
+
+        prev_p = prev_verdict.metadata.get("defect_probability")
+        if isinstance(prev_p, (int, float)):
+            pre_score = float(prev_p)
+        else:
+            pre_score = 1.0 if prev_verdict.decision == AnalysisDecision.DEFECT_DETECTED else 0.0
+
+        dec = tc.decide(
+            post_score=post_score,
+            threshold=threshold_val,
+            pre_score=pre_score,
+            region=rc,
+            e=self._temporal_veto_e,
+            use_screen=False,
+            use_region=True,
+        )
+
+        prev_tc = prev_verdict.metadata.get("temporal_consistency") or {}
+        prev_origin = prev_tc.get("first_action_id") or prev_capture.action_id
+
+        tc_meta: Dict[str, Any] = {
+            "enabled": True,
+            "previous_capture_id": prev_capture.capture_id,
+            "verdict": dec.verdict,
+            "rule": dec.rule,
+            "reason": dec.reason,
+            "region_change": round(rc, 5) if rc is not None else None,
+            "e_threshold": self._temporal_veto_e,
+            "pre_score": round(pre_score, 4),
+            "post_score": round(post_score, 4),
+            "original_decision": verdict_v2.decision.value,
+        }
+
+        meta = dict(verdict_v2.metadata)
+        if dec.verdict == "veto":
+            tc_meta["vetoed_findings"] = [f.model_dump() for f in verdict_v2.findings]
+            tc_meta["first_action_id"] = None
+            meta["temporal_consistency"] = tc_meta
+            logger.info(
+                "Temporal S2 veto suppressed unstable defect on capture %s (prev=%s, rc=%s < e=%s)",
+                capture.capture_id,
+                prev_capture.capture_id,
+                tc_meta["region_change"],
+                self._temporal_veto_e,
+            )
+            return verdict_v2.model_copy(
+                update={
+                    "decision": AnalysisDecision.NO_DEFECT_DETECTED,
+                    "primary_finding": None,
+                    "findings": [],
+                    "metadata": meta,
+                }
+            )
+
+        if dec.verdict == "merge":
+            tc_meta["merged_with_capture_id"] = prev_capture.capture_id
+            tc_meta["first_action_id"] = prev_origin or capture.action_id
+        else:
+            tc_meta["first_action_id"] = capture.action_id
+
+        meta["temporal_consistency"] = tc_meta
+        return verdict_v2.model_copy(update={"metadata": meta})
+
     def _job_worker_loop(self) -> None:
         """Dedicated background worker consuming submitted analysis jobs."""
         while True:
@@ -340,6 +466,12 @@ class OracleService:
                             policy=pol,
                             job_id=job_id,
                         )
+
+                    # Apply optional S2 region temporal self-consistency veto (EXP-21)
+                    try:
+                        verdict_v2 = self._apply_temporal_veto(capture, img, verdict_v2)
+                    except Exception as tc_err:
+                        logger.warning("Temporal consistency check skipped for job %s: %s", job_id, tc_err)
 
                     # Post-generation cancellation check: never publish completed verdict if job was cancelled
                     if job_id in self._cancelled_jobs:

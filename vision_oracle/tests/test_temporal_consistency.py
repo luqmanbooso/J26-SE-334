@@ -196,3 +196,186 @@ def test_v3_null_strings_are_unchanged_and_v4_drops_none():
     assert "None" not in SyntheticMutator.NULL_STRINGS_V4
     assert SyntheticMutator(seed=1).null_strings == list(SyntheticMutator.NULL_STRINGS_V3)
     assert "None" not in SyntheticMutator(seed=1, null_strings=SyntheticMutator.NULL_STRINGS_V4).null_strings
+
+
+# ---- OracleService S2 temporal veto wiring --------------------------------
+
+def _make_service_verdict(capture, has_defect: bool, p_defect: float, box_xyxy=None, prev_first_action=None):
+    from vision_oracle.contracts.v2 import (
+        AnalysisDecision,
+        AnalysisStatus,
+        Coverage,
+        Finding,
+        ScreenshotRef,
+        VerdictEnvelopeV2,
+    )
+
+    findings = []
+    if has_defect:
+        findings.append(
+            Finding(
+                finding_id=f"f_{capture.capture_id}",
+                type="component_overlap",
+                bbox_xyxy=box_xyxy or [36, 160, 324, 240],
+                explanation="overlap",
+            )
+        )
+    meta = {"defect_probability": p_defect, "decision_threshold": 0.5}
+    if prev_first_action is not None:
+        meta["temporal_consistency"] = {"enabled": True, "verdict": "keep", "first_action_id": prev_first_action}
+    return VerdictEnvelopeV2(
+        job_id=f"job_{capture.capture_id}",
+        verdict_id=f"ver_{capture.capture_id}",
+        session_id=capture.session_id,
+        action_id=capture.action_id,
+        capture_id=capture.capture_id,
+        analysis_status=AnalysisStatus.COMPLETE,
+        decision=AnalysisDecision.DEFECT_DETECTED if has_defect else AnalysisDecision.NO_DEFECT_DETECTED,
+        coverage=Coverage(policy="global_only", planned_views=1, completed_views=1),
+        screenshot=ScreenshotRef(
+            artifact_id=f"art_{capture.capture_id}",
+            width=capture.width,
+            height=capture.height,
+            sha256=capture.image_sha256,
+            storage_path=capture.artifact_path,
+        ),
+        primary_finding=findings[0] if findings else None,
+        findings=findings,
+        model_run_id="test",
+        metadata=meta,
+    )
+
+
+def _make_oracle_service(tmp_path, enable_temporal_veto: bool = True):
+    from vision_oracle.persistence.db import DatabaseManager
+    from vision_oracle.persistence.repository import OracleRepository
+    from vision_oracle.services.oracle_service import OracleService
+
+    db = DatabaseManager(db_path=tmp_path / "oracle.db")
+    repo = OracleRepository(db_manager=db, artifacts_dir=tmp_path / "artifacts")
+
+    class _DummyEngine:
+        backend = None
+        engine_descriptor = "dummy"
+
+    svc = OracleService(
+        engine=_DummyEngine(),
+        repository=repo,
+        enable_temporal_veto=enable_temporal_veto,
+        temporal_veto_e=0.005,
+    )
+    return svc, repo
+
+
+def test_oracle_service_s2_veto_suppresses_unchanged_region_flip(tmp_path):
+    from vision_oracle.contracts.v2 import AnalysisDecision, CaptureBundle
+
+    svc, repo = _make_oracle_service(tmp_path, enable_temporal_veto=True)
+    try:
+        base = _screen()
+        p1, p2 = tmp_path / "f1.png", tmp_path / "f2.png"
+        base.save(p1)
+        base.save(p2)  # identical pixels in the flagged region
+
+        c1 = CaptureBundle(
+            capture_id="cap_1", session_id="s1", action_id="act_1",
+            width=base.width, height=base.height, image_sha256="a", artifact_path=str(p1),
+        )
+        c2 = CaptureBundle(
+            capture_id="cap_2", session_id="s1", action_id="act_2", previous_capture_id="cap_1",
+            width=base.width, height=base.height, image_sha256="b", artifact_path=str(p2),
+        )
+        repo.save_capture(c1)
+        repo.save_capture(c2)
+        repo.save_verdict(_make_service_verdict(c1, has_defect=False, p_defect=0.10))
+
+        v2 = _make_service_verdict(c2, has_defect=True, p_defect=0.80)
+        out = svc._apply_temporal_veto(c2, base, v2)
+
+        assert out.decision == AnalysisDecision.NO_DEFECT_DETECTED
+        assert out.primary_finding is None and out.findings == []
+        tc_meta = out.metadata["temporal_consistency"]
+        assert tc_meta["verdict"] == "veto" and tc_meta["rule"] == "S2"
+        assert tc_meta["region_change"] == 0.0
+        assert len(tc_meta["vetoed_findings"]) == 1
+    finally:
+        svc.close()
+
+
+def test_oracle_service_s2_keeps_real_changed_region_and_merges_persistent_defect(tmp_path):
+    from vision_oracle.contracts.v2 import AnalysisDecision, CaptureBundle
+
+    svc, repo = _make_oracle_service(tmp_path, enable_temporal_veto=True)
+    try:
+        base = _screen()
+        # Mutated block at normalized [250, 100, 375, 900] -> xyxy [36, 160, 324, 240] on 360x640
+        mutated = _with_block(base, [250, 100, 375, 900])
+        p1, p2, p3 = tmp_path / "f1.png", tmp_path / "f2.png", tmp_path / "f3.png"
+        base.save(p1)
+        mutated.save(p2)
+        mutated.save(p3)
+
+        c1 = CaptureBundle(
+            capture_id="cap_1", session_id="s2", action_id="act_1",
+            width=base.width, height=base.height, image_sha256="a", artifact_path=str(p1),
+        )
+        c2 = CaptureBundle(
+            capture_id="cap_2", session_id="s2", action_id="act_2", previous_capture_id="cap_1",
+            width=base.width, height=base.height, image_sha256="b", artifact_path=str(p2),
+        )
+        c3 = CaptureBundle(
+            capture_id="cap_3", session_id="s2", action_id="act_3", previous_capture_id="cap_2",
+            width=base.width, height=base.height, image_sha256="c", artifact_path=str(p3),
+        )
+        for c in (c1, c2, c3):
+            repo.save_capture(c)
+        repo.save_verdict(_make_service_verdict(c1, has_defect=False, p_defect=0.10))
+
+        # Frame 2: region actually changed -> KEEP and blame act_2
+        v2 = _make_service_verdict(c2, has_defect=True, p_defect=0.90, box_xyxy=[36, 160, 324, 240])
+        out2 = svc._apply_temporal_veto(c2, mutated, v2)
+        assert out2.decision == AnalysisDecision.DEFECT_DETECTED
+        assert out2.metadata["temporal_consistency"]["verdict"] == "keep"
+        assert out2.metadata["temporal_consistency"]["first_action_id"] == "act_2"
+        repo.save_verdict(out2)
+
+        # Frame 3: same persistent defect, unchanged region -> MERGE and blame act_2
+        v3 = _make_service_verdict(c3, has_defect=True, p_defect=0.90, box_xyxy=[36, 160, 324, 240])
+        out3 = svc._apply_temporal_veto(c3, mutated, v3)
+        assert out3.decision == AnalysisDecision.DEFECT_DETECTED
+        tc3 = out3.metadata["temporal_consistency"]
+        assert tc3["verdict"] == "merge" and tc3["rule"] == "S2"
+        assert tc3["merged_with_capture_id"] == "cap_2"
+        assert tc3["first_action_id"] == "act_2"
+    finally:
+        svc.close()
+
+
+def test_oracle_service_temporal_veto_can_be_disabled(tmp_path):
+    from vision_oracle.contracts.v2 import AnalysisDecision, CaptureBundle
+
+    svc, repo = _make_oracle_service(tmp_path, enable_temporal_veto=False)
+    try:
+        base = _screen()
+        p1, p2 = tmp_path / "f1.png", tmp_path / "f2.png"
+        base.save(p1)
+        base.save(p2)
+        c1 = CaptureBundle(
+            capture_id="cap_1", session_id="s3", action_id="act_1",
+            width=base.width, height=base.height, image_sha256="a", artifact_path=str(p1),
+        )
+        c2 = CaptureBundle(
+            capture_id="cap_2", session_id="s3", action_id="act_2", previous_capture_id="cap_1",
+            width=base.width, height=base.height, image_sha256="b", artifact_path=str(p2),
+        )
+        repo.save_capture(c1)
+        repo.save_capture(c2)
+        repo.save_verdict(_make_service_verdict(c1, has_defect=False, p_defect=0.10))
+
+        v2 = _make_service_verdict(c2, has_defect=True, p_defect=0.80)
+        out = svc._apply_temporal_veto(c2, base, v2)
+        assert out.decision == AnalysisDecision.DEFECT_DETECTED
+        assert "temporal_consistency" not in out.metadata
+    finally:
+        svc.close()
+

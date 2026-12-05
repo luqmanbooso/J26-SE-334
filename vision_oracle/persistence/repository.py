@@ -460,6 +460,18 @@ class OracleRepository:
             return None
         return self.get_verdict(row["verdict_id"])
 
+    def get_verdict_by_capture(self, capture_id: str) -> Optional[VerdictEnvelopeV2]:
+        """Loads the most recent verdict envelope for a capture_id."""
+        conn = self.db.get_connection()
+        cur = conn.execute(
+            "SELECT verdict_id FROM verdicts WHERE capture_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1;",
+            (capture_id,),
+        )
+        row = cur.fetchone()
+        if not row:
+            return None
+        return self.get_verdict(row["verdict_id"])
+
     def list_session_verdicts(self, session_id: str) -> List[VerdictEnvelopeV2]:
         """Retrieves all verdicts belonging to a testing session in reverse chronological order."""
         conn = self.db.get_connection()
