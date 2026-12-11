@@ -97,7 +97,7 @@ def create_default_engine(adapter_dir: Optional[Path] = None) -> OracleEngine:
     if not (adapter and adapter.exists()):
         raise RuntimeError(
             f"C3 LoRA adapter path not found: {adapter}. "
-            "Ensure vision_oracle/models/c3_v3_vision_1ep exists on disk, or set C3_ADAPTER to an adapter folder."
+            "Ensure vision_oracle/models/c3_v4_vision_3ep_frozen (or c3_v3_vision_1ep) exists on disk, or set C3_ADAPTER to an adapter folder."
         )
 
     logger.info(
@@ -861,8 +861,9 @@ def set_oracle_service(service: OracleService) -> None:
 
 
 _ADAPTER_LABELS = {
-    "c3_v3_vision_1ep": "Vision (default): screenshot only",
-    "c3_v3_fusion_1ep": "Fusion (experimental): screenshot + layout",
+    "c3_v4_vision_3ep_frozen": "Vision v4 (frozen default): 3 ep, low false-alarm (0.70)",
+    "c3_v3_vision_1ep": "Vision v3 (PP1 baseline): screenshot only",
+    "c3_v3_fusion_1ep": "Fusion v3 (experimental): screenshot + layout",
     "c3_qwen2vl_2b_lora_step246": "Earlier version (v1)",
 }
 

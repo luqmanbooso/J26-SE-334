@@ -35,7 +35,7 @@ def test_default_model_is_the_v3_vision_adapter(monkeypatch):
     if os.getenv("C3_ADAPTER"):
         pytest.skip("C3_ADAPTER overrides the default on this machine")
     monkeypatch.setattr(svc, "_ADAPTER_OVERRIDE", None)
-    assert LORA_WEIGHTS_PATH is not None and LORA_WEIGHTS_PATH.name == "c3_v3_vision_1ep"
+    assert LORA_WEIGHTS_PATH is not None and LORA_WEIGHTS_PATH.name == "c3_v4_vision_3ep_frozen"
     assert svc.active_adapter() == LORA_WEIGHTS_PATH
 
 
