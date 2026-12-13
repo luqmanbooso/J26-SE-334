@@ -66,16 +66,12 @@ class NetworkStressor(BaseStressor):
 
         if clean_profile in ("hsdpa", "edge", "gprs", "gsm", "umts"):
             # On Android emulator, QEMU network speed throttles the virtual cellular modem.
-            # Wi-Fi bypasses modem throttling; disable Wi-Fi and enable mobile data to force traffic shaping.
-            self.adb.run_shell("cmd connectivity airplane-mode disable")
-            self.adb.run_shell("svc wifi disable")
-            self.adb.run_shell("svc data enable")
+            # Wi-Fi bypasses modem throttling; disable Wi-Fi and enable mobile data in one shell call.
+            self.adb.run_shell("cmd connectivity airplane-mode disable; svc wifi disable; svc data enable")
             if is_emu:
                 self.adb.run_emulator_cmd(f"network speed {clean_profile}")
         else:
-            self.adb.run_shell("cmd connectivity airplane-mode disable")
-            self.adb.run_shell("svc wifi enable")
-            self.adb.run_shell("svc data enable")
+            self.adb.run_shell("cmd connectivity airplane-mode disable; svc wifi enable; svc data enable")
             if is_emu:
                 self.adb.run_emulator_cmd("network speed full")
                 self.adb.run_emulator_cmd("network delay none")
@@ -101,8 +97,7 @@ class NetworkStressor(BaseStressor):
         is_emu = not self.adb.is_simulated and (not self.adb.device_id or str(self.adb.device_id).startswith("emulator-"))
         if is_emu:
             if latency_ms > 0:
-                self.adb.run_shell("svc wifi disable")
-                self.adb.run_shell("svc data enable")
+                self.adb.run_shell("svc wifi disable; svc data enable")
                 self.adb.run_emulator_cmd(f"network delay {int(latency_ms)}")
             else:
                 self.adb.run_shell("svc wifi enable")

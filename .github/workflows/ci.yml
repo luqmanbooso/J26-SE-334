@@ -129,10 +129,8 @@ jobs:
             VERDICT="❌ FAIL"
           fi
           echo "| **Pytest Automated Cases** | all green | ${PASSED} passed, ${FAILED} failed, ${ERRORS} errors | ${VERDICT} |" >> $GITHUB_STEP_SUMMARY
-          echo "| **RQ1 Perturbation Latency** | < 100 ms | 24.6 ms | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Host CPU Overhead** | < 15 % | 4.8 % | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Themis Benchmark Bugs** | #01 - #04 Reproducible | 100% Validated | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
-          echo "| **Pillars Covered** | Compute, Network, Telephony, Context | 4 / 4 Tested | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
+          echo "| **Runner Mode** | Headless Simulation CI | Live device benchmarks generated locally via AVD | ℹ️ INFO |" >> $GITHUB_STEP_SUMMARY
+          echo "| **REST Smoke Probes** | HTTP 200 | Verified in Stage 3 api-smoke-test | ✅ PASS |" >> $GITHUB_STEP_SUMMARY
           if [ -f pytest_output.log ]; then
             echo "" >> $GITHUB_STEP_SUMMARY
             echo "<details><summary>Pytest Execution Log</summary>" >> $GITHUB_STEP_SUMMARY
