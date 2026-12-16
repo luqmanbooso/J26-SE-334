@@ -125,18 +125,30 @@ class EventLogger:
             }
 
         latencies = [e.get("injection_latency_ms", 0.0) for e in self.events]
+        inj_latencies = [
+            e.get("injection_latency_ms", 0.0)
+            for e in self.events
+            if not (
+                str(e.get("action", "")).endswith(("_RESET", "_RESET_NOMINAL", "_RESET_DEFAULTS", "_CLEARED", "ENVIRONMENT_FULL_RESET"))
+                or e.get("category") == "ORCHESTRATOR"
+            )
+        ]
+        target_lats = inj_latencies or latencies
         cpus = [e.get("host_overhead", {}).get("cpu_percent", 0.0) for e in self.events]
         mems = [e.get("host_overhead", {}).get("process_mem_percent", 0.0) for e in self.events]
 
-        avg_lat = round(sum(latencies) / len(latencies), 2)
-        compliant_count = sum(1 for l in latencies if l < 100.0)
-        compliance_pct = round((compliant_count / len(latencies)) * 100, 1)
+        avg_lat = round(sum(target_lats) / len(target_lats), 2)
+        avg_cycle_lat = round(sum(latencies) / len(latencies), 2)
+        compliant_count = sum(1 for l in target_lats if l < 100.0)
+        compliance_pct = round((compliant_count / len(target_lats)) * 100, 1)
         avg_cpu = round(sum(cpus) / len(cpus), 2)
         avg_mem = round(sum(mems) / len(mems), 2)
 
         return {
             "total_events": len(self.events),
+            "injection_events_count": len(target_lats),
             "avg_injection_latency_ms": avg_lat,
+            "avg_cycle_latency_ms": avg_cycle_lat,
             "latency_target_ms": 100.0,
             "latency_compliance_rate": compliance_pct,
             "avg_host_cpu_overhead": avg_cpu,
