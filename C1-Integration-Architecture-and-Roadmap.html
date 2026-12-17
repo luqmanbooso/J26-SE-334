@@ -159,13 +159,13 @@ figcaption{font-family:var(--font-mono); font-size:.75rem; color:var(--muted); m
     <p class="standfirst">
       Architectural guide detailing how the <strong>Context-Aware Environmental Perturbation Engine (C1)</strong>
       wires into <strong>C2</strong>, <strong>C3</strong>, and <strong>C4</strong>, every capability completed through
-      <code>2026-12-13</code>, verified live RTX 3050 benchmark outputs, and remaining release &amp; viva tasks.
+      <code>2026-12-17</code>, verified live RTX 3050 benchmark outputs, and remaining release &amp; viva tasks.
     </p>
     <div class="meta">
       <span><strong>Researcher:</strong> G. L. S. Chanlaka (IT23151260)</span>
-      <span><strong>Branch:</strong> <code>feat/c1-environmental-perturbation-engine</code> (<code>8d1a827</code>)</span>
+      <span><strong>Branch:</strong> <code>feat/c1-environmental-perturbation-engine</code> (synced w/ <code>origin/develop</code> <code>f91c301</code>)</span>
       <span><strong>API Bus:</strong> FastAPI Port <code>8001</code> (<code>59</code> routes)</span>
-      <span><strong>Verified Tests:</strong> <code>98 passed</code> (68 C1 + 30 Shared ADB)</span>
+      <span><strong>Verified Tests:</strong> <code>98+</code> C1/ADB + C2/C3/C4 Integration</span>
     </div>
   </div>
   <button class="theme-btn" onclick="toggleTheme()">Toggle Light / Dark</button>
@@ -324,7 +324,7 @@ figcaption{font-family:var(--font-mono); font-size:.75rem; color:var(--muted); m
       <td><strong>C1 → C4</strong><br><span class="pill c4">Attribution Seed</span></td>
       <td><code>c4.journey/1</code> JSON Contract + Embedded Studio UI Panel</td>
       <td><code>env testing/attribution_engine.py</code> (<code>export_c4_seed</code>)<br><code>env testing/results/c1_to_c4_seed.json</code><br><code>component4/src/c4/schemas/journey_doc.py</code></td>
-      <td class="prose"><code>POST /api/attribution/export_c4_seed</code> packages C1 causal attributions (<code>primary_trigger</code>, <code>confidence</code>, <code>compound_stress_factors</code>, <code>recommended_mitigation</code>) into <code>seed.perturbation_hints[]</code> validated by C4's Pydantic <code>PerturbationHint</code> model. Desktop tab 4 mounts <code>build_c4_view</code>.</td>
+      <td class="prose"><code>POST /api/attribution/export_c4_seed</code> packages C1 causal attributions (<code>stressor</code>, <code>step_index</code>, <code>reason</code>, <code>basis: "c1_attribution"</code>) with <code>source: "trace"</code> into <code>seed.perturbation_hints[]</code> validated by C4's Pydantic <code>PerturbationHint</code> &amp; <code>JourneyDocument</code> models. Desktop tab 4 mounts <code>build_c4_view</code>.</td>
     </tr>
   </tbody>
 </table>
@@ -340,19 +340,17 @@ figcaption{font-family:var(--font-mono); font-size:.75rem; color:var(--muted); m
 </p>
 <pre>{
   "schema_version": "c4.journey/1",
-  "source": "c1_attribution",
+  "source": "trace",
   "exception_type": "TIMEOUT",
   "failing_screen": "PayBtn",
   "steps": [{ "index": 0, "action": "tap", "name": "c1.perturbed_step", "screen": "PayBtn" }],
   "seed": {
     "failing_step_index": 0,
     "perturbation_hints": [{
-      "failure_id": "F1",
-      "failure_type": "TIMEOUT",
-      "primary_trigger": "PACKET_LOSS_SIMULATED",
-      "confidence": 0.94,
-      "compound_stress_factors": ["SYSTEM_CPU:CPU_LOAD_INJECTED", "NETWORK_LATENCY:LATENCY_INJECTED", "..."],
-      "recommended_mitigation": "Audit error boundaries and add fallback UI indicators during environmental fluctuations."
+      "stressor": "PACKET_LOSS_SIMULATED",
+      "step_index": 0,
+      "reason": "[F1] TIMEOUT (conf=0.94; compound=SYSTEM_CPU:CPU_LOAD_INJECTED,...): Audit error boundaries and add fallback UI indicators during environmental fluctuations.",
+      "basis": "c1_attribution"
     }]
   }
 }</pre>
@@ -546,14 +544,14 @@ figcaption{font-family:var(--font-mono); font-size:.75rem; color:var(--muted); m
   </thead>
   <tbody>
     <tr>
-      <td><span class="pill next">Step 1 · Git</span></td>
-      <td><strong>Merge Latest C1 Commits Into <code>develop</code></strong></td>
-      <td class="prose">PR #34 (<code>96902fc</code>) merged earlier C1 work; open PR for commits <code>7eced9c</code> and <code>8d1a827</code> from <code>feat/c1-environmental-perturbation-engine</code> into <code>develop</code>, then switch locally via <code>git checkout develop &amp;&amp; git pull</code>.</td>
+      <td><span class="pill done">Step 1 · Done</span></td>
+      <td><strong>C1 Merged Into <code>develop</code> &amp; Synced w/ PR #35 (C4)</strong></td>
+      <td class="prose">PR #36 (<code>f91c301</code>) merged C1 into <code>origin/develop</code> alongside PR #35 (C4 full pipeline). Open final doc/publication PR from <code>feat/c1-environmental-perturbation-engine</code> into <code>develop</code>.</td>
     </tr>
     <tr>
       <td><span class="pill next">Step 2 · Team E2E</span></td>
-      <td><strong>Run Coupled C1 + C2 + C3 + C4 Live Demo</strong></td>
-      <td class="prose">Boot <code>Pixel_9_Pro</code>, launch C3 Vision Oracle (port <code>8003</code>) and C4 Appium (<code>4723</code>) + Ollama, click <strong>Run E2E Pipeline</strong> in <code>heart_desktop_app.py</code>, and verify end-to-end <code>c1_to_c4_seed.json</code> ingestion inside the C4 tab.</td>
+      <td><strong>Run Coupled C1 + C2 + C3 + C4 Live Hardware Demo</strong></td>
+      <td class="prose">Install/start <code>appium</code> (port <code>4723</code>) and local <code>ollama</code> (neither currently on workstation PATH), start C3 Vision Oracle (port <code>8003</code>) + <code>Pixel_9_Pro</code> AVD, click <strong>Run E2E Pipeline</strong> in <code>heart_desktop_app.py</code>, and verify live <code>c1_to_c4_seed.json</code> ingestion in C4 tab.</td>
     </tr>
     <tr>
       <td><span class="pill next">Step 3 · Release</span></td>
@@ -561,9 +559,9 @@ figcaption{font-family:var(--font-mono); font-size:.75rem; color:var(--muted); m
       <td class="prose">Coordinate with C2/C3/C4 leads to merge <code>develop</code> into <code>main</code> once all 4 components sign off on unified <code>develop</code> (<code>.github/workflows/ci.yml</code> enforces <code>develop -&gt; main</code> PR policy).</td>
     </tr>
     <tr>
-      <td><span class="pill next">Step 4 · Paper / Viva</span></td>
-      <td><strong>Compile Final Dissertation &amp; Paper Artifacts</strong></td>
-      <td class="prose">Recompile IEEE PDF/DOCX in <code>publication/</code> with the synced <code>table_empirical_results.tex</code> &amp; charts (<code>fig1</code>–<code>fig3</code>), optionally capture 1–2 seeded crash attributions on intentionally buggy Themis APKs for live demo slides, and rehearse defense Q&amp;A using Section 4 metrics.</td>
+      <td><span class="pill done">Step 4 · Done</span></td>
+      <td><strong>IEEE Publication &amp; LaTeX/DOCX/PDF Synced</strong></td>
+      <td class="prose">Regenerated <code>publication/tables/table_empirical_results.tex</code> (fixed LaTeX escaping), synced <code>main.tex</code>, <code>PAPER_DRAFT.md</code>, <code>figures/fig1–fig3</code>, and rebuilt <code>HEART_IEEE_SCSE2027_Publication.docx</code> + <code>HEART_IEEE_SCSE2027_Publication_Updated.pdf</code> from the Dec 13 live RTX 3050 20-app dataset.</td>
     </tr>
   </tbody>
 </table>
