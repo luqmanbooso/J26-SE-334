@@ -543,6 +543,8 @@ def test_mann_whitney_u_separates_distributions():
 
 
 def test_c4_seed_handoff_endpoint_and_schema(tmp_path, monkeypatch):
+    import sys
+    from pathlib import Path
     import server
     monkeypatch.setattr(server, "RESULTS_DIR", str(tmp_path))
     resp = client.post("/api/attribution/export_c4_seed", json={
@@ -552,10 +554,23 @@ def test_c4_seed_handoff_endpoint_and_schema(tmp_path, monkeypatch):
     assert resp.status_code == 200
     seed_doc = resp.json()
     assert seed_doc["schema_version"] == "c4.journey/1"
-    assert seed_doc["source"] == "c1_attribution"
-    assert len(seed_doc["seed"]["perturbation_hints"]) >= 1
+    assert seed_doc["source"] == "trace"
+    hints = seed_doc["seed"]["perturbation_hints"]
+    assert len(hints) >= 1
+    assert set(hints[0].keys()) == {"stressor", "step_index", "reason", "basis"}
+    assert hints[0]["step_index"] == 0
+    assert hints[0]["basis"] == "c1_attribution"
     assert seed_doc["seed"]["targets"][0]["locator"]["text"] == "PayBtn"
     assert (tmp_path / "c1_to_c4_seed.json").exists()
+
+    c4_src = Path(__file__).resolve().parents[2] / "component4" / "src"
+    if c4_src.exists():
+        if str(c4_src) not in sys.path:
+            sys.path.insert(0, str(c4_src))
+        from c4.schemas.journey_doc import JourneyDocument, document_to_journey
+        doc = JourneyDocument.model_validate(seed_doc)
+        journey = document_to_journey(doc)
+        assert journey.journey_id == seed_doc["journey_id"]
 
 
 def test_wilcoxon_signed_rank_separates_pairs():

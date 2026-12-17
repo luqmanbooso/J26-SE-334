@@ -171,24 +171,31 @@ class EnvironmentAttributionEngine:
         now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
         jid = f"c1-attr-{int(time.time() * 1000)}"
 
-        hints = [
-            {
-                "failure_id": a.get("failure_id"),
-                "failure_type": a.get("failure_type"),
-                "primary_trigger": a.get("primary_trigger"),
-                "confidence": a.get("confidence"),
-                "compound_stress_factors": a.get("compound_stress_factors", []),
-                "recommended_mitigation": a.get("recommended_mitigation"),
-            }
-            for a in attributions
-        ]
+        hints = []
+        for a in attributions:
+            fid = a.get("failure_id") or "F1"
+            ftype = a.get("failure_type") or exc_type
+            conf = float(a.get("confidence") or 0.0)
+            factors = a.get("compound_stress_factors") or []
+            mitigation = (
+                a.get("recommended_mitigation")
+                or a.get("root_cause_explanation")
+                or "Environmental perturbation induced failure."
+            )
+            factor_note = f"; compound={','.join(factors[:3])}" if factors else ""
+            hints.append({
+                "stressor": str(a.get("primary_trigger") or "ENVIRONMENTAL_STRESS"),
+                "step_index": 0,
+                "reason": f"[{fid}] {ftype} (conf={conf:.2f}{factor_note}): {mitigation}",
+                "basis": "c1_attribution",
+            })
 
         comp = str(top.get("component_impacted") or package_name)
         seed_doc: Dict[str, Any] = {
             "schema_version": "c4.journey/1",
             "journey_id": jid,
             "session_id": f"c1-session-{int(time.time())}",
-            "source": "c1_attribution",
+            "source": "trace",
             "app_version": "1.0",
             "failing_screen": comp,
             "exception_type": exc_type,

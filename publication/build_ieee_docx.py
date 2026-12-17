@@ -181,13 +181,14 @@ def build_ieee_docx():
         "from unhandled transaction timeouts to non-crash visual corruptions (e.g., clipped widgets, render freezes)—escape into production releases. "
         "To bridge this gap, this paper introduces HEART (Holistic Environmental Adversarial Resilience Testing), an end-to-end framework "
         "engineered to evaluate and enhance the robustness of Android applications under compound environmental perturbations. HEART unifies "
-        "four cohesive innovations: (1) a multi-vector environmental perturbation engine injecting deterministic chaos (CPU starvation, "
-        "3G/EDGE throttling, thermal alarms, telephony interrupts) with under 100 ms latency; (2) a biomechanically grounded autonomous exploration "
-        "agent; (3) a localized multimodal visual defect oracle running fully offline on consumer hardware (<3.8 GB VRAM) to intercept silent visual corruptions; "
+        "four cohesive innovations: (1) a multi-vector environmental perturbation engine dispatching direct TCP console faults in 0.66–25 ms "
+        "(within a 100 ms SLA) at 1.59% host CPU overhead; (2) a biomechanically grounded autonomous exploration agent; "
+        "(3) a localized multimodal visual defect oracle running fully offline on consumer hardware (<3.8 GB VRAM) to intercept silent visual corruptions; "
         "and (4) an autonomous self-healing test engine leveraging Tree Edit Distance (TED) and semantic embeddings for dynamic runtime recovery. "
-        "Empirical evaluation across benchmark Android applications demonstrates that compound multi-factor chaos elevates application frame latency "
-        "from 64.27 ms to 1642.01 ms (a 25.5× degradation), degrades rendering performance from 56.65 FPS to 20.46 FPS, and increases jank frame drops "
-        "by 60.3%, uncovering critical faults entirely latent under isolated stress regimes."
+        "Live empirical evaluation across 20 Android applications (300 trials, 1,280 logged perturbation events) on an RTX 3050 testbench demonstrates "
+        "100.0% emulator stability, elevates UI interaction latency from 573.62 ms at baseline to 1180.29 ms under interruption bursts "
+        "(p = 5.10 × 10⁻⁸, Mann-Whitney U), and exposes non-crash UI responsiveness degradations across 81.67%–96.67% of trials even when "
+        "fatal crash detectors record 0.0% failures."
     )
     r_abs_body = p_abs.add_run(abs_text)
     r_abs_body.font.name = "Times New Roman"
@@ -398,7 +399,7 @@ def build_ieee_docx():
         "We structure our empirical evaluation around three primary research questions: RQ1 (Failure Discovery): Does compound multi-factor chaos uncover application failures that remain latent under isolated single-factor perturbations? RQ2 (Performance Degradation): What quantitative degradation in transaction latency, frame rates, and jank is induced by HEART compound profiles? RQ3 (Attribution Accuracy): Can HEART accurately attribute transaction failures to specific root-cause environmental triggers?"
     )
     add_body(
-        "Experiments were executed on an automated testbench equipped with an AMD Ryzen 7 processor, 16 GB RAM, and an NVIDIA GeForce RTX 3050 Laptop GPU running Android API 36 (x86_64) with hardware acceleration. The target benchmark suite includes diverse production and open-source Android applications, including utility monitors (codes.swistak.batterymonitor), media players, and checkout workflows."
+        "Experiments were executed on an automated testbench equipped with an AMD Ryzen 7 processor, 16 GB RAM, and an NVIDIA GeForce RTX 3050 Laptop GPU running Android API 36 (x86_64, Pixel_9_Pro AVD) with hardware acceleration and 100.0% emulator uptime. The live benchmark corpus comprises 20 Android applications (18 F-Droid open-source APKs plus Android Settings and Google Dialer) evaluated across 3 trials per app per regime (60 trials/regime; 300 total trials logging 1,280 perturbation events) at 1.59% host CPU and 0.14% process memory overhead."
     )
 
     # TABLE I: IEEE Style Empirical Results Table
@@ -407,22 +408,22 @@ def build_ieee_docx():
     p_tbl_lbl.paragraph_format.space_before = Pt(8)
     p_tbl_lbl.paragraph_format.space_after = Pt(3)
     p_tbl_lbl.paragraph_format.keep_with_next = True
-    r_tbl_lbl = p_tbl_lbl.add_run("TABLE I.  EMPIRICAL RESILIENCE EVALUATION ACROSS SINGLE VS. COMPOUND ADVERSARIAL SCENARIOS")
+    r_tbl_lbl = p_tbl_lbl.add_run("TABLE I.  LIVE 20-APP EMPIRICAL RESILIENCE EVALUATION ACROSS SINGLE VS. COMPOUND SCENARIOS")
     r_tbl_lbl.font.name = "Times New Roman"
     r_tbl_lbl.font.size = Pt(8.5)
     r_tbl_lbl.font.bold = True
 
-    # 6 rows: 1 Header + 5 Scenarios
+    # 6 rows: 1 Header + 5 Scenarios (8 columns synced with table_empirical_results.tex)
     table_data = [
-        ("Scenario", "Perturbation Configuration", "Mean Lat (ms)", "P95 Lat (ms)", "Mean FPS", "Jank Drop (%)", "Fail Rate (%)"),
-        ("1. Nominal", "Baseline (Wi-Fi, 100% Bat, 0% CPU)", "64.27", "72.81", "56.65", "5.59%", "0.0%"),
-        ("2. Network", "3G (RTT: 1200ms, Loss: 5%, 1.5Mbps)", "1277.13", "1375.42", "57.24", "4.60%", "0.0%"),
-        ("3. Hardware", "CPU 95%, LMK pressure, 45°C thermal", "192.72", "241.34", "32.69", "45.52%", "50.0%"),
-        ("4. Interrupt", "Incoming telephony, SMS, Doze wake", "113.04", "115.78", "48.12", "19.79%", "0.0%"),
-        ("5. Compound", "Concurrent Network + CPU + Thermal + Telephony", "1642.01", "2153.84", "20.46", "65.89%", "50.0%"),
+        ("Scenario", "Configuration", "Mean (ms)", "P95 (ms)", "FPS", "Jank (%)", "Degrad (%)", "Crash (%)"),
+        ("1. Nominal", "Wi-Fi, 100% Bat, 0% CPU", "573.62", "4950.00", "18.38", "75.25%", "88.33%", "0.0%"),
+        ("2. Network", "3G (1200ms, 5% Loss, 1.5Mbps)", "839.65", "4950.00", "22.94", "66.91%", "85.00%", "0.0%"),
+        ("3. Hardware", "CPU 95%, LMK, 45°C thermal", "459.92", "4950.00", "19.53", "73.24%", "81.67%", "0.0%"),
+        ("4. Interrupt", "Telephony, SMS, Doze wake", "1180.29", "4950.00", "17.10", "79.93%", "96.67%", "0.0%"),
+        ("5. Compound", "Net + CPU + Thermal + Call", "744.92", "4950.00", "17.90", "75.91%", "91.67%", "0.0%"),
     ]
 
-    tbl = doc.add_table(rows=len(table_data), cols=7)
+    tbl = doc.add_table(rows=len(table_data), cols=8)
     tbl.alignment = WD_TABLE_ALIGNMENT.CENTER
     tbl.autofit = False
 
@@ -430,20 +431,20 @@ def build_ieee_docx():
     border_thick = {"val": "single", "sz": 8, "color": "000000"}
     border_thin = {"val": "single", "sz": 4, "color": "000000"}
 
-    col_widths = [Inches(0.65), Inches(1.15), Inches(0.35), Inches(0.35), Inches(0.30), Inches(0.32), Inches(0.28)]
+    col_widths = [Inches(0.55), Inches(0.85), Inches(0.34), Inches(0.34), Inches(0.30), Inches(0.32), Inches(0.32), Inches(0.30)]
 
     for row_idx, row in enumerate(table_data):
         for col_idx, text in enumerate(row):
             cell = tbl.cell(row_idx, col_idx)
             cell.width = col_widths[col_idx]
-            set_cell_margins(cell, top=60, bottom=60, left=40, right=40)
+            set_cell_margins(cell, top=50, bottom=50, left=28, right=28)
             p = cell.paragraphs[0]
             p.alignment = WD_ALIGN_PARAGRAPH.RIGHT if col_idx >= 2 else WD_ALIGN_PARAGRAPH.LEFT
             p.paragraph_format.space_after = Pt(1)
             p.paragraph_format.space_before = Pt(1)
             r = p.add_run(text)
             r.font.name = "Times New Roman"
-            r.font.size = Pt(7.5)
+            r.font.size = Pt(7.0)
 
             # Cell Borders according to IEEE conventions
             if row_idx == 0:
@@ -455,8 +456,10 @@ def build_ieee_docx():
             else:
                 set_cell_borders(cell)
 
+    add_fig(FIG_DIR / "fig1_latency_and_framerate.png", "Fig. 4.  Measured live UI latency and frame-rate distributions across five perturbation regimes (20 Android apps, 60 trials/regime).")
+
     add_body(
-        "Table I details empirical performance across five standardized testing scenarios. In Baseline Nominal conditions, the application maintained smooth operation (64.27 ms latency, 56.65 FPS, 5.59% jank). Isolated network degradation elevated latency to 1277.13 ms without visual stutter (57.24 FPS). In contrast, under Compound Multi-Factor Chaos, mean latency spiked to 1642.01 ms (a 25.5× surge), P95 latency reached 2153.84 ms, FPS collapsed to 20.46, and jank frame drops soared to 65.89%, producing severe rendering stutters and fatal transaction timeouts (50% failure rate)."
+        "Table I details live corpus performance across five standardized testing scenarios. In Baseline Nominal conditions, apps averaged 573.62 ms latency (P95: 4950.00 ms), 18.38 FPS, 75.25% jank, and 0.0% fatal crashes, while still showing 88.33% (53/60) non-crash UI responsiveness degradations. Network Degradation elevated latency to 839.65 ms (p = 0.8765) at 22.94 FPS and 85.00% UI degradations, while Hardware Starvation recorded 459.92 ms (p = 0.0875; Wilcoxon p = 0.0495) at 19.53 FPS and 81.67% UI degradations. Interruption Bursts induced the largest statistically significant latency surge to 1180.29 ms (p = 5.10 × 10⁻⁸ Mann-Whitney U, p = 1.11 × 10⁻⁵ Wilcoxon, p = 0.0176 paired t-test), collapsing FPS to 17.10, escalating jank drops to 79.93%, and triggering 96.67% (58/60) non-crash UI degradations. Under Compound Multi-Factor Chaos, latency averaged 744.92 ms (p = 0.1938) at 17.90 FPS, 75.91% jank, and 91.67% (55/60) non-crash degradations, while direct TCP emulator console dispatches executed in 0.66–25 ms (compound per-stressor mean 114.55 ms; full reset cycle 690.14 ms)."
     )
 
     add_fig(FIG_DIR / "fig_target_app.png", "Fig. 3.  Autonomous execution on Android testbench running Battery Monitor during multi-factor perturbation.")
@@ -481,7 +484,7 @@ def build_ieee_docx():
     # =========================================================================
     add_h1("VII.  CONCLUSION & FUTURE WORK")
     add_body(
-        "In this paper, we introduced HEART, an automated framework for evaluating mobile application robustness under compound adversarial environmental stress. By integrating multi-factor environmental perturbation, biomechanical exploration, localized visual oracles, and self-healing test automation, HEART eliminates the gap between lab testbenches and hostile real-world deployment conditions. Empirical results show that compound chaos increases transaction latency by over 25× and induces 65.89% jank, revealing critical faults missed by standard testing suites. Future work will extend HEART toward on-device physical edge testbeds and reinforcement learning-driven chaos scheduling."
+        "In this paper, we introduced HEART, an automated framework for evaluating mobile application robustness under compound adversarial environmental stress. By integrating multi-factor environmental perturbation, biomechanical exploration, localized visual oracles, and self-healing test automation, HEART bridges the gap between sanitized testbenches and real-world deployment conditions. Live evaluation across 20 Android applications (300 trials, 1,280 events) confirms 100.0% emulator stability at 1.59% host CPU overhead, sub-100 ms direct TCP console dispatch (0.66–25 ms), and statistically significant interruption-induced UI latency surges to 1180.29 ms (p = 5.10 × 10⁻⁸) alongside 81.67%–96.67% non-crash UI responsiveness degradations missed by crash-only oracles. Future work will extend HEART toward physical device farms and reinforcement learning-driven chaos scheduling."
     )
 
     # =========================================================================
