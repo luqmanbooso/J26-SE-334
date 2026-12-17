@@ -8,13 +8,24 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel
 
+import re
 from orchestrator import PerturbationOrchestrator
+from core.profile_parser import ProfileParser, ProfileValidationError
+from core.benchmark_catalog import THEMIS_FULL_CATALOG_52, FDROID_CORPUS_25
 
 app = FastAPI(
     title="HEART - Environmental Perturbation Engine API",
     description="REST API for Context-Aware Environmental Perturbation Engine",
     version="1.0.0"
 )
+
+# Normalize double slashes middleware (handles baseUrl with trailing slash e.g. {{baseUrl}}/api/status)
+@app.middleware("http")
+async def normalize_slashes_middleware(request: Request, call_next):
+    raw_path = request.scope.get("path", "")
+    if "//" in raw_path:
+        request.scope["path"] = re.sub(r"/+", "/", raw_path)
+    return await call_next(request)
 
 # Enable CORS for Vite frontend
 app.add_middleware(
@@ -69,6 +80,7 @@ def get_status():
         "device": dev_info,
         "is_simulated": dev_info["is_simulated"],
         "target_model": dev_info["target_model"],
+        "storage_backend": orchestrator.store.backend,
         "active_events_count": len(orchestrator.logger.events)
     }
 
@@ -175,6 +187,19 @@ def attribute_failures(payload: FailureReportPayload):
     report = orchestrator.correlate_failures(payload.failures)
     return report
 
+class C4SeedHandoffPayload(BaseModel):
+    package_name: str = "com.android.settings"
+    failures: Optional[List[Dict[str, Any]]] = None
+
+@app.post("/api/attribution/export_c4_seed")
+def export_c4_handoff_seed(payload: C4SeedHandoffPayload):
+    """Generates a c4.journey/1 seed payload containing C1 perturbation_hints for Component 4."""
+    failures = payload.failures or [{"id": f"FAIL_{int(time.time()*1000)}", "type": "TIMEOUT", "component": payload.package_name, "description": "Timeout during C1 stress."}]
+    report = orchestrator.correlate_failures(failures)
+    os.makedirs(RESULTS_DIR, exist_ok=True)
+    out_seed = os.path.join(RESULTS_DIR, "c1_to_c4_seed.json")
+    return orchestrator.attribution_engine.export_c4_seed(report, package_name=payload.package_name, output_path=out_seed)
+
 class YamlParsePayload(BaseModel):
     yaml_content: str
 
@@ -205,7 +230,6 @@ def apply_profile_template(template_name: str):
 @app.post("/api/profiles/parse_yaml")
 def parse_yaml_profile(payload: YamlParsePayload):
     """Parses and validates a raw YAML stress profile configuration string."""
-    from core.profile_parser import ProfileParser, ProfileValidationError
     try:
         profile = ProfileParser.parse_yaml_string(payload.yaml_content)
         return {
@@ -555,12 +579,15 @@ THEMIS_BUGS = [
 ]
 
 @app.get("/api/themis/benchmarks")
-def get_themis_benchmarks():
+def get_themis_benchmarks(full: bool = False):
     """Lists ground-truth Themis benchmark bug reproduction suite (Section 4)."""
+    items = THEMIS_FULL_CATALOG_52 if full else THEMIS_BUGS
     return {
         "benchmark_source": "Themis Benchmark Suite (ACM/IEEE FSE Ground Truth)",
-        "count": len(THEMIS_BUGS),
-        "benchmarks": THEMIS_BUGS
+        "count": len(items),
+        "catalog_52_count": len(THEMIS_FULL_CATALOG_52),
+        "fdroid_corpus_count": len(FDROID_CORPUS_25),
+        "benchmarks": items
     }
 
 @app.post("/api/themis/reproduce/{bug_id}")
@@ -727,9 +754,15 @@ class DarkModePayload(BaseModel):
 class FontScalePayload(BaseModel):
     scale: float = 1.3
 
+class BrightnessPayload(BaseModel):
+    level: int = 20
+
 class GpsPayload(BaseModel):
     lat: float = 6.9271
     lon: float = 79.8612
+
+class TimelinePayload(BaseModel):
+    profile: Dict[str, Any]
 
 class StepPayload(BaseModel):
     step: str = "MID_TRANSACTION"
@@ -872,12 +905,36 @@ def set_context_font_scale(payload: FontScalePayload):
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "font_scale": payload.scale, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
+@app.post("/api/stressor/context/brightness")
+def set_context_brightness(payload: BrightnessPayload):
+    t0 = time.time()
+    orchestrator.context.set_brightness(payload.level)
+    elapsed = round((time.time() - t0) * 1000, 2)
+    return {"status": "APPLIED", "brightness": max(0, min(255, int(payload.level))), "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+
 @app.post("/api/stressor/context/gps")
 def set_context_gps(payload: GpsPayload):
     t0 = time.time()
     orchestrator.context.set_gps_location(payload.lat, payload.lon)
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "latitude": payload.lat, "longitude": payload.lon, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+
+@app.post("/api/scheduler/run_timeline")
+async def run_scheduler_timeline(payload: TimelinePayload):
+    """Compiles a YAML/JSON stress profile into an executable asyncio timeline and dispatches it."""
+    try:
+        timeline = ProfileParser.compile_timeline(payload.profile)
+    except ProfileValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    dispatched = await orchestrator.scheduler.schedule_timeline(
+        timeline,
+        action_registry=orchestrator.get_action_registry(),
+    )
+    return {
+        "status": "TIMELINE_COMPLETED",
+        "steps_executed": len(dispatched),
+        "dispatched": dispatched,
+    }
 
 @app.post("/api/scheduler/trigger_step")
 def trigger_scheduler_step(payload: StepPayload):
@@ -912,6 +969,11 @@ def evaluate_runtime_signals(payload: SignalsPayload):
         "escalated": escalated,
         "active_escalations": orchestrator.scheduler.active_escalations
     }
+
+@app.get("/api/telemetry/app")
+def get_app_runtime_telemetry(package: Optional[str] = None):
+    """Samples live Android app responsiveness telemetry (FR-C1-07): gfxinfo FPS, jank, p95 UI delay & logcat errors."""
+    return orchestrator.sample_app_telemetry(package_name=package)
 
 @app.get("/api/research/benchmark_data")
 def get_research_benchmark_data():

@@ -1,0 +1,57 @@
+{
+  "schema_version": "c4.journey/1",
+  "journey_id": "c1-attr-1797522241873",
+  "session_id": "c1-session-1797522241",
+  "source": "trace",
+  "app_version": "1.0",
+  "failing_screen": "PayBtn",
+  "exception_type": "TIMEOUT",
+  "reproducible": true,
+  "not_reproducible_reason": null,
+  "truncated": false,
+  "action_count": 1,
+  "steps": [
+    {
+      "index": 0,
+      "action": "tap",
+      "name": "c1.perturbed_step",
+      "screen": "PayBtn",
+      "locator": {
+        "text": "PayBtn"
+      },
+      "value": null,
+      "event_id": "c1-attr-1797522241873:step:0",
+      "timestamp": "2026-12-17T15:44:01Z"
+    }
+  ],
+  "failure": {
+    "name": "TIMEOUT",
+    "type": "TIMEOUT",
+    "message": "Network failure directly triggered by PACKET_LOSS_SIMULATED (params: {'loss_pct': 12, 'strategy': 'BURST_DROP'}). App failed to recover gracefully.",
+    "timestamp": "2026-12-17T15:44:01Z"
+  },
+  "seed": {
+    "targets": [
+      {
+        "index": 0,
+        "action": "tap",
+        "label": "PayBtn",
+        "locator": {
+          "text": "PayBtn"
+        },
+        "screen": "PayBtn"
+      }
+    ],
+    "failing_step_index": 0,
+    "failing_screen": "PayBtn",
+    "exception_type": "TIMEOUT",
+    "perturbation_hints": [
+      {
+        "stressor": "PACKET_LOSS_SIMULATED",
+        "step_index": 0,
+        "reason": "[F1] TIMEOUT (conf=0.94; compound=SYSTEM_CPU:CPU_LOAD_INJECTED,NETWORK_LATENCY:LATENCY_INJECTED,NETWORK_PACKET_LOSS:PACKET_LOSS_SIMULATED): Audit error boundaries and add fallback UI indicators during environmental fluctuations.",
+        "basis": "c1_attribution"
+      }
+    ]
+  }
+}

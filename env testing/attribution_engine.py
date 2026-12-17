@@ -60,6 +60,9 @@ class EnvironmentAttributionEngine:
             category = e.get("category", "")
             action = e.get("action", "")
             params = e.get("parameters", {})
+            # Never blame cleanup/teardown/meta records for causing a failure
+            if any(skip in action.upper() for skip in ("RESET", "CLEARED")) or category in ("CORPUS_EVAL", "ORCHESTRATOR"):
+                continue
             factors.append(f"{category}:{action}")
 
             # Network causality
@@ -120,6 +123,8 @@ class EnvironmentAttributionEngine:
         for e in reversed(events):
             cat = e.get("category", "").upper()
             act = e.get("action", "").upper()
+            if any(skip in act for skip in ("RESET", "CLEARED")) or cat in ("CORPUS_EVAL", "ORCHESTRATOR"):
+                continue
 
             if any(term in fail_type or term in fail_desc for term in ["TIMEOUT", "SOCKET", "NETWORK", "OFFLINE", "PAYMENT_DROP"]):
                 if "NETWORK" in cat:
@@ -152,3 +157,87 @@ class EnvironmentAttributionEngine:
         with open(output_path, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
         print(f"[+] Failure attribution report saved to: {output_path}")
+
+    def export_c4_seed(
+        self,
+        report: Dict[str, Any],
+        package_name: str = "com.android.settings",
+        output_path: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Exports a schema_version='c4.journey/1' seed payload with C1 perturbation_hints for Component 4 healing."""
+        attributions = report.get("attributions", [])
+        top = attributions[0] if attributions else {}
+        exc_type = str(top.get("failure_type") or "EnvironmentalDegradationException")
+        now_iso = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        jid = f"c1-attr-{int(time.time() * 1000)}"
+
+        hints = []
+        for a in attributions:
+            fid = a.get("failure_id") or "F1"
+            ftype = a.get("failure_type") or exc_type
+            conf = float(a.get("confidence") or 0.0)
+            factors = a.get("compound_stress_factors") or []
+            mitigation = (
+                a.get("recommended_mitigation")
+                or a.get("root_cause_explanation")
+                or "Environmental perturbation induced failure."
+            )
+            factor_note = f"; compound={','.join(factors[:3])}" if factors else ""
+            hints.append({
+                "stressor": str(a.get("primary_trigger") or "ENVIRONMENTAL_STRESS"),
+                "step_index": 0,
+                "reason": f"[{fid}] {ftype} (conf={conf:.2f}{factor_note}): {mitigation}",
+                "basis": "c1_attribution",
+            })
+
+        comp = str(top.get("component_impacted") or package_name)
+        seed_doc: Dict[str, Any] = {
+            "schema_version": "c4.journey/1",
+            "journey_id": jid,
+            "session_id": f"c1-session-{int(time.time())}",
+            "source": "trace",
+            "app_version": "1.0",
+            "failing_screen": comp,
+            "exception_type": exc_type,
+            "reproducible": True,
+            "not_reproducible_reason": None,
+            "truncated": False,
+            "action_count": 1,
+            "steps": [
+                {
+                    "index": 0,
+                    "action": "tap",
+                    "name": "c1.perturbed_step",
+                    "screen": comp,
+                    "locator": {"text": comp},
+                    "value": None,
+                    "event_id": f"{jid}:step:0",
+                    "timestamp": now_iso,
+                }
+            ],
+            "failure": {
+                "name": exc_type,
+                "type": exc_type,
+                "message": top.get("root_cause_explanation", "Environmental perturbation induced failure."),
+                "timestamp": now_iso,
+            },
+            "seed": {
+                "targets": [
+                    {
+                        "index": 0,
+                        "action": "tap",
+                        "label": comp,
+                        "locator": {"text": comp},
+                        "screen": comp,
+                    }
+                ],
+                "failing_step_index": 0,
+                "failing_screen": comp,
+                "exception_type": exc_type,
+                "perturbation_hints": hints,
+            },
+        }
+        if output_path:
+            with open(output_path, "w", encoding="utf-8") as f:
+                json.dump(seed_doc, f, indent=2)
+        return seed_doc
