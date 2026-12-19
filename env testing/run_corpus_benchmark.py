@@ -133,6 +133,7 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
     regime_fps: Dict[str, List[float]] = {r[0]: [] for r in regimes}
     regime_jank: Dict[str, List[float]] = {r[0]: [] for r in regimes}
     regime_failures: Dict[str, int] = {r[0]: 0 for r in regimes}
+    regime_ui_degradations: Dict[str, int] = {r[0]: 0 for r in regimes}
     detected_failures: List[Dict[str, Any]] = []
 
     uptime_checks = 0
@@ -141,7 +142,10 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
     for pkg in packages:
         if is_live:
             orch.adb.launch_app(pkg)
-            time.sleep(0.6)
+            time.sleep(1.0)
+            # Warmup frames so 1_BASELINE_NOMINAL reflects steady-state rendering instead of cold JIT startup
+            orch.adb.run_shell("input swipe 540 1600 540 700 180; input swipe 540 700 540 1600 180")
+            time.sleep(0.35)
             uptime_checks += 1
             if "device" in orch.adb.run_cmd("get-state"):
                 uptime_ok += 1
@@ -154,7 +158,7 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
 
             for _ in range(trials_per_regime):
                 if is_live:
-                    orch.adb.run_shell("input swipe 540 1600 540 700 180")
+                    orch.adb.run_shell(f"monkey -p {pkg} --throttle 20 -v 8 >/dev/null 2>&1; input swipe 540 1600 540 700 180")
                     time.sleep(0.25)
                 telem = orch.sample_app_telemetry(package_name=pkg)
                 lat = float(telem.get("ui_delay_ms") if telem.get("ui_delay_ms") is not None else 0.0)
@@ -163,6 +167,8 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
                 regime_latencies[r_name].append(lat)
                 regime_fps[r_name].append(fps)
                 regime_jank[r_name].append(jk)
+                if jk >= 50.0 or lat >= 1000.0:
+                    regime_ui_degradations[r_name] += 1
                 if telem.get("anr_flag") or telem.get("error_count", 0) > 0:
                     regime_failures[r_name] += 1
                     detected_failures.append({
@@ -182,6 +188,7 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
         fpss = regime_fps[r_name]
         jks = regime_jank[r_name]
         fails = regime_failures[r_name]
+        ui_degs = regime_ui_degradations[r_name]
         u_stat, p_mw = (0.0, 1.0) if r_name == "1_BASELINE_NOMINAL" else mann_whitney_u(base_lats, lats)
         p_wx = 1.0 if r_name == "1_BASELINE_NOMINAL" else wilcoxon_signed_rank(base_lats, lats)
         t_stat, p_t = (0.0, 1.0) if r_name == "1_BASELINE_NOMINAL" else paired_t_test(base_lats, lats)
@@ -195,6 +202,8 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
             "jank_frame_drop_pct": round(statistics.mean(jks), 2) if jks else 0.0,
             "failure_rate_pct": round((fails / total_trials_per_regime) * 100.0, 2),
             "total_failures": fails,
+            "ui_degradation_rate_pct": round((ui_degs / total_trials_per_regime) * 100.0, 2),
+            "total_ui_degradations": ui_degs,
             "mann_whitney_u": u_stat,
             "p_value_mann_whitney": p_mw,
             "p_value_wilcoxon": p_wx,
@@ -218,6 +227,11 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
     with open(corpus_path, "w", encoding="utf-8") as f:
         json.dump(corpus_out, f, indent=2)
 
+    if is_live:
+        with open(os.path.join(results_dir, "experiment_results.json"), "w", encoding="utf-8") as f:
+            json.dump(summary, f, indent=2)
+
+    orch.logger.save()
     perf = orch.logger.get_performance_summary()
     attr_report = orch.correlate_failures(detected_failures)
     orch.attribution_engine.export_report(attr_report, os.path.join(base_dir, "environment_failure_attribution.json"))
@@ -237,7 +251,11 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
         "kpi_benchmarks": {
             "rq1_latency_threshold_ms": 100.0,
             "last_measured_latency_ms": perf.get("avg_injection_latency_ms", 0.0),
+            "avg_cycle_latency_ms": perf.get("avg_cycle_latency_ms", 0.0),
             "rq1_compliant": perf.get("avg_injection_latency_ms", 0.0) < 100.0,
+            "avg_host_cpu_overhead": perf.get("avg_host_cpu_overhead", 0.0),
+            "avg_host_mem_overhead": perf.get("avg_host_mem_overhead", 0.0),
+            "overhead_compliant": perf.get("overhead_compliant", True),
             "total_perturbations_recorded": perf.get("total_events", 0),
         },
         "attribution_summary": attr_report,
@@ -277,9 +295,11 @@ def write_findings_markdown(
         "## 1. Executive Summary & Pipeline Latency Benchmarks",
         "",
         f"- **Total Perturbation Events Injected:** {kpi.get('total_perturbations_recorded', 0)}",
-        f"- **Mean Recorded Cycle Latency:** {kpi.get('last_measured_latency_ms', 0)} ms",
-        f"- **Pipeline Latency Compliance (<100ms):** {'PASS' if kpi.get('rq1_compliant') else 'WARN (compound ADB sweep > 100ms budget)'}",
-        f"- **Total Failures Analyzed:** {attr.get('total_failures_analyzed', 0)}",
+        f"- **Mean Per-Stressor Injection Latency:** {kpi.get('last_measured_latency_ms', 0)} ms",
+        f"- **Mean Full-Cycle Latency (incl. resets):** {kpi.get('avg_cycle_latency_ms', kpi.get('last_measured_latency_ms', 0))} ms",
+        f"- **Pipeline Latency Compliance (<100ms):** {'PASS' if kpi.get('rq1_compliant') else 'WARN'}",
+        f"- **Host Overhead:** CPU {kpi.get('avg_host_cpu_overhead', 0)}% / Mem {kpi.get('avg_host_mem_overhead', 0)}% ({'PASS' if kpi.get('overhead_compliant', True) else 'WARN'})",
+        f"- **Total Fatal Failures Analyzed:** {attr.get('total_failures_analyzed', 0)}",
         f"- **High-Confidence Attributions:** {attr.get('attributed_failures_count', 0)}",
         "",
         "## Visual Findings Dashboard & Empirical Charts",
@@ -293,16 +313,17 @@ def write_findings_markdown(
             "",
             "## 2. Live Corpus Evaluation Summary",
             "",
-            f"Evaluated **{len((corpus_out or {}).get('packages', []))}** packages (`{(corpus_out or {}).get('mode', 'LIVE_DEVICE')}`).",
+            f"Evaluated **{len((corpus_out or {}).get('packages', []))}** packages (`{(corpus_out or {}).get('mode', 'LIVE_DEVICE')}` | Uptime: `{(corpus_out or {}).get('emulator_uptime_pct', 100.0)}%`).",
             "",
-            "| Regime | Mean Latency (ms) | Mean FPS | Jank Drop (%) | Failure Rate (%) | Mann-Whitney p |",
-            "|---|---:|---:|---:|---:|---:|",
+            "| Regime | Mean Latency (ms) | Mean FPS | Jank Drop (%) | UI Degrad (%) | Crash/ANR (%) | Mann-Whitney p | Paired-t p |",
+            "|---|---:|---:|---:|---:|---:|---:|---:|",
         ])
         for r_name, stats in regimes.items():
             lines.append(
                 f"| `{r_name}` | {stats.get('mean_latency_ms', 0.0)} | {stats.get('mean_fps', 0.0)} | "
-                f"{stats.get('jank_frame_drop_pct', 0.0)}% | {stats.get('failure_rate_pct', 0.0)}% | "
-                f"{stats.get('p_value_mann_whitney', 1.0)} |"
+                f"{stats.get('jank_frame_drop_pct', 0.0)}% | {stats.get('ui_degradation_rate_pct', 0.0)}% | "
+                f"{stats.get('failure_rate_pct', 0.0)}% | {stats.get('p_value_mann_whitney', 1.0)} | "
+                f"{stats.get('p_value_paired_t', 1.0)} |"
             )
 
     lines.extend([

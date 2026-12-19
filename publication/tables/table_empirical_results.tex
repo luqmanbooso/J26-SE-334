@@ -1,18 +1,18 @@
 \begin{table*}[t]
 \centering
-\caption{Empirical Resilience Evaluation Across Single vs. Compound Adversarial Scenarios}
+\caption{Empirical Resilience Evaluation Across Single vs. Compound Adversarial Scenarios (20 Apps, 60 Trials/Regime)}
 \label{tab:empirical_evaluation}
-\resizebox{0.95\textwidth}{!}{%
-\begin{tabular}{l l r r r r r}
+\resizebox{0.98\textwidth}{!}{%
+\begin{tabular}{l l r r r r r r}
 \hline
-\textbf{Scenario} & \textbf{Perturbation Configuration} & \textbf{Mean Latency (ms)} & \textbf{P95 Latency (ms)} & \textbf{Mean FPS} & \textbf{Jank Drop (\%)} & \textbf{Failure Rate (\%)} \\
+\textbf{Scenario} & \textbf{Perturbation Configuration} & \textbf{Mean Lat (ms)} & \textbf{P95 Lat (ms)} & \textbf{Mean FPS} & \textbf{Jank Drop (\%)} & \textbf{UI Degrad (\%)} & \textbf{Fatal Crash (\%)} \\
 \hline
-Baseline Nominal & No perturbation (Wi-Fi, 100% Bat, 0% Throttle) & 64.27 & 72.81 & 56.65 & 5.59\% & 0.0\% \\
-Network Degradation & 3G emulation (RTT: 1200ms, Loss: 5%, BW: 1.5Mbps) & 1277.13 & 1375.42 & 57.24 & 4.60\% & 0.0\% \\
-Hardware Starvation & CPU throttle 95%, LMK pressure, 45°C thermal alert & 192.72 & 241.34 & 32.69 & 45.52\% & 50.0\% \\
-Interruption Burst & Incoming telephony, SMS, Doze wake transitions & 113.04 & 115.78 & 48.12 & 19.79\% & 0.0\% \\
+Baseline Nominal & No perturbation (Wi-Fi, 100\% Bat, 0\% Throttle) & 573.62 & 4950.00 & 18.38 & 75.25\% & 88.33\% & 0.0\% \\
+Network Degradation & 3G emulation (RTT: 1200ms, Loss: 5\%, BW: 1.5Mbps) & 839.65 & 4950.00 & 22.94 & 66.91\% & 85.00\% & 0.0\% \\
+Hardware Starvation & CPU throttle 95\%, LMK pressure, $45^\circ\text{C}$ thermal alert & 459.92 & 4950.00 & 19.53 & 73.24\% & 81.67\% & 0.0\% \\
+Interruption Burst & Incoming telephony, SMS, Doze wake transitions & 1180.29 & 4950.00 & 17.10 & 79.93\% & 96.67\% & 0.0\% \\
 \hline
-\textbf{Compound Multi-Factor} & \textbf{Concurrent Network + CPU + Thermal + Telephony} & \textbf{1642.01} & \textbf{2153.84} & \textbf{20.46} & \textbf{65.89\%} & \textbf{50.0\%} \\
+\textbf{Compound Multi-Factor} & \textbf{Concurrent Network + CPU + Thermal + Telephony} & \textbf{744.92} & \textbf{4950.00} & \textbf{17.90} & \textbf{75.91\%} & \textbf{91.67\%} & \textbf{0.0\%} \\
 \hline
 \end{tabular}
 }

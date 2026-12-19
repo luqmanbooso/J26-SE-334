@@ -13,6 +13,7 @@ class SystemStressor(BaseStressor):
         self.cpu_stress_pids: List[str] = []
         self._cpu_worker_threads: List[threading.Thread] = []
         self._stop_cpu_flag = threading.Event()
+        self._cached_cores: Optional[int] = None
         self.io_stress_file = "/data/local/tmp/heart_io_stress"
 
     def apply(self, **kwargs) -> bool:
@@ -40,11 +41,13 @@ class SystemStressor(BaseStressor):
         self.is_active = True
 
         if not self.adb.is_simulated:
-            try:
-                core_out = self.adb.run_shell("nproc").strip()
-                cores = int(core_out) if core_out.isdigit() and int(core_out) > 0 else 4
-            except Exception:
-                cores = 4
+            if self._cached_cores is None:
+                try:
+                    core_out = self.adb.run_shell("nproc").strip()
+                    self._cached_cores = int(core_out) if core_out.isdigit() and int(core_out) > 0 else 4
+                except Exception:
+                    self._cached_cores = 4
+            cores = self._cached_cores
             # Keep at least 2 cores free for system_server, surfaceflinger & adbd to prevent watchdog freezes
             num_workers = max(1, min(max(1, cores - 2), max(1, round(cores * (target_pct / 100.0) / 2))))
             # Run nice 19 with 60s hard TTL so workers can NEVER become runaway zombies

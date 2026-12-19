@@ -143,6 +143,8 @@ def test_event_logger_does_not_count_inter_event_idle_time(tmp_path):
     logger.events[2]["host_overhead"]["cpu_percent"] = 25.0
     summary = logger.get_performance_summary()
     assert summary["overhead_compliant"] is False
+    assert "avg_cycle_latency_ms" in summary
+    assert "avg_host_mem_overhead" in summary
 
 
 def test_corpus_findings_markdown_stays_synced(tmp_path):

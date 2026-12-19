@@ -8,6 +8,7 @@ import json
 import statistics
 import sys
 from collections import Counter, defaultdict
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -16,6 +17,7 @@ from c4.execution.models import ExecutionResult, FailureKind
 from c4.execution.service import ExecutionService
 from c4.ingestion.loader import TelemetryIngestionService
 from c4.schemas import EventSource, FailureJourney
+from c4.sessionization.config import SessionizationConfig
 from c4.sessionization.service import SessionizationService
 from c4.synthesis.service import SynthesisResult, SynthesisService
 from c4.synthesis.qwen_client import OllamaQwenClient
@@ -41,10 +43,14 @@ def collect_journeys(
     telemetry_dir: str | Path,
     *,
     limit: int | None = None,
+    source: EventSource | str = EventSource.SENTRY,
+    max_actions: int | None = None,
 ) -> list[FailureJourney]:
     """Load and sessionize all JSON telemetry files in deterministic order."""
     ingestion = TelemetryIngestionService()
-    sessionization = SessionizationService()
+    sessionization = SessionizationService(
+        SessionizationConfig(max_actions=max_actions) if max_actions else None
+    )
     journeys: list[FailureJourney] = []
     paths = sorted(
         path
@@ -54,7 +60,7 @@ def collect_journeys(
     for path in paths:
         journeys.extend(
             sessionization.process(
-                ingestion.parse_file(path, EventSource.SENTRY)
+                ingestion.parse_file(path, source)
             )
         )
     journeys.sort(key=lambda item: (item.failure.timestamp, item.journey_id))
@@ -68,18 +74,28 @@ def evaluate(
     *,
     runs_dir: str | Path = "runs",
     repeats: int = 1,
+    target_for: Callable[[FailureJourney], TargetAppConfig | None] | None = None,
 ) -> list[dict[str, Any]]:
-    """Evaluate each journey repeatedly and return CSV-shaped rows."""
+    """Evaluate each journey repeatedly and return CSV-shaped rows.
+
+    ``target_for`` picks the app a journey is replayed on. Returning ``None`` still
+    generates the test (with the default target) but skips its execution.
+    """
     if repeats < 1:
         raise ValueError("repeats must be at least one")
     root = Path(runs_dir)
     root.mkdir(parents=True, exist_ok=True)
     rows: list[dict[str, Any]] = []
+    base_target = synthesis.target
     for journey in journeys:
+        target = target_for(journey) if target_for else base_target
+        synthesis.target = target or base_target
+        if execution is not None:
+            execution.target = target or base_target
         for repeat in range(1, repeats + 1):
             result = synthesis.synthesize(journey)
             execution_result = None
-            if execution is not None and result.status == "generated":
+            if execution is not None and target is not None and result.status == "generated":
                 execution_result = execution.execute(
                     result,
                     runs_dir=root,
@@ -87,6 +103,22 @@ def evaluate(
                 )
             rows.append(_row(journey, result, execution_result))
     return rows
+
+
+def apk_target_for(base: TargetAppConfig, apk_root: str | Path) -> Callable[[FailureJourney], TargetAppConfig | None]:
+    """Replay each journey on the APK and package recorded in its trace."""
+
+    def resolve(journey: FailureJourney) -> TargetAppConfig | None:
+        attributes = journey.failure.attributes
+        package, apk = attributes.get("app_package"), attributes.get("app_apk")
+        if not package or not apk:
+            return base
+        path = Path(apk_root) / apk
+        if not path.is_file():
+            return None
+        return base.model_copy(update={"package": package, "apk_path": str(path.resolve()), "activity": None})
+
+    return resolve
 
 
 def build_summary(
@@ -199,9 +231,19 @@ def main(argv: list[str] | None = None) -> int:
     try:
         args = parser.parse_args(argv)
         target = load_target_config(args.config)
-        journeys = collect_journeys(args.telemetry_dir, limit=args.limit)
-        llm = OllamaQwenClient(base_url=args.ollama_url, model=args.model)
-        synthesis = SynthesisService(llm, target=target, use_c3=not args.no_c3)
+        # Scripted traces are replayed from a fresh launch, so allow longer journeys. A trace
+        # with more actions than the cap still loses its earliest ones (see metadata.truncated).
+        max_actions = args.max_actions or (30 if args.source == "trace" else None)
+        journeys = collect_journeys(
+            args.telemetry_dir, limit=args.limit, source=args.source, max_actions=max_actions
+        )
+        llm = OllamaQwenClient(
+            base_url=args.ollama_url, model=args.model,
+            timeout_seconds=args.llm_timeout, num_predict=args.num_predict,
+        )
+        synthesis = SynthesisService(
+            llm, target=target, use_c3=not args.no_c3, chunk_size=args.chunk_size or None
+        )
         execution = (
             ExecutionService(target=target) if args.execute else None
         )
@@ -211,6 +253,7 @@ def main(argv: list[str] | None = None) -> int:
             execution,
             runs_dir=args.runs_dir,
             repeats=args.repeats,
+            target_for=apk_target_for(target, args.apk_root) if args.apk_root else None,
         )
         model = getattr(llm, "model", args.model)
         prompt_version = synthesis.prompt_builder.prompt_version
@@ -230,15 +273,22 @@ def main(argv: list[str] | None = None) -> int:
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="python -m evaluation.run_synthesis_eval")
     parser.add_argument("--telemetry-dir", required=True)
+    parser.add_argument("--source", choices=("sentry", "crashlytics", "trace"), default="sentry")
     parser.add_argument("--config", required=True)
     parser.add_argument("--runs-dir", required=True)
     parser.add_argument("--model", default="qwen3:8b")
     parser.add_argument("--ollama-url", default="http://127.0.0.1:11434")
+    parser.add_argument("--llm-timeout", type=float, default=300.0, help="Seconds to wait per model request")
+    parser.add_argument("--num-predict", type=int, default=1024, help="Output token limit per model request")
+    parser.add_argument("--apk-root", help="Dataset folder holding each trace's APK; replays every journey on its own app")
+    parser.add_argument("--chunk-size", type=int, default=8,
+                        help="Journey events per model request; 0 sends the whole journey in one request")
     parser.add_argument("--execute", dest="execute", action="store_true", default=True)
     parser.add_argument("--no-execute", dest="execute", action="store_false")
     parser.add_argument("--no-c3", action="store_true")
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--limit", type=int)
+    parser.add_argument("--max-actions", type=int, help="Last N actions kept per journey (default 10; 30 for traces)")
     return parser
 
 
@@ -262,7 +312,9 @@ def _row(
         "journey_id": journey.journey_id,
         "reproducible_flag": journey.metadata.get("reproducible", True) is not False,
         "synthesis_status": result.status,
-        "attempts": len(result.attempts),
+        # Highest attempt reached in any part: 1 when every part passed first time, even
+        # though a long journey makes one request per part.
+        "attempts": max((attempt.attempt for attempt in result.attempts), default=0),
         "steps_count": len(steps),
         "grounded_steps_ratio": grounded / len(steps) if steps else 0.0,
         "script_compiles": compiles,
