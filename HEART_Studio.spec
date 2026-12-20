@@ -19,6 +19,12 @@ hiddenimports = [
     'PIL.Image',
     'PIL.ImageTk',
     'PIL.ImageDraw',
+    'PIL.ImageFont',
+    'sqlite3',
+    'ctypes',
+    'ctypes.wintypes',
+    'core.avd_manager',
+    'core.chaos_proxy',
     'yaml',
     'psutil',
     'requests',
@@ -115,10 +121,14 @@ a = Analysis(
     noarchive=False,
 )
 
-# Strip out any lingering CUDA or torch dynamic libraries
+# Strip out any lingering CUDA/torch dynamic libraries and temporary cache/scratch files
 a.binaries = [
     b for b in a.binaries 
     if not any(k in b[0].lower() for k in ['torch', 'cuda', 'cublas', 'cudnn', 'c10', 'nvrtc', 'curand', 'cusolver', 'cusparse'])
+]
+a.datas = [
+    d for d in a.datas
+    if '__pycache__' not in d[0] and '.pytest_cache' not in d[0] and not d[0].replace('\\', '/').startswith('scratch/')
 ]
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)

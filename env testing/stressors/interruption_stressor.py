@@ -63,7 +63,7 @@ class InterruptionStressor(BaseStressor):
         clean_number = "".join(filter(str.isdigit, str(phone_number))) or "15555215554"
         self.active_call_number = clean_number
 
-        is_emu = bool(self.adb.device_id and str(self.adb.device_id).startswith("emulator-"))
+        is_emu = not self.adb.is_simulated and ADBClient.is_emulator_serial(self.adb.device_id)
         if is_emu:
             resp = self.adb.run_emulator_cmd(f"gsm call {clean_number}")
         elif not self.adb.is_simulated:
@@ -89,7 +89,7 @@ class InterruptionStressor(BaseStressor):
         """Declines or terminates call using GSM cancel and KEYCODE_ENDCALL or home intent."""
         target = phone_number or self.active_call_number or "15555215554"
         clean_number = "".join(filter(str.isdigit, str(target)))
-        is_emu = bool(self.adb.device_id and str(self.adb.device_id).startswith("emulator-"))
+        is_emu = not self.adb.is_simulated and ADBClient.is_emulator_serial(self.adb.device_id)
         if is_emu:
             resp = self.adb.run_emulator_cmd(f"gsm cancel {clean_number}")
             self.adb.run_shell("input keyevent 6")
@@ -114,13 +114,13 @@ class InterruptionStressor(BaseStressor):
         src = "INVALID_SENDER" if force_fail else "".join(filter(str.isdigit, str(sender))) or "15555215554"
         clean_msg = message.replace('"', '').replace("'", "")
 
-        is_emu = bool(self.adb.device_id and str(self.adb.device_id).startswith("emulator-"))
+        is_emu = not self.adb.is_simulated and ADBClient.is_emulator_serial(self.adb.device_id)
         if is_emu:
             resp = self.adb.run_emulator_cmd(f"sms send {src} {clean_msg}")
             status = "APPLIED"
         elif not self.adb.is_simulated:
-            # Physical Device: Post real heads-up notification banner
-            self.adb.run_shell(f'cmd notification post -t "SMS from +{src}" -S bigtext "{clean_msg}" sms_tag 101')
+            # Physical Device: Post real heads-up notification banner (tag before text per Android cmd notification syntax)
+            self.adb.run_shell(f'cmd notification post -t "SMS from +{src}" -S bigtext sms_tag "{clean_msg}"')
             resp = "PHYSICAL_DEVICE_NOTIFICATION_BANNER"
             status = "APPLIED"
         else:

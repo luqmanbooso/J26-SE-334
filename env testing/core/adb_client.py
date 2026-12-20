@@ -111,6 +111,21 @@ class ADBClient:
 
     def connect(self, device_id: Optional[str] = None) -> bool:
         """Explicitly switch or re-evaluate live ADB connection to given device."""
+        # Close any stale persistent shell/emulator sockets from a previous target
+        with self._shell_lock:
+            if self._shell_proc is not None:
+                try:
+                    self._shell_proc.kill()
+                except Exception:
+                    pass
+                self._shell_proc = None
+        with self._emu_lock:
+            if self._emu_sock is not None:
+                try:
+                    self._emu_sock.close()
+                except Exception:
+                    pass
+                self._emu_sock = None
         if device_id:
             self.device_id = device_id
         self.is_simulated = False
@@ -256,13 +271,24 @@ class ADBClient:
         finally:
             self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
 
+    @staticmethod
+    def is_emulator_serial(dev_id: Optional[str]) -> bool:
+        """Returns True for emulator serials including TCP-bridged 127.0.0.1:5555 / localhost:5555."""
+        if not dev_id:
+            return True
+        s = str(dev_id).strip()
+        return s.startswith("emulator-") or s in ("127.0.0.1:5555", "localhost:5555")
+
     def _send_tcp_emu_cmd(self, emu_cmd: str) -> Optional[str]:
         """Dispatches an emulator console command over persistent TCP socket (<15ms latency)."""
         dev_id = self.device_id or "emulator-5554"
-        if not dev_id.startswith("emulator-"):
+        if not self.is_emulator_serial(dev_id):
             return None
         try:
-            port = int(dev_id.split("-")[1])
+            if str(dev_id) in ("127.0.0.1:5555", "localhost:5555"):
+                port = 5554
+            else:
+                port = int(str(dev_id).split("-")[1])
         except Exception:
             return None
 

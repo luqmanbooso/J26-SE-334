@@ -65,10 +65,15 @@ class ContextStressor(BaseStressor):
         self.logger.record("CONTEXT_DISPLAY", "BRIGHTNESS_CHANGED", {"brightness": clamped})
 
     def set_gps_location(self, latitude: float, longitude: float) -> None:
-        """Sets mock GPS coordinates on emulator via geo fix."""
+        """Sets mock GPS coordinates on emulator via geo fix (gracefully skipped on non-rooted USB hardware)."""
         self.current_state["gps"] = {"lat": latitude, "lon": longitude}
-        self.adb.run_emulator_cmd(f"geo fix {longitude} {latitude}")
-        self.logger.record("CONTEXT_LOCATION", "GPS_COORDINATES_SHIFTED", {"lat": latitude, "lon": longitude})
+        is_emu = bool(self.adb.device_id and ADBClient.is_emulator_serial(self.adb.device_id))
+        meta = {"lat": latitude, "lon": longitude}
+        if is_emu or self.adb.is_simulated:
+            self.adb.run_emulator_cmd(f"geo fix {longitude} {latitude}")
+        else:
+            meta["physical_note"] = "emulator_geo_fix_skipped_use_mock_location_app"
+        self.logger.record("CONTEXT_LOCATION", "GPS_COORDINATES_SHIFTED", meta)
 
     def revert(self) -> bool:
         """Restores context settings back to standard system defaults."""

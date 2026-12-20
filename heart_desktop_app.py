@@ -32,14 +32,31 @@ import queue
 import tkinter as tk
 from tkinter import ttk, messagebox, filedialog
 import customtkinter as ctk
-from PIL import Image, ImageTk, ImageDraw
+from PIL import Image, ImageTk, ImageDraw, ImageFont
 import math
 from pathlib import Path
 
 # -----------------------------------------------------------------------------
 # PATH INITIALIZATION & ADB SETUP
 # -----------------------------------------------------------------------------
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+
+
+def _get_writable_scratch_dir() -> str:
+    """Returns a writable scratch directory even when installed in a read-only folder."""
+    cand = os.path.join(ROOT_DIR, "scratch")
+    if not getattr(sys, "frozen", False):
+        try:
+            os.makedirs(cand, exist_ok=True)
+            return cand
+        except Exception:
+            pass
+    fallback = os.path.join(os.path.expanduser("~"), "AppData", "Local", "HEART_Studio", "scratch")
+    try:
+        os.makedirs(fallback, exist_ok=True)
+    except Exception:
+        pass
+    return fallback
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
 C3_DIR = os.path.join(ROOT_DIR, "vision_oracle")
@@ -134,12 +151,19 @@ def get_emulator_binary() -> str:
     which_emu = shutil.which("emulator")
     if which_emu:
         return which_emu
-    for cand in [
+    exe_dir = os.path.dirname(sys.executable)
+    android_home = os.environ.get("ANDROID_HOME") or ""
+    android_sdk_root = os.environ.get("ANDROID_SDK_ROOT") or ""
+    cands = [
+        os.path.join(exe_dir, "android-sdk", "emulator", "emulator.exe"),
+        os.path.join(android_home, "emulator", "emulator.exe") if android_home else "",
+        os.path.join(android_sdk_root, "emulator", "emulator.exe") if android_sdk_root else "",
         r"D:\Android\emulator\emulator.exe",
         os.path.expanduser("~/AppData/Local/Android/Sdk/emulator/emulator.exe"),
         r"C:\Android\emulator\emulator.exe",
-    ]:
-        if os.path.exists(cand):
+    ]
+    for cand in cands:
+        if cand and os.path.exists(cand):
             return cand
     return "emulator"
 
@@ -150,19 +174,36 @@ ADB_BIN = get_adb_binary()
 
 from orchestrator import PerturbationOrchestrator  # type: ignore
 from attribution_engine import EnvironmentAttributionEngine  # type: ignore
+try:
+    from core.avd_manager import LightweightAVDManager  # type: ignore
+except Exception:
+    LightweightAVDManager = None  # type: ignore
 
-# Crisp Executive Daylight Studio appearance setup (100% Light Theme)
+# Crisp Executive Daylight Studio appearance setup (Native Windows HiDPI + 100% Light Theme)
+if sys.platform == "win32":
+    try:
+        import ctypes
+        ctypes.windll.shcore.SetProcessDpiAwareness(1)
+    except Exception:
+        pass
 ctk.deactivate_automatic_dpi_awareness()
+ctk.set_widget_scaling(1.0)
+ctk.set_window_scaling(1.0)
 ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
+# Modern Windows 11 Typography Stack (installed natively on Windows 11)
+FONT_DISPLAY = "Segoe UI Variable Display" if sys.platform == "win32" else "Segoe UI"
+FONT_UI = "Segoe UI Variable Text" if sys.platform == "win32" else "Segoe UI"
+FONT_MONO = "Cascadia Mono" if sys.platform == "win32" else "Consolas"
+
 THEME = {
-    "bg_app": "#f4f6fc",           # Cool Clinical Mist canvas (GND Leads / Dr. Bliss)
+    "bg_app": "#f6f7fb",           # Airy Cool Mist canvas (Prodify / GND Leads)
     "bg_card": "#ffffff",          # Pure white elevated surface card
-    "bg_card_hover": "#f7f8fe",    # Subtle lavender-white hover surface
-    "bg_box": "#f3f4fb",           # Clean inset lavender-slate pod
-    "border": "#e2e6f3",           # Soft hairline architectural border
-    "border_subtle": "#eef0f8",    # Crisp hairline divider
+    "bg_card_hover": "#f8f9fd",    # Subtle hover tint
+    "bg_box": "#f5f6fb",           # Clean inset slate pod
+    "border": "#e8ecf5",           # Whisper-thin architectural border
+    "border_subtle": "#f0f2f8",    # Ultra-soft hairline divider
     "border_focus": "#5b5ce6",     # Clinical Indigo focus ring
     "text_heading": "#181c32",     # High-contrast deep indigo-navy heading
     "text_body": "#3f465e",        # Sharp readable body slate
@@ -188,6 +229,189 @@ THEME = {
     "phone_frame": "#334155",      # Brushed Silver-Slate Titanium bezel
     "phone_screen_bg": "#000000"   # OLED True Black screen display surface
 }
+
+
+def _hex_rgba(hex_color: str, alpha: int = 255):
+    h = hex_color.lstrip("#")
+    if len(h) == 3:
+        h = "".join(ch * 2 for ch in h)
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), alpha)
+
+
+def _make_vector_icon(kind: str, color: str, size: int = 18) -> ctk.CTkImage:
+    """Renders crisp 3x supersampled anti-aliased monochrome geometric line icons."""
+    s = size * 3
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    col = _hex_rgba(color, 255)
+    sw = max(3, int(round(s * 0.085)))
+
+    if kind == "chaos":
+        for yy, cx in ((0.27, 0.34), (0.50, 0.66), (0.73, 0.42)):
+            y = int(s * yy)
+            d.line([(int(s * 0.14), y), (int(s * 0.86), y)], fill=col, width=sw)
+            r = int(s * 0.09)
+            x = int(s * cx)
+            d.ellipse([x - r, y - r, x + r, y + r], fill=col)
+    elif kind == "touch":
+        cx, cy = s // 2, s // 2
+        for frac in (0.38, 0.22):
+            r = int(s * frac)
+            d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=col, width=sw)
+        r0 = int(s * 0.08)
+        d.ellipse([cx - r0, cy - r0, cx + r0, cy + r0], fill=col)
+    elif kind == "vision":
+        d.arc([int(s * 0.10), int(s * 0.22), int(s * 0.90), int(s * 0.78)], 0, 180, fill=col, width=sw)
+        d.arc([int(s * 0.10), int(s * 0.22), int(s * 0.90), int(s * 0.78)], 180, 360, fill=col, width=sw)
+        r = int(s * 0.12)
+        cx, cy = s // 2, s // 2
+        d.ellipse([cx - r, cy - r, cx + r, cy + r], outline=col, width=sw)
+    elif kind == "heal":
+        cx, cy = s // 2, s // 2
+        pts = [(cx, int(s * 0.12)), (int(s * 0.62), int(s * 0.38)), (int(s * 0.88), cy),
+               (int(s * 0.62), int(s * 0.62)), (cx, int(s * 0.88)), (int(s * 0.38), int(s * 0.62)),
+               (int(s * 0.12), cy), (int(s * 0.38), int(s * 0.38))]
+        d.polygon(pts, outline=col, width=sw)
+    elif kind == "analytics":
+        bars = ((0.18, 0.56), (0.43, 0.24), (0.68, 0.40))
+        bw = int(s * 0.15)
+        for bx, top in bars:
+            x0, y0 = int(s * bx), int(s * top)
+            d.rounded_rectangle([x0, y0, x0 + bw, int(s * 0.84)], radius=max(2, bw // 4), fill=col)
+    elif kind == "cpu":
+        d.rounded_rectangle([int(s * 0.26), int(s * 0.26), int(s * 0.74), int(s * 0.74)],
+                            radius=int(s * 0.10), outline=col, width=sw)
+        for pos in (0.38, 0.62):
+            p = int(s * pos)
+            d.line([(p, int(s * 0.12)), (p, int(s * 0.26))], fill=col, width=sw)
+            d.line([(p, int(s * 0.74)), (p, int(s * 0.88))], fill=col, width=sw)
+            d.line([(int(s * 0.12), p), (int(s * 0.26), p)], fill=col, width=sw)
+            d.line([(int(s * 0.74), p), (int(s * 0.88), p)], fill=col, width=sw)
+    elif kind == "battery":
+        d.rounded_rectangle([int(s * 0.10), int(s * 0.28), int(s * 0.80), int(s * 0.72)],
+                            radius=int(s * 0.10), outline=col, width=sw)
+        d.rounded_rectangle([int(s * 0.82), int(s * 0.40), int(s * 0.92), int(s * 0.60)],
+                            radius=max(1, sw // 2), fill=col)
+        d.rounded_rectangle([int(s * 0.20), int(s * 0.38), int(s * 0.64), int(s * 0.62)],
+                            radius=max(1, sw // 2), fill=col)
+    elif kind == "thermal":
+        cx = s // 2
+        d.rounded_rectangle([cx - int(s * 0.10), int(s * 0.12), cx + int(s * 0.10), int(s * 0.64)],
+                            radius=int(s * 0.10), outline=col, width=sw)
+        br = int(s * 0.20)
+        d.ellipse([cx - br, int(s * 0.56), cx + br, int(s * 0.92)], outline=col, width=sw)
+        ir = int(s * 0.10)
+        d.ellipse([cx - ir, int(s * 0.64), cx + ir, int(s * 0.84)], fill=col)
+    elif kind == "device":
+        d.rounded_rectangle([int(s * 0.25), int(s * 0.12), int(s * 0.75), int(s * 0.88)],
+                            radius=int(s * 0.10), outline=col, width=sw)
+        d.line([(int(s * 0.42), int(s * 0.78)), (int(s * 0.58), int(s * 0.78))], fill=col, width=sw)
+        d.line([(int(s * 0.44), int(s * 0.22)), (int(s * 0.56), int(s * 0.22))], fill=col, width=max(2, sw - 1))
+    else:  # network
+        for idx, (bx, top) in enumerate(((0.16, 0.66), (0.37, 0.49), (0.58, 0.32), (0.79, 0.16))):
+            x0, y0 = int(s * bx), int(s * top)
+            d.rounded_rectangle([x0, y0, x0 + int(s * 0.12), int(s * 0.84)], radius=max(1, sw // 2), fill=col)
+
+    img = img.resize((size, size), Image.Resampling.LANCZOS)
+    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+
+
+_PIL_FONT_CACHE = {}
+
+
+def _get_pil_font(size: int, bold: bool = False):
+    """Loads crisp cached native TrueType font for phone simulator & overlays."""
+    key = (int(size), bool(bold))
+    if key in _PIL_FONT_CACHE:
+        return _PIL_FONT_CACHE[key]
+    candidates = (
+        ("C:/Windows/Fonts/segoeuib.ttf", "C:/Windows/Fonts/seguisb.ttf", "C:/Windows/Fonts/arialbd.ttf")
+        if bold
+        else ("C:/Windows/Fonts/segoeui.ttf", "C:/Windows/Fonts/calibri.ttf", "C:/Windows/Fonts/arial.ttf")
+    )
+    font = None
+    for path in candidates:
+        if os.path.exists(path):
+            try:
+                font = ImageFont.truetype(path, size=int(size))
+                break
+            except Exception:
+                pass
+    if font is None:
+        font = ImageFont.load_default()
+    _PIL_FONT_CACHE[key] = font
+    return font
+
+
+class _SelectedProfileProxy:
+    """Lightweight selector proxy keeping existing env_profile_selector callers compatible."""
+    def __init__(self, initial: str, on_change=None):
+        self._value = initial
+        self._on_change = on_change
+
+    def get(self) -> str:
+        return self._value
+
+    def set(self, value: str):
+        self._value = value
+        if callable(self._on_change):
+            self._on_change(value)
+
+
+def _make_ring_gauge_image(pct: float, accent: str, track: str = "#eef0f8", size: int = 66) -> ctk.CTkImage:
+    """Renders crisp 3x supersampled anti-aliased donut progress rings (GND Leads style)."""
+    pct_c = max(0.0, min(100.0, float(pct)))
+    s = size * 3
+    img = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+    pad = int(s * 0.11)
+    width = max(8, int(s * 0.13))
+    box = [pad, pad, s - pad, s - pad]
+    d.arc(box, 0, 360, fill=_hex_rgba(track, 255), width=width)
+    if pct_c > 0.5:
+        sweep = 360.0 * (pct_c / 100.0)
+        d.arc(box, -90, -90 + sweep, fill=_hex_rgba(accent, 255), width=width)
+    img = img.resize((size, size), Image.Resampling.LANCZOS)
+    return ctk.CTkImage(light_image=img, dark_image=img, size=(size, size))
+
+
+def _make_aurora_banner(
+    width: int = 760,
+    height: int = 58,
+    left_hex: str = "#4f46e5",
+    mid_hex: str = "#6366f1",
+    right_hex: str = "#0d9488",
+    radius: int = 16,
+) -> ctk.CTkImage:
+    """Renders a smooth 3-stop horizontal aurora gradient banner with soft radial blooms."""
+    w, h = int(width), int(height)
+    c1, c2, c3 = _hex_rgba(left_hex)[:3], _hex_rgba(mid_hex)[:3], _hex_rgba(right_hex)[:3]
+    base = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    px = ImageDraw.Draw(base)
+    for x in range(w):
+        t = x / max(1, w - 1)
+        if t < 0.52:
+            u = t / 0.52
+            rgb = tuple(int(c1[i] + (c2[i] - c1[i]) * u) for i in range(3))
+        else:
+            u = (t - 0.52) / 0.48
+            rgb = tuple(int(c2[i] + (c3[i] - c2[i]) * u) for i in range(3))
+        px.line([(x, 0), (x, h)], fill=(*rgb, 255))
+
+    # Subtle translucent radial light blooms (soft violet upper-left + cyan lower-right)
+    glow = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+    gd = ImageDraw.Draw(glow)
+    for r, a in ((160, 12), (110, 18), (65, 22)):
+        gd.ellipse([-20 - r, -30 - r, -20 + r, -30 + r], fill=(199, 210, 254, a))
+        gd.ellipse([w - 90 - r, h - 8 - r, w - 90 + r, h - 8 + r], fill=(153, 246, 228, a))
+    base = Image.alpha_composite(base, glow)
+
+    # Anti-aliased rounded corner mask (2x supersampled)
+    mask = Image.new("L", (w * 2, h * 2), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, w * 2 - 1, h * 2 - 1], radius=radius * 2, fill=255)
+    mask = mask.resize((w, h), Image.Resampling.LANCZOS)
+    base.putalpha(mask)
+    return ctk.CTkImage(light_image=base, dark_image=base, size=(w, h))
 
 
 class ScrollablePicker(ctk.CTkScrollableFrame):
@@ -271,6 +495,54 @@ class ScrollablePicker(ctk.CTkScrollableFrame):
             return None
 
 
+class _SidebarNavProxy:
+    """Lightweight CTkSegmentedButton-compatible proxy backed by vertical sidebar buttons."""
+
+    def __init__(self, on_change, rows_by_key, initial_key):
+        self._on_change = on_change
+        self._rows = rows_by_key
+        self._current = initial_key
+
+    def _resolve_key(self, value):
+        if value in self._rows:
+            return value
+        val_l = str(value).lower()
+        for k in self._rows:
+            if ("kpi" in val_l or "findings" in val_l) and ("kpi" in k.lower() or "findings" in k.lower()):
+                return k
+            if "vision" in val_l and "vision" in k.lower():
+                return k
+            if "biometric" in val_l and "biometric" in k.lower():
+                return k
+            if "self-healing" in val_l and "self-healing" in k.lower():
+                return k
+            if "environmental" in val_l and "environmental" in k.lower():
+                return k
+        return self._current
+
+    def get(self):
+        return self._current
+
+    def set(self, value):
+        key = self._resolve_key(value)
+        self._current = key
+        self.refresh_styles(key)
+
+    def refresh_styles(self, active_key):
+        for k, entry in self._rows.items():
+            is_active = (k == active_key)
+            entry["bar"].configure(fg_color=(THEME["primary"] if is_active else "transparent"))
+            btn_kwargs = {
+                "fg_color": (THEME["primary_light"] if is_active else "transparent"),
+                "hover_color": (THEME["primary_light"] if is_active else "#f5f6fc"),
+                "text_color": (THEME["primary"] if is_active else THEME["text_body"]),
+                "font": ctk.CTkFont(family=FONT_UI, size=11, weight=("bold" if is_active else "normal")),
+            }
+            if "icon_active" in entry and "icon_idle" in entry:
+                btn_kwargs["image"] = entry["icon_active"] if is_active else entry["icon_idle"]
+            entry["btn"].configure(**btn_kwargs)
+
+
 class HeartSimpleApp(ctk.CTk):
     """
     HEART: Industry-Grade Mobile Robustness & Environmental Perturbation Studio.
@@ -284,12 +556,12 @@ class HeartSimpleApp(ctk.CTk):
         self.title("HEART Studio Pro — Mobile Robustness & Environmental Perturbation Laboratory")
         sw = self.winfo_screenwidth()
         sh = self.winfo_screenheight()
-        win_w = min(1380, sw - 40)
-        win_h = min(840, sh - 60)
+        win_w = min(1520, sw - 60)
+        win_h = min(920, sh - 80)
         pos_x = max(0, (sw - win_w) // 2)
         pos_y = max(0, (sh - win_h) // 3)
         self.geometry(f"{win_w}x{win_h}+{pos_x}+{pos_y}")
-        self.minsize(1100, 680)
+        self.minsize(1180, 720)
         self.configure(fg_color=THEME["bg_app"])
 
         # Window & Taskbar Icon with HEART Logo
@@ -328,12 +600,12 @@ class HeartSimpleApp(ctk.CTk):
 
         # Standardized Compound Environmental Stress Profiles
         self.ENV_PROFILES = {
-            "⚡ Compound Multi-Factor Chaos": {
+            "Compound Multi-Factor Chaos": {
                 "file": "compound_multi_factor_chaos.yaml",
                 "name": "Compound Multi-Factor Chaos",
-                "badge": "⚡ EXTREME CHAOS",
+                "badge": "EXTREME CHAOS",
                 "badge_color": "#dc2626",
-                "badge_bg": "#fef2f2",
+                "badge_bg": "#fdf0f2",
                 "desc": "Simultaneously engages 3G network latency (2400ms) + high CPU throttling (95%) + thermal warnings (Critical) + LMK memory pressure (85% RAM) + Edge 2G bandwidth.",
                 "target": "End-to-End Checkout / Transaction",
                 "cpu": 95,
@@ -346,12 +618,12 @@ class HeartSimpleApp(ctk.CTk):
                 "interruption": "LMK Memory Pressure",
                 "severity": 88
             },
-            "📶 3G Cellular Network Drop": {
+            "3G Cellular Network Drop": {
                 "file": "3g_network_drop.yaml",
                 "name": "3G Cellular Network Drop",
-                "badge": "📶 NETWORK DROP",
+                "badge": "NETWORK DROP",
                 "badge_color": "#d97706",
-                "badge_bg": "#fffbeb",
+                "badge_bg": "#fff8e1",
                 "desc": "Emulates flaky cellular 3G connection with 1850ms latency, 8% packet drop, and throttled bandwidth (capped ~2 Mbps).",
                 "target": "Payment Gateway / Remote API Sync",
                 "cpu": 15,
@@ -364,12 +636,12 @@ class HeartSimpleApp(ctk.CTk):
                 "interruption": "None",
                 "severity": 46
             },
-            "🔥 High CPU Starvation (95%)": {
+            "High CPU Starvation (95%)": {
                 "file": "high_cpu_stress.yaml",
                 "name": "High CPU Computation Starvation",
-                "badge": "🔥 CPU SATURATION",
+                "badge": "CPU SATURATION",
                 "badge_color": "#ea580c",
-                "badge_bg": "#fff7ed",
+                "badge_bg": "#fff5ec",
                 "desc": "Saturates multi-core CPU to 95% via synthetic thread contention, inducing UI thread frame drops and ANR conditions.",
                 "target": "Media Encoding / UI Render Thread",
                 "cpu": 95,
@@ -382,12 +654,12 @@ class HeartSimpleApp(ctk.CTk):
                 "interruption": "None",
                 "severity": 65
             },
-            "🪫 Thermal Overheat & 3% Battery": {
+            "Thermal Overheat & 3% Battery": {
                 "file": "thermal_throttling_battery_drain.yaml",
                 "name": "Thermal Overheat & Critical Battery",
-                "badge": "🪫 POWER CRITICAL",
+                "badge": "POWER CRITICAL",
                 "badge_color": "#dc2626",
-                "badge_bg": "#fef2f2",
+                "badge_bg": "#fdf0f2",
                 "desc": "Forces system thermal state to Critical (55°C) and simulates 3% battery level while unplugged, validating low-power fallback branches.",
                 "target": "Location Poller / Background Sync",
                 "cpu": 60,
@@ -400,12 +672,12 @@ class HeartSimpleApp(ctk.CTk):
                 "interruption": "Low Battery Warning",
                 "severity": 72
             },
-            "📞 Aggressive OS Interruption Storm": {
+            "Aggressive OS Interruption Storm": {
                 "file": "aggressive_multitasking_backgrounding.yaml",
                 "name": "Aggressive Call & Multitasking Storm",
-                "badge": "📞 INTERRUPTIONS",
-                "badge_color": "#7c3aed",
-                "badge_bg": "#f5f3ff",
+                "badge": "INTERRUPTIONS",
+                "badge_color": "#5b5ce6",
+                "badge_bg": "#efefff",
                 "desc": "Injects rapid GSM incoming call alerts, background/foreground state transitions, and asynchronous notification toasts.",
                 "target": "Interactive Form / State Retention",
                 "cpu": 40,
@@ -418,12 +690,12 @@ class HeartSimpleApp(ctk.CTk):
                 "interruption": "Incoming Call (+15550192831)",
                 "severity": 54
             },
-            "🔄 Nominal Baseline (Clean Reset)": {
+            "Nominal Baseline (Clean Reset)": {
                 "file": None,
                 "name": "Nominal Environmental Baseline",
-                "badge": "✅ CLEAN BASELINE",
+                "badge": "CLEAN BASELINE",
                 "badge_color": "#059669",
-                "badge_bg": "#ecfdf5",
+                "badge_bg": "#ecfaf4",
                 "desc": "Restores full hardware performance (0% throttle), 100% battery (charging), nominal thermal status, and unthrottled LTE/WiFi connection.",
                 "target": "Baseline Calibration Benchmark",
                 "cpu": 0,
@@ -458,6 +730,20 @@ class HeartSimpleApp(ctk.CTk):
         }
         self._active_state = dict(self._baseline_state)
         self._stressors_active = False
+        self._dns_failed = False
+        self._doze_active = False
+        self._qc_syncing = False
+        self._hud_bar_cur = {"cpu": 0.04, "battery": 1.0, "thermal": 0.25, "network": 0.05}
+        self._hud_bar_tgt = dict(self._hud_bar_cur)
+        self._hud_anim_running = False
+        self._ecg_phase = 0
+        self._sim_pulse_phase = 0
+        self._c1_active_subtab = "overview"
+        self._avd_manager = LightweightAVDManager() if LightweightAVDManager is not None else None
+        self._avd_boot_status = ""
+        self._avd_launching = False
+        self._avd_fallback_attempted = False
+        self._auto_avd_triggered = False
 
         # Quick button references for active state highlighting
         self.cpu_buttons = {}
@@ -471,22 +757,63 @@ class HeartSimpleApp(ctk.CTk):
         self._build_bottom_telemetry()
         self._build_workspace()
 
+        # Clean shutdown releases USB proxy & headless AVD RAM automatically
+        self.protocol("WM_DELETE_WINDOW", self._on_app_close)
+
         # Initial device scan & app package discovery
         self.after(300, self._scan_device_and_apps)
         self.after(600, self._sample_live_hardware_baseline)
         self.after(4000, self._periodic_device_check)
+        self.after(350, self._start_ui_animations)
+
+    def _close_input_shell(self):
+        """Cleanly closes the persistent ADB input shell subprocess."""
+        proc = getattr(self, "_input_shell_proc", None)
+        self._input_shell_proc = None
+        self._input_shell_dev = None
+        if proc is not None:
+            try:
+                if proc.stdin:
+                    proc.stdin.close()
+            except Exception:
+                pass
+            try:
+                proc.terminate()
+                proc.wait(timeout=1.0)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+
+    def _on_app_close(self):
+        """Stops streaming, closes input shell, detaches USB proxy, and terminates spawned headless AVD cleanly."""
+        self.live_stream_active = False
+        self._avd_launching = False
+        self._boot_anim_running = False
+        self._close_input_shell()
+        try:
+            self.orchestrator.network.revert()
+        except Exception:
+            pass
+        try:
+            if getattr(self, "_avd_manager", None) is not None:
+                self._avd_manager.stop(adb_bin=get_adb_binary())
+        except Exception:
+            pass
+        try:
+            self.destroy()
+        except Exception:
+            pass
 
     # =========================================================================
     # 1. TOP HEADER (Real Device Status & Master Actions)
     # =========================================================================
     def _build_header(self):
-        # Top 3px Brand Accent Line
-        accent_line = ctk.CTkFrame(self, fg_color=THEME["primary"], height=3, corner_radius=0)
-        accent_line.pack(fill="x", side="top")
-
-        head = ctk.CTkFrame(self, fg_color=THEME["bg_card"], height=64, corner_radius=0, border_width=1, border_color=THEME["border"])
+        head = ctk.CTkFrame(self, fg_color=THEME["bg_card"], height=60, corner_radius=0, border_width=0)
         head.pack(fill="x", side="top")
         head.pack_propagate(False)
+        ctk.CTkFrame(self, fg_color="#e6eaf5", height=1, corner_radius=0).pack(fill="x", side="top")
 
         # Left branding with HEART Logo + Studio Pro Badge
         brand_box = ctk.CTkFrame(head, fg_color="transparent")
@@ -510,40 +837,40 @@ class HeartSimpleApp(ctk.CTk):
         ctk.CTkLabel(
             top_title_row,
             text="HEART",
-            font=ctk.CTkFont(family="Segoe UI", size=18, weight="bold"),
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=20, weight="bold"),
             text_color=THEME["primary"]
         ).pack(side="left")
 
         ctk.CTkLabel(
             top_title_row,
-            text="STUDIO PRO v3.0",
-            font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
+            text="STUDIO PRO",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
             fg_color=THEME["primary_light"],
             text_color=THEME["primary"],
-            corner_radius=4,
-            padx=7,
-            pady=1
+            corner_radius=8,
+            padx=8,
+            pady=2
         ).pack(side="left", padx=(8, 0))
 
         ctk.CTkLabel(
             title_stack,
-            text="Human-Aware Mobile Perturbation & Robustness Laboratory",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+            text="Mobile Perturbation & Robustness Laboratory",
+            font=ctk.CTkFont(family=FONT_UI, size=10),
             text_color=THEME["text_muted"]
         ).pack(anchor="w")
 
         # Real Connected Device Capsule & Switcher
         self.dev_badge = ctk.CTkFrame(head, fg_color=THEME["bg_box"], corner_radius=12, border_width=1, border_color=THEME["border"])
-        self.dev_badge.pack(side="left", padx=10, pady=12)
+        self.dev_badge.pack(side="left", padx=12, pady=12)
 
-        self.dev_status_icon = ctk.CTkLabel(self.dev_badge, text="●", font=ctk.CTkFont(size=14), text_color=THEME["warning"])
-        self.dev_status_icon.pack(side="left", padx=(10, 4))
+        self.dev_status_icon = ctk.CTkLabel(self.dev_badge, text="●", font=ctk.CTkFont(size=12), text_color=THEME["warning"])
+        self.dev_status_icon.pack(side="left", padx=(10, 5))
 
         self.device_selector = ctk.CTkOptionMenu(
             self.dev_badge,
             values=["Scanning devices..."],
-            height=28,
-            width=225,
+            height=30,
+            width=210,
             fg_color="#ffffff",
             button_color=THEME["primary"],
             button_hover_color=THEME["primary_hover"],
@@ -551,8 +878,8 @@ class HeartSimpleApp(ctk.CTk):
             dropdown_fg_color="#ffffff",
             dropdown_text_color=THEME["text_heading"],
             dropdown_hover_color=THEME["primary_light"],
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            dropdown_font=ctk.CTkFont(size=10),
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            dropdown_font=ctk.CTkFont(family=FONT_UI, size=10),
             corner_radius=8,
             command=self._on_device_dropdown_change
         )
@@ -561,7 +888,7 @@ class HeartSimpleApp(ctk.CTk):
         self.dev_battery_lbl = ctk.CTkLabel(
             self.dev_badge,
             text="",
-            font=ctk.CTkFont(family="Consolas", size=10, weight="bold"),
+            font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"),
             text_color=THEME["text_body"]
         )
         self.dev_battery_lbl.pack(side="left", padx=(0, 8))
@@ -569,8 +896,8 @@ class HeartSimpleApp(ctk.CTk):
         store_backend = str(getattr(getattr(self.orchestrator, "store", None), "backend", "sqlite")).upper()
         self.db_backend_badge = ctk.CTkLabel(
             self.dev_badge,
-            text=f"DB: {store_backend}",
-            font=ctk.CTkFont(family="Consolas", size=9, weight="bold"),
+            text=f"{store_backend}",
+            font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
             text_color="#059669" if store_backend == "POSTGRESQL" else THEME["primary"],
             fg_color=THEME["primary_light"] if store_backend != "POSTGRESQL" else THEME["pastel_mint"],
             corner_radius=8,
@@ -579,179 +906,418 @@ class HeartSimpleApp(ctk.CTk):
         )
         self.db_backend_badge.pack(side="left", padx=(0, 10))
 
-        # Right Master Action Toolbar
+        # Right Master Action Toolbar (Clean Emoji-Free Controls)
         actions_box = ctk.CTkFrame(head, fg_color="transparent")
         actions_box.pack(side="right", padx=16, pady=12)
 
         ctk.CTkButton(
             actions_box,
-            text="↻ Re-Scan",
-            width=88,
-            height=32,
+            text="↻ Scan",
+            width=84,
+            height=34,
             fg_color=THEME["bg_box"],
             hover_color="#e8eaf6",
             text_color=THEME["text_heading"],
             border_width=1,
             border_color=THEME["border"],
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
+            font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"),
             corner_radius=10,
             command=self._scan_device_and_apps
-        ).pack(side="left", padx=3)
+        ).pack(side="left", padx=4)
 
-        ctk.CTkButton(
+        self.launch_avd_btn = ctk.CTkButton(
             actions_box,
-            text="📱 Launch AVD",
-            width=106,
-            height=32,
+            text="Launch AVD",
+            width=112,
+            height=34,
             fg_color=THEME["primary_light"],
             hover_color="#e1e0ff",
             text_color=THEME["primary"],
             border_width=1,
             border_color=THEME["primary_border"],
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
+            font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"),
             corner_radius=10,
             command=self._launch_avd
-        ).pack(side="left", padx=3)
+        )
+        self.launch_avd_btn.pack(side="left", padx=4)
 
         ctk.CTkButton(
             actions_box,
-            text="📊 Export Report",
-            width=116,
-            height=32,
+            text="Export Report",
+            width=124,
+            height=34,
             fg_color=THEME["primary"],
             hover_color=THEME["primary_hover"],
             text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
+            font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"),
             corner_radius=10,
             command=self._export_findings_report
-        ).pack(side="left", padx=3)
+        ).pack(side="left", padx=4)
 
         ctk.CTkButton(
             actions_box,
-            text="⟲ Reset All",
+            text="Reset All",
             width=96,
-            height=32,
+            height=34,
             fg_color=THEME["danger_light"],
             hover_color="#fce4e8",
             text_color=THEME["danger"],
             border_width=1,
             border_color="#f9d4d8",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
+            font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"),
             corner_radius=10,
             command=self._reset_all_stressors
-        ).pack(side="left", padx=3)
+        ).pack(side="left", padx=4)
 
     # =========================================================================
     # 2. MAIN WORKSPACE (Live Telemetry Ribbon + Laboratory Tabs + Phone Studio)
     # =========================================================================
     def _build_live_telemetry_ribbon(self, parent):
-        """Builds the 4-gauge live hardware & chaos telemetry HUD ribbon (Row 0)."""
+        """Builds the 4-card live vitals HUD ribbon (Dr. Bliss indigo hero + GND Leads pastels)."""
         ribbon = ctk.CTkFrame(parent, fg_color="transparent")
-        ribbon.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        ribbon.grid(row=0, column=0, sticky="ew", pady=(0, 10))
         specs = [
-            ("cpu", "⚡ CPU LOAD", "0%", "IDLE", "#5b5ce6", 0.04, THEME["pastel_lavender"], "#ddd6fe"),
-            ("battery", "🔋 BATTERY", "100%", "CHARGING", "#059669", 1.0, THEME["pastel_mint"], "#c7f1dd"),
-            ("thermal", "🌡️ THERMAL", "32.0°C", "OPTIMAL", "#d97706", 0.25, THEME["pastel_peach"], "#fde2c8"),
-            ("network", "📶 NETWORK", "0 ms", "NOMINAL", "#e11d48", 0.05, THEME["pastel_rose"], "#f9d4d8"),
+            ("cpu", "CPU LOAD", "0%", "IDLE", "#ffffff", 0.04, "#5b5ce6", "#4a4ad8", "#e4e3ff", "#ffffff", "#4748c9", "#059669", "#e4e3ff"),
+            ("battery", "BATTERY", "100%", "CHARGING", "#059669", 1.0, THEME["pastel_mint"], "#c7f1dd", THEME["text_body"], THEME["text_heading"], "#ffffff", "#059669", "#059669"),
+            ("thermal", "THERMAL", "32.0°C", "OPTIMAL", "#d97706", 0.25, THEME["pastel_peach"], "#fde2c8", THEME["text_body"], THEME["text_heading"], "#ffffff", "#d97706", "#d97706"),
+            ("network", "NETWORK", "0 ms", "NOMINAL", "#e11d48", 0.05, THEME["pastel_rose"], "#f9d4d8", THEME["text_body"], THEME["text_heading"], "#ffffff", "#059669", "#e11d48"),
         ]
         self.hud_gauges = {}
-        for col, (key, title, def_val, def_tag, color, prog, bg_tint, bd_tint) in enumerate(specs):
+        self._hud_icons = {}
+        for col, (key, title, def_val, def_tag, bar_col, prog, bg_tint, bd_tint, title_col, val_col, track_col, tag_fg, icon_col) in enumerate(specs):
             ribbon.columnconfigure(col, weight=1)
             card = ctk.CTkFrame(
                 ribbon,
                 fg_color=bg_tint,
-                corner_radius=14,
+                corner_radius=16,
                 border_width=1,
                 border_color=bd_tint,
             )
-            card.grid(row=0, column=col, sticky="ew", padx=(0 if col == 0 else 4, 0 if col == 3 else 4))
+            card.grid(row=0, column=col, sticky="ew", padx=(0 if col == 0 else 5, 0 if col == 3 else 5))
 
             top_row = ctk.CTkFrame(card, fg_color="transparent")
-            top_row.pack(fill="x", padx=12, pady=(8, 2))
+            top_row.pack(fill="x", padx=14, pady=(12, 4))
+            ico = _make_vector_icon(key, icon_col, size=15)
+            self._hud_icons[key] = ico
             ctk.CTkLabel(
-                top_row, text=title,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                text_color=THEME["text_body"],
+                top_row, text=f" {title}", image=ico, compound="left",
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                text_color=title_col,
             ).pack(side="left")
             tag_lbl = ctk.CTkLabel(
                 top_row, text=def_tag,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                text_color=color,
+                font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+                fg_color="#ffffff",
+                text_color=tag_fg,
+                corner_radius=10,
+                padx=9,
+                pady=2,
             )
             tag_lbl.pack(side="right")
 
+            mid_row = ctk.CTkFrame(card, fg_color="transparent")
+            mid_row.pack(fill="x", padx=14, pady=(0, 8))
             val_lbl = ctk.CTkLabel(
-                card, text=def_val,
-                font=ctk.CTkFont(family="Segoe UI", size=15, weight="bold"),
-                text_color=THEME["text_heading"],
+                mid_row, text=def_val,
+                font=ctk.CTkFont(family=FONT_DISPLAY, size=24, weight="bold"),
+                text_color=val_col,
                 anchor="w",
             )
-            val_lbl.pack(fill="x", padx=12, pady=(0, 5))
+            val_lbl.pack(side="left", anchor="w")
+
+            spark_col = "#ffffff" if key == "cpu" else bar_col
+            spark_cv = tk.Canvas(mid_row, width=78, height=28, bg=bg_tint, highlightthickness=0)
+            spark_cv.pack(side="right", anchor="center", padx=(4, 0))
+            spark_cv.bind("<Configure>", lambda e: self._redraw_hud_sparklines())
 
             bar = ctk.CTkProgressBar(
-                card, height=5, corner_radius=3,
-                fg_color="#ffffff",
-                progress_color=color,
+                card, height=4, corner_radius=2,
+                fg_color=track_col,
+                progress_color=bar_col,
             )
             bar.set(prog)
-            bar.pack(fill="x", padx=12, pady=(0, 9))
-            self.hud_gauges[key] = {"val": val_lbl, "tag": tag_lbl, "bar": bar}
+            bar.pack(fill="x", padx=14, pady=(0, 12))
+            self.hud_gauges[key] = {"val": val_lbl, "tag": tag_lbl, "bar": bar, "spark_cv": spark_cv, "spark_col": spark_col}
+        self._hud_spark_hist = {
+            "cpu": [6.0, 9.0, 7.0, 11.0, 8.0, 10.0, 7.0, 9.0],
+            "battery": [100.0] * 8,
+            "thermal": [30.0, 31.0, 30.0, 32.0, 31.0, 32.0, 31.0, 32.0],
+            "network": [8.0, 12.0, 9.0, 14.0, 10.0, 11.0, 9.0, 10.0],
+        }
+
+    def _redraw_hud_sparklines(self):
+        """Renders crisp spline mini-sparklines inside the 4 top vitals KPI cards."""
+        hists = getattr(self, "_hud_spark_hist", {})
+        for k, entry in getattr(self, "hud_gauges", {}).items():
+            cv = entry.get("spark_cv")
+            if cv is None:
+                continue
+            try:
+                w = max(56, cv.winfo_width())
+                h = max(22, cv.winfo_height())
+                data = list(hists.get(k, [10.0, 10.0]))
+                if len(data) < 2:
+                    data = [data[0], data[0]]
+                mn, mx = min(data), max(data)
+                span = max(4.0, mx - mn)
+                pad_x, pad_y = 4, 5
+                pw, ph = w - pad_x * 2, h - pad_y * 2
+                pts = []
+                for i, v in enumerate(data):
+                    x = pad_x + (i / max(1, len(data) - 1)) * pw
+                    y = pad_y + ph - ((v - mn) / span) * ph
+                    pts.append((x, y))
+                cv.delete("all")
+                flat = [c for p in pts for c in p]
+                col = entry.get("spark_col", "#5b5ce6")
+                cv.create_line(*flat, fill=col, width=2.0, smooth=True, splinesteps=10, capstyle="round", joinstyle="round")
+                lx, ly = pts[-1]
+                cv.create_oval(lx - 3, ly - 3, lx + 3, ly + 3, fill=col, outline="")
+            except Exception:
+                pass
 
     def _build_workspace(self):
         work = ctk.CTkFrame(self, fg_color="transparent")
-        work.pack(fill="both", expand=True, padx=14, pady=(8, 8))
+        work.pack(fill="both", expand=True, padx=14, pady=(10, 8))
 
-        work.columnconfigure(0, weight=6, minsize=560)
-        work.columnconfigure(1, weight=4, minsize=390)
+        # 3-Column Modern Bento Shell: Product Sidebar | Dashboard Stage | Live Device Viewport
+        work.columnconfigure(0, weight=0, minsize=216)
+        work.columnconfigure(1, weight=6, minsize=560)
+        work.columnconfigure(2, weight=4, minsize=410)
         work.rowconfigure(0, weight=1)
 
-        # Left Column Container with Live Telemetry Gauges + Segmented Navigation Tabs
-        left_col = ctk.CTkFrame(work, fg_color="transparent")
-        left_col.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
-        left_col.rowconfigure(2, weight=1)
-        left_col.columnconfigure(0, weight=1)
+        # Column 0: Pure White Product Navigation Sidebar (Zero C1–C4 labels, Zero Web UI)
+        sidebar = ctk.CTkFrame(
+            work, width=216, fg_color="#ffffff",
+            corner_radius=18, border_width=1, border_color=THEME["border"],
+        )
+        sidebar.grid(row=0, column=0, sticky="nsew", padx=(0, 10))
+        sidebar.grid_propagate(False)
 
-        # Row 0: 4-Gauge Live Hardware & Chaos Telemetry Ribbon
-        self._build_live_telemetry_ribbon(left_col)
+        nav_sections = [
+            ("WORKSPACE", [
+                ("⚡ C1 · Environmental Stressors", "Environment Chaos", "chaos"),
+                ("👆 C2 · Touch Biometrics", "Touch Biometrics", "touch"),
+                ("👁️ C3 · Vision Oracle", "Vision Oracle", "vision"),
+                ("🔧 C4 · Self-Healing", "Self-Healing", "heal"),
+            ]),
+            ("ANALYTICS", [
+                ("📊 Empirical KPI & Findings", "Analytics & KPI", "analytics"),
+            ]),
+        ]
+        sidebar_rows = {}
+        self._sidebar_icons = {}
+        for sec_idx, (sec_title, items) in enumerate(nav_sections):
+            ctk.CTkLabel(
+                sidebar, text=sec_title,
+                font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+                text_color="#848ca6", anchor="w",
+            ).pack(fill="x", padx=18, pady=(18 if sec_idx == 0 else 14, 6))
+            for key, disp_label, icon_kind in items:
+                ico_act = _make_vector_icon(icon_kind, THEME["primary"], size=16)
+                ico_idle = _make_vector_icon(icon_kind, "#7e869e", size=16)
+                self._sidebar_icons[key] = (ico_act, ico_idle)
+                row = ctk.CTkFrame(sidebar, fg_color="transparent", corner_radius=10)
+                row.pack(fill="x", padx=10, pady=2)
+                bar = ctk.CTkFrame(row, width=4, height=22, corner_radius=2, fg_color="transparent")
+                bar.pack(side="left", padx=(0, 4), pady=8)
+                btn = ctk.CTkButton(
+                    row, text=f"  {disp_label}", image=ico_idle, compound="left",
+                    anchor="w", height=38, corner_radius=10,
+                    fg_color="transparent", hover_color="#f5f6fc",
+                    text_color=THEME["text_body"],
+                    font=ctk.CTkFont(family=FONT_UI, size=11, weight="normal"),
+                    command=lambda k=key: self._on_nav_tab_changed(k),
+                )
+                btn.pack(side="left", fill="x", expand=True)
+                sidebar_rows[key] = {"bar": bar, "btn": btn, "icon_active": ico_act, "icon_idle": ico_idle}
 
-        # Row 1: Tab Navigation Strip
-        nav_box = ctk.CTkFrame(left_col, fg_color=THEME["bg_card"], height=46, corner_radius=14, border_width=1, border_color=THEME["border"])
-        nav_box.grid(row=1, column=0, sticky="ew", pady=(0, 8))
-        nav_box.pack_propagate(False)
+        # Prodify "PRESETS" Color-Dot Shortcut List
+        ctk.CTkLabel(
+            sidebar, text="PRESETS",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            text_color="#848ca6", anchor="w",
+        ).pack(fill="x", padx=18, pady=(16, 6))
 
-        self.nav_tabs = ctk.CTkSegmentedButton(
-            nav_box,
-            values=[
-                "⚡ C1 · Environmental Stressors",
-                "👆 C2 · Touch Biometrics",
-                "👁️ C3 · Vision Oracle",
-                "🔧 C4 · Self-Healing",
-                "📊 Empirical KPI & Findings"
-            ],
-            command=self._on_nav_tab_changed,
-            height=34,
-            corner_radius=10,
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            selected_color=THEME["primary"],
-            selected_hover_color=THEME["primary_hover"],
-            unselected_color="#f5f6fc",
-            unselected_hover_color="#efefff",
-            text_color=THEME["text_heading"]
+        _pkeys = list(self.ENV_PROFILES.keys())
+        _quick_dots = [
+            ("#7c3aed", "Compound Chaos", _pkeys[0]),
+            ("#4f46e5", "3G Network Drop", _pkeys[1]),
+            ("#0ea5e9", "95% CPU Load", _pkeys[2]),
+            ("#ec4899", "Call Storm", _pkeys[4]),
+        ]
+        for dot_hex, dot_label, pk in _quick_dots:
+            dot_row = ctk.CTkFrame(sidebar, fg_color="transparent")
+            dot_row.pack(fill="x", padx=16, pady=1)
+            ctk.CTkLabel(
+                dot_row, text="●", width=12,
+                font=ctk.CTkFont(size=10), text_color=dot_hex,
+            ).pack(side="left", padx=(2, 6))
+            ctk.CTkButton(
+                dot_row, text=dot_label, anchor="w", height=28, corner_radius=8,
+                fg_color="transparent", hover_color="#f5f6fc",
+                text_color=THEME["text_body"],
+                font=ctk.CTkFont(family=FONT_UI, size=10),
+                command=lambda k=pk: self._quick_apply_profile_chip(k),
+            ).pack(side="left", fill="x", expand=True)
+
+        # Clean GND Leads / Snetch Neutral Active Device Tile (No Heavy Purple Block)
+        profile_card = ctk.CTkFrame(
+            sidebar, fg_color="#f7f8fc", corner_radius=14,
+            border_width=1, border_color="#e5e9f2",
+        )
+        profile_card.pack(side="bottom", fill="x", padx=10, pady=12)
+        p_inner = ctk.CTkFrame(profile_card, fg_color="transparent")
+        p_inner.pack(fill="x", padx=12, pady=12)
+
+        ctk.CTkLabel(
+            p_inner, text="ACTIVE DEVICE", anchor="w",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            text_color="#848ca6",
+        ).pack(anchor="w", pady=(0, 8))
+
+        dev_row = ctk.CTkFrame(p_inner, fg_color="transparent")
+        dev_row.pack(fill="x", pady=(0, 10))
+        icon_pill = ctk.CTkFrame(
+            dev_row, width=32, height=32, fg_color="#efefff",
+            corner_radius=9, border_width=1, border_color="#d6d4fc",
+        )
+        icon_pill.pack(side="left", padx=(0, 8))
+        icon_pill.pack_propagate(False)
+        self._sidebar_dev_icon = _make_vector_icon("device", THEME["primary"], size=18)
+        ctk.CTkLabel(icon_pill, image=self._sidebar_dev_icon, text="").pack(expand=True)
+
+        dev_txt = ctk.CTkFrame(dev_row, fg_color="transparent")
+        dev_txt.pack(side="left", fill="x", expand=True)
+        self.sidebar_dev_lbl = ctk.CTkLabel(
+            dev_txt, text="No Device", anchor="w",
+            font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"),
+            text_color=THEME["text_heading"],
+        )
+        self.sidebar_dev_lbl.pack(fill="x")
+        self.sidebar_dev_state = ctk.CTkLabel(
+            dev_txt, text="● Simulation Ready", anchor="w",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            text_color=THEME["warning"],
+        )
+        self.sidebar_dev_state.pack(fill="x")
+
+        ctk.CTkButton(
+            p_inner,
+            text="Run 10s Sweep",
+            height=30, corner_radius=9,
+            fg_color="#ffffff", hover_color="#efefff",
+            text_color=THEME["primary"],
+            border_width=1, border_color="#d6d4fc",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            command=self._blast_selected_env_profile,
+        ).pack(fill="x")
+
+        self.nav_tabs = _SidebarNavProxy(
+            self._on_nav_tab_changed, sidebar_rows, "⚡ C1 · Environmental Stressors"
         )
         self.nav_tabs.set("⚡ C1 · Environmental Stressors")
-        self.nav_tabs.pack(fill="both", expand=True, padx=5, pady=5)
-        self._update_tab_button_styles("⚡ C1 · Environmental Stressors")
 
-        # View 1: Environmental Stressors
-        self.env_scroll = ctk.CTkScrollableFrame(left_col, fg_color="transparent", corner_radius=0)
-        self.env_scroll.grid(row=2, column=0, sticky="nsew")
+        # Column 1: Center Stage (4-Card Vitals Ribbon + Active Lab Scroll Pane)
+        left_col = ctk.CTkFrame(work, fg_color="transparent")
+        left_col.grid(row=0, column=1, sticky="nsew", padx=(0, 10))
+        left_col.rowconfigure(1, weight=1)
+        left_col.columnconfigure(0, weight=1)
 
-        self._build_card_env_profiles(self.env_scroll)
-        self._build_card_hardware(self.env_scroll)
-        self._build_card_network(self.env_scroll)
-        self._build_card_telemetry_diff(self.env_scroll)
-        self._build_card_interruption(self.env_scroll)
-        self._build_card_context(self.env_scroll)
+        # Row 0: 4-Card Live Vitals HUD Ribbon
+        self._build_live_telemetry_ribbon(left_col)
+
+        # Row 1: View 1 — Clean 4-Sub-Tab Environmental Chaos Studio
+        self.env_scroll = ctk.CTkFrame(left_col, fg_color="transparent", corner_radius=0)
+        self.env_scroll.grid(row=1, column=0, sticky="nsew")
+        self.env_scroll.columnconfigure(0, weight=1)
+        self.env_scroll.rowconfigure(1, weight=1)
+
+        c1_hdr = ctk.CTkFrame(self.env_scroll, fg_color="transparent")
+        c1_hdr.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        c1_hdr.columnconfigure(0, weight=1)
+
+        hdr_left = ctk.CTkFrame(c1_hdr, fg_color="transparent")
+        hdr_left.pack(side="left", anchor="w")
+        title_line = ctk.CTkFrame(hdr_left, fg_color="transparent")
+        title_line.pack(anchor="w")
+        ctk.CTkLabel(
+            title_line, text="Environment Chaos", anchor="w",
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=19, weight="bold"),
+            text_color="#181c32",
+        ).pack(side="left")
+        self.c1_toast_lbl = ctk.CTkLabel(
+            title_line, text="✓ Ready",
+            font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
+            fg_color="#ecfaf4", text_color="#059669",
+            corner_radius=8, padx=9, pady=2,
+        )
+        self.c1_toast_lbl.pack(side="left", padx=(10, 0))
+        ctk.CTkLabel(
+            hdr_left, text="Pick a stress scenario or tune hardware, network & interrupts", anchor="w",
+            font=ctk.CTkFont(family=FONT_UI, size=10),
+            text_color="#7e869e",
+        ).pack(anchor="w")
+
+        subtab_bar = ctk.CTkFrame(
+            c1_hdr, fg_color="#eef0f8", corner_radius=12,
+            border_width=1, border_color="#e2e6f3",
+        )
+        subtab_bar.pack(side="right", anchor="e", pady=(2, 0))
+        self._c1_tab_btns = {}
+        for tkey, tlbl in (
+            ("overview", "Overview"),
+            ("manual", "Hardware & Net"),
+            ("context", "Interrupts"),
+            ("diff", "Live Diff"),
+        ):
+            btn = ctk.CTkButton(
+                subtab_bar, text=tlbl, height=30, width=96, corner_radius=9,
+                fg_color="transparent", hover_color="#e4e7f5",
+                text_color="#64748b",
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                command=lambda k=tkey: self._switch_c1_subtab(k),
+            )
+            btn.pack(side="left", padx=3, pady=3)
+            self._c1_tab_btns[tkey] = btn
+
+        self._c1_pages = {}
+        for tkey in ("overview", "manual", "context", "diff"):
+            self._c1_pages[tkey] = ctk.CTkScrollableFrame(
+                self.env_scroll, fg_color="transparent", corner_radius=0
+            )
+
+        # Sub-Tab 1: Overview (Visual 2x3 Scenario Cards + Action Bar + Live Pulse ECG)
+        self._build_card_env_profiles(self._c1_pages["overview"])
+
+        # Sub-Tab 2: Hardware & Network (Quick Chaos Strip + 2-Column Manual Bento)
+        self._build_c1_quick_chaos_strip(self._c1_pages["manual"])
+        bento_row1 = ctk.CTkFrame(self._c1_pages["manual"], fg_color="transparent")
+        bento_row1.pack(fill="x", pady=(0, 10))
+        bento_row1.columnconfigure((0, 1), weight=1, uniform="bento")
+        bento_col_hw = ctk.CTkFrame(bento_row1, fg_color="transparent")
+        bento_col_hw.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        bento_col_net = ctk.CTkFrame(bento_row1, fg_color="transparent")
+        bento_col_net.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+        self._build_card_hardware(bento_col_hw)
+        self._build_card_network(bento_col_net)
+
+        # Sub-Tab 3: Interrupts & Display (2-Column Bento)
+        bento_row2 = ctk.CTkFrame(self._c1_pages["context"], fg_color="transparent")
+        bento_row2.pack(fill="x", pady=(0, 10))
+        bento_row2.columnconfigure((0, 1), weight=1, uniform="bento")
+        bento_col_int = ctk.CTkFrame(bento_row2, fg_color="transparent")
+        bento_col_int.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        bento_col_ctx = ctk.CTkFrame(bento_row2, fg_color="transparent")
+        bento_col_ctx.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+        self._build_card_interruption(bento_col_int)
+        self._build_card_context(bento_col_ctx)
+
+        # Sub-Tab 4: Live Diff (3-Ring Health Summary + Perturbation Diff Table)
+        self._build_c1_health_rings(self._c1_pages["diff"])
+        self._build_card_telemetry_diff(self._c1_pages["diff"])
+
+        self._switch_c1_subtab("overview")
 
         # View 2: Biometric User Mimic
         self.bio_scroll = ctk.CTkScrollableFrame(left_col, fg_color="transparent", corner_radius=0)
@@ -769,9 +1335,9 @@ class HeartSimpleApp(ctk.CTk):
         self.kpi_scroll = ctk.CTkScrollableFrame(left_col, fg_color="transparent", corner_radius=0)
         self._build_kpi_dashboard_view(self.kpi_scroll)
 
-        # Right Column: Phone Screen Mirror & App Runner
-        right_frame = ctk.CTkFrame(work, fg_color=THEME["bg_card"], corner_radius=12, border_width=1, border_color=THEME["border"])
-        right_frame.grid(row=0, column=1, sticky="nsew")
+        # Column 2: Right Phone Screen Mirror & App Runner
+        right_frame = ctk.CTkFrame(work, fg_color=THEME["bg_card"], corner_radius=16, border_width=1, border_color=THEME["border"])
+        right_frame.grid(row=0, column=2, sticky="nsew")
 
         self._build_phone_mirror_pane(right_frame)
 
@@ -779,13 +1345,9 @@ class HeartSimpleApp(ctk.CTk):
         self._wire_wheel_scroll()
 
     def _update_tab_button_styles(self, active_val):
-        """Ensures high-contrast crisp text across segmented navigation tabs."""
-        if hasattr(self, "nav_tabs") and hasattr(self.nav_tabs, "_buttons_dict"):
-            for val, btn in self.nav_tabs._buttons_dict.items():
-                if val == active_val:
-                    btn.configure(text_color="#ffffff")
-                else:
-                    btn.configure(text_color="#334155")
+        """Highlights the active vertical sidebar navigation row."""
+        if hasattr(self, "nav_tabs") and hasattr(self.nav_tabs, "refresh_styles"):
+            self.nav_tabs.set(active_val)
 
     def _on_nav_tab_changed(self, value):
         self._update_tab_button_styles(value)
@@ -798,294 +1360,864 @@ class HeartSimpleApp(ctk.CTk):
             self.c4_scroll.grid_forget()
 
         if "Environmental" in value:
-            self.env_scroll.grid(row=2, column=0, sticky="nsew")
+            self.env_scroll.grid(row=1, column=0, sticky="nsew")
         elif "Biometric" in value or "Touch" in value:
-            self.bio_scroll.grid(row=2, column=0, sticky="nsew")
+            self.bio_scroll.grid(row=1, column=0, sticky="nsew")
             self._redraw_biometry_canvas()
         elif "Vision" in value or "Oracle" in value:
-            self.vision_scroll.grid(row=2, column=0, sticky="nsew")
+            self.vision_scroll.grid(row=1, column=0, sticky="nsew")
         elif "Self-Healing" in value:
-            self.c4_scroll.grid(row=2, column=0, sticky="nsew")
+            self.c4_scroll.grid(row=1, column=0, sticky="nsew")
         elif "Findings" in value or "KPI" in value:
-            self.kpi_scroll.grid(row=2, column=0, sticky="nsew")
+            self.kpi_scroll.grid(row=1, column=0, sticky="nsew")
             self._refresh_dashboard_view()
+
+    def _ui_call(self, fn):
+        """Thread-safe dispatch to the Tkinter main loop (no-op if destroyed or loop closed)."""
+        try:
+            if self.winfo_exists():
+                self.after(0, fn)
+        except Exception:
+            pass
+
+    def _bind_recursive(self, widget, sequence, callback, exclude=()):
+        """Binds an event sequence across a CTk widget, its inner canvas/label, and children."""
+        if widget in exclude:
+            return
+        targets = [widget]
+        for attr in ("_canvas", "_label", "_text_label", "_image_label"):
+            inner = getattr(widget, attr, None)
+            if inner is not None and inner not in exclude:
+                targets.append(inner)
+        for t in targets:
+            try:
+                t.bind(sequence, callback, add="+")
+            except Exception:
+                pass
+        try:
+            for ch in widget.winfo_children():
+                self._bind_recursive(ch, sequence, callback, exclude=exclude)
+        except Exception:
+            pass
+
+    def _flash_c1_feedback(self, msg: str, color: str = "#059669", bg: str = "#ecfaf4"):
+        """Updates the live action feedback pill in the Environment Chaos header immediately."""
+        lbl = getattr(self, "c1_toast_lbl", None)
+        if lbl is None:
+            return
+        def _upd():
+            try:
+                lbl.configure(text=msg, text_color=color, fg_color=bg)
+            except Exception:
+                pass
+        if threading.current_thread() is threading.main_thread():
+            _upd()
+        else:
+            self._ui_call(_upd)
+
+    def _switch_c1_subtab(self, tab_key: str):
+        """Switches between the 4 clean Component 1 sub-tabs."""
+        if not hasattr(self, "_c1_pages") or tab_key not in self._c1_pages:
+            return
+        self._c1_active_subtab = tab_key
+        for k, frame in self._c1_pages.items():
+            if k == tab_key:
+                frame.grid(row=1, column=0, sticky="nsew")
+            else:
+                frame.grid_forget()
+        for k, btn in getattr(self, "_c1_tab_btns", {}).items():
+            if k == tab_key:
+                btn.configure(
+                    fg_color="#ffffff", hover_color="#ffffff",
+                    text_color=THEME["primary"],
+                    border_width=1, border_color="#d6d4fc",
+                )
+            else:
+                btn.configure(
+                    fg_color="transparent", hover_color="#e4e7f5",
+                    text_color="#64748b", border_width=0,
+                )
+        if tab_key == "overview":
+            self.after(30, self._redraw_ecg_canvas)
+
+    def _start_ui_animations(self):
+        """Starts gentle non-blocking animation loops for ECG, HUD easing, and status pulse."""
+        self.after(100, self._animate_ecg_tick)
+        self.after(500, self._animate_pulse_tick)
+
+    def _animate_hud_bars(self):
+        """Smoothly eases the 4 top vitals progress bars toward their live targets."""
+        if not self.winfo_exists() or not hasattr(self, "hud_gauges"):
+            self._hud_anim_running = False
+            return
+        moving = False
+        for k in ("cpu", "battery", "thermal", "network"):
+            cur = float(self._hud_bar_cur.get(k, 0.0))
+            tgt = float(self._hud_bar_tgt.get(k, cur))
+            diff = tgt - cur
+            if abs(diff) > 0.004:
+                cur += diff * 0.28
+                moving = True
+            else:
+                cur = tgt
+            self._hud_bar_cur[k] = cur
+            try:
+                self.hud_gauges[k]["bar"].set(max(0.02, min(1.0, cur)))
+            except Exception:
+                pass
+        if moving:
+            self._hud_anim_running = True
+            self.after(35, self._animate_hud_bars)
+        else:
+            self._hud_anim_running = False
+
+    def _animate_ecg_tick(self):
+        """Advances the live stress-adaptive telemetry waveform smoothly."""
+        try:
+            if not self.winfo_exists():
+                return
+            if getattr(self, "_c1_active_subtab", "overview") == "overview":
+                base_cpu = int(getattr(self, "_baseline_state", {}).get("cpu", 0))
+                cpu = int(getattr(self, "_active_state", {}).get("cpu", 0))
+                eff_cpu = cpu if cpu > 0 else base_cpu
+                lat = int(getattr(self, "_active_state", {}).get("latency_ms", 0))
+                net = str(getattr(self, "_active_state", {}).get("bandwidth", "lte"))
+                self._ecg_phase = (getattr(self, "_ecg_phase", 0) + 1) % 12
+                wave = (0, 1, -1, 14, -7, 4, 0, 2, -1, 6, -3, 0)[self._ecg_phase]
+                amp = 1.0 + (eff_cpu / 65.0) + (min(1200, lat) / 900.0)
+                baseline = max(14.0, eff_cpu * 0.58 + min(80.0, lat / 30.0))
+                sample = max(4.0, min(135.0, baseline + wave * amp))
+                if not hasattr(self, "_ecg_history"):
+                    self._ecg_history = [18.0] * 16
+                self._ecg_history.append(sample)
+                if len(self._ecg_history) > 32:
+                    self._ecg_history = self._ecg_history[-32:]
+                if hasattr(self, "ecg_badge_lbl"):
+                    status_word = "Critical" if (eff_cpu >= 80 or lat >= 1500 or net == "offline") else ("Stressed" if (eff_cpu >= 45 or lat >= 350) else "Nominal")
+                    self.ecg_badge_lbl.configure(text=f"{status_word} · {lat} ms")
+                self._redraw_ecg_canvas()
+            if hasattr(self, "_hud_spark_hist"):
+                jit = (-1.2, 0.8, 1.5, -0.6, 0.9, -1.0)[self._ecg_phase % 6]
+                cpu_cur = int(getattr(self, "_active_state", {}).get("cpu", 0))
+                lat_cur = int(getattr(self, "_active_state", {}).get("latency_ms", 0))
+                self._hud_spark_hist["cpu"].append(max(2.0, cpu_cur + 7.0 + jit))
+                self._hud_spark_hist["network"].append(max(4.0, lat_cur + 10.0 + jit * 2.0))
+                for hk in ("cpu", "network"):
+                    if len(self._hud_spark_hist[hk]) > 14:
+                        self._hud_spark_hist[hk] = self._hud_spark_hist[hk][-14:]
+                self._redraw_hud_sparklines()
+        except Exception:
+            pass
+        if self.winfo_exists():
+            self.after(220, self._animate_ecg_tick)
+
+    def _animate_pulse_tick(self):
+        """Breathing live status indicator pulse and standby simulator radar ring."""
+        try:
+            if not self.winfo_exists():
+                return
+            self._sim_pulse_phase = (getattr(self, "_sim_pulse_phase", 0) + 1) % 4
+            is_sim = bool(getattr(self.adb, "is_simulated", True))
+            if is_sim:
+                dot_col = "#d97706" if self._sim_pulse_phase % 2 == 0 else "#f59e0b"
+            else:
+                dot_col = "#059669" if self._sim_pulse_phase % 2 == 0 else "#10b981"
+            if hasattr(self, "dev_status_icon"):
+                self.dev_status_icon.configure(text_color=dot_col)
+            if hasattr(self, "sidebar_dev_state"):
+                self.sidebar_dev_state.configure(text_color=dot_col)
+            # Refresh standby simulator radar ring only when no live device image is streaming
+            if getattr(self, "_last_raw_phone_img", None) is None and not getattr(self, "live_stream_active", False):
+                if hasattr(self, "screen_mirror_lbl") and self.screen_mirror_lbl.winfo_exists():
+                    self._update_mirror_widget(None)
+        except Exception:
+            pass
+        if self.winfo_exists():
+            self.after(700, self._animate_pulse_tick)
 
     # -------------------------------------------------------------------------
     # Card 0: Environmental Stress Profiles & Scenarios
     # -------------------------------------------------------------------------
-    def _build_card_env_profiles(self, parent):
-        # Compact Smarthome-style Indigo Hero Banner
-        hero = ctk.CTkFrame(parent, fg_color=THEME["hero_indigo"], corner_radius=14, border_width=0)
-        hero.pack(fill="x", pady=(0, 10))
-        hero_inner = ctk.CTkFrame(hero, fg_color="transparent")
-        hero_inner.pack(fill="x", padx=16, pady=12)
+    def _redraw_ecg_canvas(self, event=None):
+        """Renders silky cubic-spline live telemetry ECG with 3-layer neon glow and pointer pill."""
+        cv = getattr(self, "ecg_canvas", None)
+        if cv is None:
+            return
+        try:
+            w = cv.winfo_width()
+            h = cv.winfo_height()
+            if w < 60 or h < 40:
+                return
+            cv.delete("all")
+            pad_l, pad_r, pad_t, pad_b = 34, 18, 24, 16
+            pw = max(10, w - pad_l - pad_r)
+            ph = max(10, h - pad_t - pad_b)
+            data = list(getattr(self, "_ecg_history", [18, 22, 16, 32, 14, 24, 19, 28, 17, 21]))
+            if len(data) < 2:
+                data = [18, 20]
+            cpu = int(getattr(self, "_active_state", {}).get("cpu", 0))
+            lat = int(getattr(self, "_active_state", {}).get("latency_ms", 0))
+            net = str(getattr(self, "_active_state", {}).get("bandwidth", "lte"))
+            if cpu >= 80 or lat >= 1500 or net == "offline":
+                stroke_c, fill_c, halo_c = "#e11d48", "#fdf0f2", "#fecdd3"
+            elif cpu >= 45 or lat >= 350:
+                stroke_c, fill_c, halo_c = "#d97706", "#fff8e1", "#fde68a"
+            else:
+                stroke_c, fill_c, halo_c = "#5b5ce6", "#f1eeff", "#d6d4fc"
+            if hasattr(self, "ecg_stats_lbl"):
+                self.ecg_stats_lbl.configure(text=f"Peak {max(data):.0f} · Avg {sum(data)/len(data):.0f}")
+            max_v = max(45.0, max(data) * 1.2)
+            # Subtle dashed horizontal + vertical reference gridlines
+            for i in range(4):
+                gy = pad_t + (i / 3.0) * ph
+                tick_val = max_v * (1.0 - i / 3.0)
+                cv.create_line(pad_l, gy, w - pad_r, gy, fill="#e8ecf5", width=1, dash=(2, 4))
+                cv.create_text(
+                    pad_l - 6, gy, text=f"{tick_val:.0f}", anchor="e",
+                    fill="#9aa3b8", font=(FONT_MONO, 8),
+                )
+            for j in range(1, 5):
+                gx = pad_l + (j / 5.0) * pw
+                cv.create_line(gx, pad_t, gx, pad_t + ph, fill="#f1f3fa", width=1, dash=(2, 4))
+
+            pts = []
+            for idx, v in enumerate(data):
+                x = pad_l + (idx / max(1, len(data) - 1)) * pw
+                y = pad_t + ph - (max(0.0, v) / max_v) * ph
+                pts.append((x, y))
+            poly = [pts[0][0], pad_t + ph]
+            for x, y in pts:
+                poly.extend([x, y])
+            poly.extend([pts[-1][0], pad_t + ph])
+            cv.create_polygon(*poly, fill=fill_c, outline="")
+            flat = [c for p in pts for c in p]
+            # 2-pass neon glow spline (soft aura + crisp core)
+            cv.create_line(*flat, fill=halo_c, width=7.0, smooth=True, splinesteps=16, capstyle="round", joinstyle="round")
+            cv.create_line(*flat, fill=stroke_c, width=2.5, smooth=True, splinesteps=16, capstyle="round", joinstyle="round")
+
+            lx, ly = pts[-1]
+            pulse_r = 7 + (getattr(self, "_sim_pulse_phase", 0) % 2) * 3
+            cv.create_oval(lx - pulse_r, ly - pulse_r, lx + pulse_r, ly + pulse_r, fill=halo_c, outline="")
+            cv.create_oval(lx - 4, ly - 4, lx + 4, ly + 4, fill=stroke_c, outline="#ffffff", width=1.6)
+            pill_lbl = f"{data[-1]:.0f}"
+            bx = max(pad_l, min(w - pad_r - 40, lx - 20))
+            by = max(2, ly - 24)
+            cv.create_rectangle(bx, by, bx + 40, by + 16, fill="#181c32", outline="#181c32")
+            cv.create_polygon(lx - 4, by + 16, lx + 4, by + 16, lx, by + 20, fill="#181c32", outline="")
+            cv.create_text(bx + 20, by + 8, text=pill_lbl, fill="#ffffff", font=(FONT_MONO, 8, "bold"))
+        except Exception:
+            pass
+
+    def _style_quick_chaos_row(self, key, engaged):
+        entry = getattr(self, "_quick_chaos_rows", {}).get(key)
+        if not entry:
+            return
+        styles = {
+            "edge": ("#ecfaf4", "#b7ebd5", "#059669", "Activated · 2G", "#059669"),
+            "cpu": ("#efefff", "#d6d4fc", "#5b5ce6", "95% Load", "#5b5ce6"),
+            "bat": ("#fff8e1", "#fde68a", "#d97706", "Low power · 3%", "#d97706"),
+        }
+        if engaged:
+            bg, bd, accent, sub_txt, sub_col = styles.get(key, ("#efefff", "#d6d4fc", "#5b5ce6", "Active", "#5b5ce6"))
+            entry["row"].configure(fg_color=bg, border_color=bd)
+            entry["lbl"].configure(text_color=THEME["text_heading"])
+            entry["sub"].configure(text=sub_txt, text_color=sub_col)
+            entry["ico_lbl"].configure(image=entry["ico_active"])
+            entry["sw"].configure(button_color="#ffffff", progress_color=accent, fg_color="#cbd5e1")
+        else:
+            entry["row"].configure(fg_color="#ffffff", border_color="#e5e9f2")
+            entry["lbl"].configure(text_color=THEME["text_heading"])
+            entry["sub"].configure(text="Standby", text_color="#848ca6")
+            entry["ico_lbl"].configure(image=entry["ico_idle"])
+            entry["sw"].configure(button_color="#ffffff", progress_color="#5b5ce6", fg_color="#cbd5e1")
+
+    def _toggle_quick_edge_switch(self):
+        if getattr(self, "_qc_syncing", False):
+            return
+        on = bool(self._qc_edge_var.get())
+        self._style_quick_chaos_row("edge", on)
+        self._set_network_profile("edge" if on else "lte")
+
+    def _toggle_quick_cpu_switch(self):
+        if getattr(self, "_qc_syncing", False):
+            return
+        on = bool(self._qc_cpu_var.get())
+        self._style_quick_chaos_row("cpu", on)
+        self._set_cpu(95 if on else 0)
+
+    def _toggle_quick_bat_switch(self):
+        if getattr(self, "_qc_syncing", False):
+            return
+        on = bool(self._qc_bat_var.get())
+        self._style_quick_chaos_row("bat", on)
+        if on:
+            self._set_battery(3, True)
+        else:
+            self._reset_battery()
+
+    def _build_c1_quick_chaos_strip(self, parent):
+        """Builds the 3-column Snetch smart-switch strip at top of Hardware & Network tab."""
+        strip = ctk.CTkFrame(
+            parent, fg_color="#ffffff", corner_radius=16,
+            border_width=1, border_color=THEME["border"],
+        )
+        strip.pack(fill="x", pady=(0, 10))
+        hdr = ctk.CTkFrame(strip, fg_color="transparent")
+        hdr.pack(fill="x", padx=14, pady=(10, 6))
         ctk.CTkLabel(
-            hero_inner,
-            text="⚡ C1 Environmental Perturbation Laboratory",
-            font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
-            text_color="#ffffff",
-            anchor="w",
-        ).pack(anchor="w")
-        ctk.CTkLabel(
-            hero_inner,
-            text="Deterministic Multi-Vector Chaos • Persistent TCP Console & ADB Bridge",
-            font=ctk.CTkFont(family="Segoe UI", size=10),
-            text_color="#e6e5ff",
-            anchor="w",
-        ).pack(anchor="w", pady=(2, 0))
-
-        card = self._create_card(parent, "Compound Environmental Profiles", subtitle="Standardized Multi-Factor Chaos Presets")
-
-        # Top Control Row: Dropdown Selector + Apply + Blast + Reset
-        r_top = ctk.CTkFrame(card, fg_color="transparent")
-        r_top.pack(fill="x", padx=14, pady=(6, 6))
-
-        ctk.CTkLabel(
-            r_top,
-            text="Chaos Scenario:",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            text_color=THEME["text_body"]
-        ).pack(side="left", padx=(0, 6))
-
-        profile_names = list(self.ENV_PROFILES.keys())
-        self.env_profile_selector = ctk.CTkOptionMenu(
-            r_top,
-            values=profile_names,
-            command=self._on_env_profile_selected,
-            width=255,
-            height=28,
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            fg_color="#ffffff",
+            hdr, text="Quick Chaos Switches",
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
             text_color=THEME["text_heading"],
-            button_color=THEME["primary"],
-            button_hover_color=THEME["primary_hover"],
-            dropdown_fg_color="#ffffff",
-            dropdown_text_color=THEME["text_heading"],
-            dropdown_hover_color=THEME["primary_light"],
-            dropdown_font=ctk.CTkFont(family="Segoe UI", size=10),
-            corner_radius=6
-        )
-        self.env_profile_selector.set(profile_names[0])
-        self.env_profile_selector.pack(side="left", padx=(0, 6))
-
-        self.btn_apply_profile = ctk.CTkButton(
-            r_top,
-            text="▶ Apply Profile",
-            width=110,
-            height=28,
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            corner_radius=6,
-            fg_color=THEME["primary"],
-            hover_color=THEME["primary_hover"],
-            command=self._apply_selected_env_profile
-        )
-        self.btn_apply_profile.pack(side="left", padx=2)
-
-        ctk.CTkButton(
-            r_top,
-            text="⏱ Async Timeline",
-            width=112,
-            height=28,
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            fg_color="#0ea5e9",
-            hover_color="#0284c7",
-            text_color="#ffffff",
-            command=self._run_async_timeline_profile
-        ).pack(side="left", padx=2)
-
-        ctk.CTkButton(
-            r_top,
-            text="⚡ 10s Blast Test",
-            width=100,
-            height=28,
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            fg_color="#f59e0b",
-            hover_color="#d97706",
-            text_color="#ffffff",
-            command=self._blast_selected_env_profile
-        ).pack(side="left", padx=2)
-
-        ctk.CTkButton(
-            r_top,
-            text="Reset",
-            width=60,
-            height=28,
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            fg_color=THEME["bg_box"],
-            text_color=THEME["text_body"],
-            border_width=1,
-            border_color=THEME["border"],
-            hover_color=THEME["border"],
-            command=self._reset_all_stressors
-        ).pack(side="left", padx=2)
-
-        # Quick 1-Click Chip Buttons Row
-        r_chips = ctk.CTkFrame(card, fg_color="transparent")
-        r_chips.pack(fill="x", padx=14, pady=(0, 8))
-
+        ).pack(side="left")
         ctk.CTkLabel(
-            r_chips,
-            text="Quick Presets:",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            text_color=THEME["text_muted"]
-        ).pack(side="left", padx=(0, 6))
+            hdr, text="Instant 1-Click Toggle",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            fg_color=THEME["primary_light"], text_color=THEME["primary"],
+            corner_radius=8, padx=9, pady=2,
+        ).pack(side="right")
 
-        chip_definitions = [
-            ("⚡ Compound", profile_names[0], "#fef2f2", "#dc2626"),
-            ("📶 3G Drop", profile_names[1], "#fffbeb", "#d97706"),
-            ("🔥 95% CPU", profile_names[2], "#fff7ed", "#ea580c"),
-            ("🪫 3% Bat", profile_names[3], "#fef2f2", "#dc2626"),
-            ("📞 Call Storm", profile_names[4], "#f5f3ff", "#7c3aed"),
-            ("🔄 Nominal", profile_names[5], "#ecfdf5", "#059669"),
+        grid = ctk.CTkFrame(strip, fg_color="transparent")
+        grid.pack(fill="x", padx=10, pady=(0, 10))
+        grid.columnconfigure((0, 1, 2), weight=1, uniform="qcstrip")
+
+        self._qc_edge_var = tk.BooleanVar(value=False)
+        self._qc_cpu_var = tk.BooleanVar(value=False)
+        self._qc_bat_var = tk.BooleanVar(value=False)
+        self._quick_chaos_rows = {}
+        self._qc_icons = {}
+        qc_specs = [
+            ("edge", "network", "#059669", "2G EDGE Throttle", self._qc_edge_var, self._toggle_quick_edge_switch),
+            ("cpu", "cpu", "#5b5ce6", "95% CPU Load", self._qc_cpu_var, self._toggle_quick_cpu_switch),
+            ("bat", "battery", "#d97706", "3% Low Battery", self._qc_bat_var, self._toggle_quick_bat_switch),
         ]
+        for col, (key, ico_kind, active_hex, label, var, cmd) in enumerate(qc_specs):
+            ico_idle = _make_vector_icon(ico_kind, "#7e869e", size=18)
+            ico_active = _make_vector_icon(ico_kind, active_hex, size=18)
+            self._qc_icons[key] = (ico_idle, ico_active)
+            row = ctk.CTkFrame(grid, fg_color="#ffffff", corner_radius=12, border_width=1, border_color="#e5e9f2")
+            row.grid(row=0, column=col, sticky="ew", padx=4)
+            ico_lbl = ctk.CTkLabel(row, image=ico_idle, text="")
+            ico_lbl.pack(side="left", padx=(10, 6), pady=10)
+            txt_col = ctk.CTkFrame(row, fg_color="transparent")
+            txt_col.pack(side="left", fill="x", expand=True, pady=8)
+            lbl = ctk.CTkLabel(
+                txt_col, text=label, anchor="w",
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                text_color=THEME["text_heading"],
+            )
+            lbl.pack(fill="x")
+            sub = ctk.CTkLabel(
+                txt_col, text="Standby", anchor="w",
+                font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+                text_color="#848ca6",
+            )
+            sub.pack(fill="x")
+            sw = ctk.CTkSwitch(
+                row, text="", variable=var, width=36, switch_width=32, switch_height=17,
+                button_color="#ffffff", progress_color=active_hex, fg_color="#cbd5e1",
+                command=cmd,
+            )
+            sw.pack(side="right", padx=(2, 10), pady=8)
+            for click_target in (row, ico_lbl, txt_col, lbl, sub):
+                self._bind_recursive(click_target, "<Button-1>", lambda e, s=sw: s.toggle(), exclude=(sw,))
+            self._quick_chaos_rows[key] = {
+                "row": row, "lbl": lbl, "sub": sub,
+                "ico_lbl": ico_lbl, "ico_idle": ico_idle, "ico_active": ico_active, "sw": sw,
+            }
 
-        for chip_lbl, p_key, bg_c, fg_c in chip_definitions:
-            ctk.CTkButton(
-                r_chips,
-                text=chip_lbl,
-                height=22,
-                width=76,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                corner_radius=6,
-                fg_color=bg_c,
-                text_color=fg_c,
-                hover_color="#e2e8f0",
-                border_width=1,
-                border_color=fg_c,
-                command=lambda k=p_key: self._quick_apply_profile_chip(k)
-            ).pack(side="left", padx=2)
-
-        # Profile Details / Dynamic Preview Inset Container
-        self.profile_preview_box = ctk.CTkFrame(
-            card,
-            fg_color=THEME["bg_box"],
-            corner_radius=8,
-            border_width=1,
-            border_color=THEME["border"]
+    def _build_c1_health_rings(self, parent):
+        """Builds the GND Leads 3-ring System Health Summary strip."""
+        rings_card = ctk.CTkFrame(
+            parent, fg_color="#ffffff", corner_radius=16,
+            border_width=1, border_color=THEME["border"],
         )
-        self.profile_preview_box.pack(fill="x", padx=14, pady=(0, 10))
+        rings_card.pack(fill="x", pady=(0, 10))
+        r_hdr = ctk.CTkFrame(rings_card, fg_color="transparent")
+        r_hdr.pack(fill="x", padx=16, pady=(10, 4))
+        ctk.CTkLabel(
+            r_hdr, text="System Health Summary",
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
+            text_color=THEME["text_heading"],
+        ).pack(side="left")
+        ctk.CTkLabel(
+            r_hdr, text="Live Gauges",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            fg_color=THEME["pastel_mint"], text_color="#059669",
+            corner_radius=8, padx=8, pady=2,
+        ).pack(side="right")
 
-        # Row 1: Badges (Severity, Target, Profile Name)
+        rings_grid = ctk.CTkFrame(rings_card, fg_color="transparent")
+        rings_grid.pack(fill="x", padx=14, pady=(2, 12))
+        rings_grid.columnconfigure((0, 1, 2), weight=1, uniform="rings")
+        self.health_rings = {}
+        ring_specs = [
+            ("cpu_hr", "CPU Headroom", "100%", "Cores free", "#5b5ce6", 100.0),
+            ("bat_res", "Battery Reserve", "100%", "Power level", "#14b8a6", 100.0),
+            ("link_q", "Link Quality", "100%", "Nominal RTT", "#f59e0b", 100.0),
+        ]
+        for idx, (rk, rtitle, rval, rsub, raccent, rpct) in enumerate(ring_specs):
+            cell = ctk.CTkFrame(rings_grid, fg_color="#f7f8fc", corner_radius=14, border_width=1, border_color="#eef0f8")
+            cell.grid(row=0, column=idx, sticky="ew", padx=5, pady=2)
+            r_img = _make_ring_gauge_image(rpct, raccent, "#e6e8f2", size=58)
+            img_lbl = ctk.CTkLabel(cell, image=r_img, text="")
+            img_lbl.pack(side="left", padx=(12, 8), pady=10)
+            txt_col = ctk.CTkFrame(cell, fg_color="transparent")
+            txt_col.pack(side="left", fill="both", expand=True, pady=10, padx=(0, 8))
+            ctk.CTkLabel(
+                txt_col, text=rtitle, anchor="w",
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                text_color=THEME["text_muted"],
+            ).pack(anchor="w")
+            val_lbl = ctk.CTkLabel(
+                txt_col, text=rval, anchor="w",
+                font=ctk.CTkFont(family=FONT_DISPLAY, size=18, weight="bold"),
+                text_color=THEME["text_heading"],
+            )
+            val_lbl.pack(anchor="w")
+            sub_lbl = ctk.CTkLabel(
+                txt_col, text=rsub, anchor="w",
+                font=ctk.CTkFont(family=FONT_UI, size=9),
+                text_color=raccent,
+            )
+            sub_lbl.pack(anchor="w")
+            self.health_rings[rk] = {"img_lbl": img_lbl, "img_ref": r_img, "val": val_lbl, "sub": sub_lbl}
+
+    def _select_scenario_card(self, profile_key: str):
+        """Highlights the chosen scenario card and updates the action/preview bar."""
+        if profile_key not in self.ENV_PROFILES:
+            return
+        if hasattr(self, "env_profile_selector"):
+            self.env_profile_selector._value = profile_key
+        for pk, info in getattr(self, "_scenario_cards", {}).items():
+            if pk == profile_key:
+                info["card"].configure(fg_color="#f4f4ff", border_color=THEME["primary"], border_width=2)
+            else:
+                info["card"].configure(fg_color="#ffffff", border_color="#e5e9f2", border_width=1)
+        self._update_profile_preview(profile_key)
+
+    def _set_scenario_card_hover(self, profile_key: str, hovered: bool):
+        """Subtle elevation border glow with strict single-card hover exclusivity."""
+        cards = getattr(self, "_scenario_cards", {})
+        info = cards.get(profile_key)
+        if not info:
+            return
+        cur_sel = self.env_profile_selector.get() if hasattr(self, "env_profile_selector") else None
+        if cur_sel == profile_key:
+            return
+        if not hovered:
+            try:
+                card = info["card"]
+                px, py = card.winfo_pointerxy()
+                cx, cy = card.winfo_rootx(), card.winfo_rooty()
+                if cx <= px <= cx + card.winfo_width() and cy <= py <= cy + card.winfo_height():
+                    return
+            except Exception:
+                pass
+        if hovered:
+            # Clear any stale hover border on sibling unselected cards
+            for other_k, other_info in cards.items():
+                if other_k != profile_key and other_k != cur_sel:
+                    other_info["card"].configure(fg_color="#ffffff", border_color="#e5e9f2", border_width=1)
+            info["card"].configure(fg_color="#fafbff", border_color=info.get("accent", THEME["primary"]), border_width=1)
+        else:
+            info["card"].configure(fg_color="#ffffff", border_color="#e5e9f2", border_width=1)
+
+    def _redraw_hero_banner(self, event=None):
+        """Draws seamless full-width aurora gradient banner with text and Chaos Index pill directly on Canvas."""
+        cv = getattr(self, "hero_canvas", None)
+        if cv is None:
+            return
+        try:
+            w = max(420, int(cv.winfo_width()))
+            h = 54
+            cv.delete("all")
+            self._hero_banner_img = _make_aurora_banner(w, h, radius=14)
+            tk_img = self._hero_banner_img._light_image
+            from PIL import ImageTk as _ITk
+            self._hero_tk_img = _ITk.PhotoImage(tk_img)
+            cv.create_image(0, 0, anchor="nw", image=self._hero_tk_img)
+
+            title_txt = getattr(self, "_hero_title_txt", "Ready · Select a Chaos Scenario")
+            sub_txt = getattr(self, "_hero_sub_txt", "Real-time hardware, network & interruption injection engine")
+            idx_txt = getattr(self, "_hero_idx_txt", "CHAOS INDEX 0/100")
+            idx_bg = getattr(self, "_hero_idx_bg", "#1e1b4b")
+
+            cv.create_text(18, 19, text=title_txt, anchor="w", fill="#ffffff", font=(FONT_DISPLAY, 12, "bold"))
+            cv.create_text(18, 37, text=sub_txt, anchor="w", fill="#e0e7ff", font=(FONT_UI, 9))
+
+            pill_w = max(124, len(idx_txt) * 7 + 22)
+            px2 = w - 16
+            px1 = px2 - pill_w
+            py1, py2 = 14, 40
+            r = 10
+            cv.create_oval(px1, py1, px1 + r * 2, py2, fill=idx_bg, outline=idx_bg)
+            cv.create_oval(px2 - r * 2, py1, px2, py2, fill=idx_bg, outline=idx_bg)
+            cv.create_rectangle(px1 + r, py1, px2 - r, py2, fill=idx_bg, outline=idx_bg)
+            cv.create_text((px1 + px2) // 2, (py1 + py2) // 2, text=idx_txt, fill="#ffffff", font=(FONT_MONO, 9, "bold"))
+        except Exception:
+            pass
+
+    def _build_card_env_profiles(self, parent):
+        """Builds the seamless aurora banner + compact 2x3 visual scenario cards + live steppers + neon ECG."""
+        profile_names = list(self.ENV_PROFILES.keys())
+        self._ecg_history = [18, 22, 16, 32, 14, 24, 19, 28, 17, 21, 18, 23, 19, 20, 17, 21]
+        self.env_profile_selector = _SelectedProfileProxy(
+            profile_names[0], on_change=lambda k: self._select_scenario_card(k)
+        )
+
+        # 0. Seamless Full-Width Aurora Executive Hero Banner (Zero rectangular seam)
+        self._hero_title_txt = "Ready · Select a Chaos Scenario"
+        self._hero_sub_txt = "Real-time hardware, network & interruption injection engine"
+        self._hero_idx_txt = "CHAOS INDEX 0/100"
+        self._hero_idx_bg = "#1e1b4b"
+
+        self.hero_canvas = tk.Canvas(parent, height=54, bg=THEME["bg_app"], highlightthickness=0)
+        self.hero_canvas.pack(fill="x", pady=(0, 6))
+        self.hero_canvas.bind("<Configure>", self._redraw_hero_banner)
+
+        class _HeroCanvasProxy:
+            def __init__(self, app, field, bg_field=None):
+                self._app = app
+                self._field = field
+                self._bg_field = bg_field
+
+            def configure(self, text=None, fg_color=None, **_kw):
+                if text is not None:
+                    setattr(self._app, self._field, str(text))
+                if fg_color is not None and self._bg_field:
+                    setattr(self._app, self._bg_field, str(fg_color))
+                self._app._redraw_hero_banner()
+
+            def cget(self, key):
+                if key == "text":
+                    return getattr(self._app, self._field, "")
+                if key == "fg_color" and self._bg_field:
+                    return getattr(self._app, self._bg_field, "")
+                return ""
+
+        self.hero_status_lbl = _HeroCanvasProxy(self, "_hero_title_txt")
+        self.hero_sub_lbl = _HeroCanvasProxy(self, "_hero_sub_txt")
+        self.hero_index_lbl = _HeroCanvasProxy(self, "_hero_idx_txt", "_hero_idx_bg")
+
+        # 1. Visual 2x3 Clickable Scenario Card Grid (Single-click select, double-click apply)
+        cards_grid = ctk.CTkFrame(parent, fg_color="transparent")
+        cards_grid.pack(fill="x", pady=(0, 6))
+        cards_grid.columnconfigure((0, 1, 2), weight=1, uniform="scard")
+
+        card_meta = [
+            (profile_names[0], "chaos", "Compound Chaos", "EXTREME", "#fdf0f2", "#dc2626", "#b91c1c"),
+            (profile_names[1], "network", "3G Network Drop", "DROP", "#fff8e1", "#d97706", "#b45309"),
+            (profile_names[2], "cpu", "95% CPU Starve", "CPU", "#fff5ec", "#ea580c", "#c2410c"),
+            (profile_names[3], "battery", "Thermal & 3% Bat", "POWER", "#fdf0f2", "#dc2626", "#b91c1c"),
+            (profile_names[4], "device", "Call & OS Storm", "STORM", "#efefff", "#5b5ce6", "#4338ca"),
+            (profile_names[5], "heal", "Nominal Baseline", "CLEAN", "#ecfaf4", "#059669", "#047857"),
+        ]
+        self._scenario_cards = {}
+        self._scenario_icons = {}
+        for idx, (pk, ico_kind, short_title, badge_txt, soft_bg, accent, hover_dark) in enumerate(card_meta):
+            p = self.ENV_PROFILES[pk]
+            sev = int(p.get("severity", 0))
+            r, c = divmod(idx, 3)
+            sc = ctk.CTkFrame(
+                cards_grid, fg_color="#ffffff", corner_radius=14,
+                border_width=1, border_color="#e5e9f2", cursor="hand2",
+            )
+            sc.grid(row=r, column=c, sticky="nsew", padx=(0 if c == 0 else 4, 0 if c == 2 else 4), pady=4)
+
+            top_r = ctk.CTkFrame(sc, fg_color="transparent")
+            top_r.pack(fill="x", padx=11, pady=(7, 3))
+            ico_pill = ctk.CTkFrame(top_r, width=28, height=28, fg_color=soft_bg, corner_radius=8)
+            ico_pill.pack(side="left")
+            ico_pill.pack_propagate(False)
+            ico = _make_vector_icon(ico_kind, accent, size=15)
+            self._scenario_icons[pk] = ico
+            ico_lbl = ctk.CTkLabel(ico_pill, image=ico, text="")
+            ico_lbl.pack(expand=True)
+
+            sev_lbl = ctk.CTkLabel(
+                top_r, text=f"{badge_txt} · {sev}",
+                font=ctk.CTkFont(family=FONT_MONO, size=8, weight="bold"),
+                fg_color=soft_bg, text_color=accent,
+                corner_radius=7, padx=7, pady=2,
+            )
+            sev_lbl.pack(side="right")
+
+            title_lbl = ctk.CTkLabel(
+                sc, text=short_title, anchor="w",
+                font=ctk.CTkFont(family=FONT_DISPLAY, size=12, weight="bold"),
+                text_color=THEME["text_heading"],
+            )
+            title_lbl.pack(fill="x", padx=11, pady=(0, 2))
+
+            spec_row = ctk.CTkFrame(sc, fg_color="transparent")
+            spec_row.pack(fill="x", padx=11, pady=(0, 4))
+            spec_txt = f"CPU {p['cpu']}% · {p['latency']}ms · {p['network'].upper()}"
+            spec_lbl = ctk.CTkLabel(
+                spec_row, text=spec_txt, anchor="w",
+                font=ctk.CTkFont(family=FONT_MONO, size=8),
+                text_color="#64748b",
+            )
+            spec_lbl.pack(side="left", fill="x", expand=True)
+            apply_chip = ctk.CTkButton(
+                spec_row, text="Apply", width=52, height=22,
+                font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+                corner_radius=7, fg_color=accent, text_color="#ffffff",
+                hover_color=hover_dark, border_width=0,
+                command=lambda k=pk: self._quick_apply_profile_chip(k),
+            )
+            apply_chip.pack(side="right", padx=(4, 0))
+
+            sbar = ctk.CTkProgressBar(
+                sc, height=3, corner_radius=2,
+                fg_color="#eef0f8", progress_color=accent,
+            )
+            sbar.set(max(0.05, sev / 100.0))
+            sbar.pack(fill="x", padx=11, pady=(0, 7))
+
+            # Bind single-click select, double-click apply, and non-flickering hover across entire card (excluding Apply button)
+            self._bind_recursive(sc, "<Button-1>", lambda e, k=pk: self._select_scenario_card(k), exclude=(apply_chip,))
+            self._bind_recursive(sc, "<Double-Button-1>", lambda e, k=pk: self._quick_apply_profile_chip(k), exclude=(apply_chip,))
+            self._bind_recursive(sc, "<Enter>", lambda e, k=pk: self._set_scenario_card_hover(k, True))
+            sc.bind("<Leave>", lambda e, k=pk: self._set_scenario_card_hover(k, False))
+
+            self._scenario_cards[pk] = {"card": sc, "bar": sbar, "accent": accent, "soft_bg": soft_bg, "apply_btn": apply_chip}
+
+        # 2. Clean Selected Scenario Action Bar (No Redundant Dropdown)
+        self.profile_preview_box = ctk.CTkFrame(
+            parent, fg_color="#ffffff", corner_radius=16,
+            border_width=1, border_color=THEME["border"],
+        )
+        self.profile_preview_box.pack(fill="x", pady=(0, 6))
+
         p_b_row = ctk.CTkFrame(self.profile_preview_box, fg_color="transparent")
-        p_b_row.pack(fill="x", padx=10, pady=(8, 4))
+        p_b_row.pack(fill="x", padx=14, pady=(8, 3))
+
+        self.prof_title_lbl = ctk.CTkLabel(
+            p_b_row, text=self.ENV_PROFILES[profile_names[0]]["name"],
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
+            text_color=THEME["text_heading"],
+        )
+        self.prof_title_lbl.pack(side="left", padx=(0, 8))
 
         self.prof_badge_lbl = ctk.CTkLabel(
-            p_b_row,
-            text="⚡ EXTREME CHAOS",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            fg_color="#fef2f2",
-            text_color="#dc2626",
-            corner_radius=5,
-            padx=8,
-            pady=2
+            p_b_row, text="EXTREME CHAOS",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            fg_color="#fdf0f2", text_color="#dc2626",
+            corner_radius=8, padx=8, pady=2,
         )
         self.prof_badge_lbl.pack(side="left", padx=(0, 6))
 
         self.prof_target_lbl = ctk.CTkLabel(
-            p_b_row,
-            text="Target: Payment Checkout",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            fg_color="#ffffff",
-            text_color=THEME["text_body"],
-            corner_radius=5,
-            padx=8,
-            pady=2
+            p_b_row, text="Target: End-to-End Checkout",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            fg_color="#f5f6fc", text_color=THEME["text_body"],
+            corner_radius=8, padx=8, pady=2,
         )
         self.prof_target_lbl.pack(side="left", padx=(0, 6))
 
         self.prof_status_lbl = ctk.CTkLabel(
-            p_b_row,
-            text="● Ready to Inject",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            text_color=THEME["primary"]
+            p_b_row, text="● Ready to Inject",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            text_color=THEME["primary"],
         )
         self.prof_status_lbl.pack(side="right")
 
-        # Severity Index Progress Bar
         sev_bar_row = ctk.CTkFrame(self.profile_preview_box, fg_color="transparent")
-        sev_bar_row.pack(fill="x", padx=10, pady=(2, 4))
-
+        sev_bar_row.pack(fill="x", padx=14, pady=(2, 6))
         ctk.CTkLabel(
-            sev_bar_row,
-            text="Chaos Severity Index:",
-            font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
-            text_color=THEME["text_muted"]
+            sev_bar_row, text="Severity Index:",
+            font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
+            text_color=THEME["text_muted"],
         ).pack(side="left", padx=(0, 8))
-
         self.prof_severity_bar = ctk.CTkProgressBar(
-            sev_bar_row,
-            height=7,
-            corner_radius=4,
-            fg_color="#e2e8f0",
-            progress_color="#dc2626"
+            sev_bar_row, height=4, corner_radius=2,
+            fg_color="#e8ecf5", progress_color="#dc2626",
         )
         self.prof_severity_bar.pack(side="left", fill="x", expand=True, pady=2)
 
-        # Row 2: Parameter Summary Pills
-        self.prof_pills_row = ctk.CTkFrame(self.profile_preview_box, fg_color="#ffffff", corner_radius=6, border_width=1, border_color=THEME["border_subtle"])
-        self.prof_pills_row.pack(fill="x", padx=10, pady=(2, 5))
+        self.prof_pills_row = ctk.CTkFrame(self.profile_preview_box, fg_color="transparent")
+        self.prof_pills_row.pack(fill="x", padx=12, pady=(2, 6))
+        self.prof_pills_row.columnconfigure((0, 1, 2), weight=1, uniform="ptags3")
+        self._prof_tag_pills = {}
 
-        self.prof_pills_lbl = ctk.CTkLabel(
-            self.prof_pills_row,
-            text="",
-            font=ctk.CTkFont(family="Consolas", size=9, weight="bold"),
-            text_color=THEME["text_heading"],
-            anchor="w"
-        )
-        self.prof_pills_lbl.pack(fill="x", padx=8, pady=4)
+        stepper_specs = [
+            (0, 0, "cpu", "#efefff", "#d6d4fc", "#4f46e5", lambda: self._step_cpu(-10), lambda: self._step_cpu(10)),
+            (0, 1, "rtt", "#eff6ff", "#bfdbfe", "#2563eb", lambda: self._step_latency(-200), lambda: self._step_latency(200)),
+            (0, 2, "loss", "#fdf0f2", "#f9d4d8", "#e11d48", lambda: self._step_loss(-5), lambda: self._step_loss(5)),
+            (1, 0, "bat", "#ecfaf4", "#c7f1dd", "#059669", lambda: self._step_battery(-10), lambda: self._step_battery(10)),
+        ]
+        for r_i, c_i, pk, pbg, pbd, pfg, cmd_dec, cmd_inc in stepper_specs:
+            pod = ctk.CTkFrame(
+                self.prof_pills_row, fg_color=pbg, corner_radius=9,
+                border_width=1, border_color=pbd, height=30,
+            )
+            pod.grid(row=r_i, column=c_i, sticky="ew", padx=3, pady=3)
+            pod.pack_propagate(False)
+            btn_dec = ctk.CTkButton(
+                pod, text="−", width=26, height=22, corner_radius=6,
+                fg_color="#ffffff", hover_color=pbd, text_color=pfg,
+                font=ctk.CTkFont(family=FONT_MONO, size=11, weight="bold"),
+                command=cmd_dec,
+            )
+            btn_dec.pack(side="left", padx=3, pady=3)
+            plbl = ctk.CTkLabel(
+                pod, text="",
+                font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
+                text_color=pfg,
+            )
+            plbl.pack(side="left", fill="x", expand=True)
+            btn_inc = ctk.CTkButton(
+                pod, text="+", width=26, height=22, corner_radius=6,
+                fg_color="#ffffff", hover_color=pbd, text_color=pfg,
+                font=ctk.CTkFont(family=FONT_MONO, size=11, weight="bold"),
+                command=cmd_inc,
+            )
+            btn_inc.pack(side="right", padx=3, pady=3)
+            self._prof_tag_pills[pk] = plbl
 
-        # Row 3: Full Narrative Description
+        cycler_specs = [
+            (1, 1, "thermal", "#fff8e1", "#fde68a", "#b45309", self._cycle_thermal),
+            (1, 2, "link", "#ecfeff", "#bae6fd", "#0284c7", self._cycle_network),
+        ]
+        for r_i, c_i, pk, pbg, pbd, pfg, cmd_cyc in cycler_specs:
+            pod = ctk.CTkFrame(
+                self.prof_pills_row, fg_color=pbg, corner_radius=9,
+                border_width=1, border_color=pbd, height=30, cursor="hand2",
+            )
+            pod.grid(row=r_i, column=c_i, sticky="ew", padx=3, pady=3)
+            pod.pack_propagate(False)
+            plbl = ctk.CTkLabel(
+                pod, text="",
+                font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
+                text_color=pfg,
+            )
+            plbl.pack(side="left", fill="x", expand=True, padx=(8, 2))
+            cyc_btn = ctk.CTkButton(
+                pod, text="↻", width=26, height=22, corner_radius=6,
+                fg_color="#ffffff", hover_color=pbd, text_color=pfg,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                command=cmd_cyc,
+            )
+            cyc_btn.pack(side="right", padx=3, pady=3)
+            self._bind_recursive(pod, "<Button-1>", lambda e, fn=cmd_cyc: fn(), exclude=(cyc_btn,))
+            self._prof_tag_pills[pk] = plbl
+
+        bottom_bar = ctk.CTkFrame(self.profile_preview_box, fg_color="transparent")
+        bottom_bar.pack(fill="x", padx=14, pady=(2, 8))
         self.prof_desc_lbl = ctk.CTkLabel(
-            self.profile_preview_box,
-            text="",
-            font=ctk.CTkFont(family="Segoe UI", size=9),
+            bottom_bar, text="",
+            font=ctk.CTkFont(family=FONT_UI, size=10),
             text_color=THEME["text_muted"],
-            wraplength=540,
-            justify="left",
-            anchor="w"
+            wraplength=290, justify="left", anchor="w",
         )
-        self.prof_desc_lbl.pack(fill="x", padx=10, pady=(0, 8))
+        self.prof_desc_lbl.pack(side="left", fill="x", expand=True, padx=(0, 10))
 
-        # Initial render of preview content
-        self._update_profile_preview(profile_names[0])
+        act_btns = ctk.CTkFrame(bottom_bar, fg_color="transparent")
+        act_btns.pack(side="right")
+
+        self.btn_apply_profile = ctk.CTkButton(
+            act_btns, text="Apply Scenario", width=110, height=32,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=10, fg_color=THEME["primary"],
+            hover_color=THEME["primary_hover"],
+            command=self._apply_selected_env_profile,
+        )
+        self.btn_apply_profile.pack(side="left", padx=2)
+
+        ctk.CTkButton(
+            act_btns, text="10s Blast", width=78, height=32,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=10, fg_color=THEME["pastel_peach"],
+            hover_color="#fde9d7", text_color="#c2410c",
+            border_width=1, border_color="#fde2c8",
+            command=self._blast_selected_env_profile,
+        ).pack(side="left", padx=2)
+
+        ctk.CTkButton(
+            act_btns, text="Timeline", width=74, height=32,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=10, fg_color=THEME["primary_light"],
+            hover_color="#e1e0ff", text_color=THEME["primary"],
+            border_width=1, border_color=THEME["primary_border"],
+            command=self._run_async_timeline_profile,
+        ).pack(side="left", padx=2)
+
+        ctk.CTkButton(
+            act_btns, text="Reset", width=56, height=32,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=10, fg_color="#ffffff",
+            text_color=THEME["text_body"],
+            border_width=1, border_color=THEME["border"],
+            hover_color="#f5f6fc",
+            command=self._reset_all_stressors,
+        ).pack(side="left", padx=2)
+
+        # 3. Live Animated Device Telemetry Pulse ECG Card
+        ecg_card = ctk.CTkFrame(
+            parent, fg_color="#ffffff", corner_radius=16,
+            border_width=1, border_color=THEME["border"],
+        )
+        ecg_card.pack(fill="x", pady=(0, 8))
+        ecg_head = ctk.CTkFrame(ecg_card, fg_color="transparent")
+        ecg_head.pack(fill="x", padx=14, pady=(10, 2))
+        ctk.CTkLabel(
+            ecg_head, text="Live Device Telemetry Pulse",
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
+            text_color=THEME["text_heading"],
+        ).pack(side="left")
+        self.ecg_badge_lbl = ctk.CTkLabel(
+            ecg_head, text="Nominal · 0 ms",
+            font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
+            fg_color="#1e2235", text_color="#ffffff",
+            corner_radius=8, padx=9, pady=2,
+        )
+        self.ecg_badge_lbl.pack(side="right")
+        self.ecg_stats_lbl = ctk.CTkLabel(
+            ecg_head, text="Peak 32 · Avg 20",
+            font=ctk.CTkFont(family=FONT_MONO, size=9),
+            text_color="#848ca6",
+        )
+        self.ecg_stats_lbl.pack(side="right", padx=(0, 10))
+        self.ecg_canvas = tk.Canvas(ecg_card, height=96, bg="#ffffff", highlightthickness=0)
+        self.ecg_canvas.pack(fill="x", padx=12, pady=(2, 8))
+        self.ecg_canvas.bind("<Configure>", self._redraw_ecg_canvas)
+
+        # Select initial scenario card cleanly
+        self._select_scenario_card(profile_names[0])
 
     def _on_env_profile_selected(self, choice):
-        self._update_profile_preview(choice)
+        self._select_scenario_card(choice)
 
     def _update_profile_preview(self, choice):
         p = self.ENV_PROFILES.get(choice)
         if not p:
             return
         sev = int(p.get("severity", 0))
+        if hasattr(self, "prof_title_lbl"):
+            self.prof_title_lbl.configure(text=p["name"])
         self.prof_badge_lbl.configure(
-            text=f"{p['badge']} • Severity {sev}/100",
+            text=f"{p['badge']} · {sev}/100",
             text_color=p["badge_color"],
             fg_color=p["badge_bg"]
         )
         if hasattr(self, "prof_severity_bar"):
             self.prof_severity_bar.set(max(0.04, sev / 100.0))
             self.prof_severity_bar.configure(progress_color=p["badge_color"])
-        self.prof_target_lbl.configure(
-            text=f"🎯 Target: {p['target']}"
-        )
-        pills = (
-            f"⚙️ CPU: {p['cpu']}%   •   "
-            f"🌐 RTT: {p['latency']}ms   •   "
-            f"📉 Loss: {p['packet_loss']}%   •   "
-            f"🌡️ Thermal: {p['thermal']}   •   "
-            f"📶 Link: {p['network'].upper()}   •   "
-            f"🔋 Bat: {p['battery']}%"
-        )
-        self.prof_pills_lbl.configure(text=pills)
+        self.prof_target_lbl.configure(text=f"Target: {p['target']}")
+        if hasattr(self, "_prof_tag_pills"):
+            self._prof_tag_pills["cpu"].configure(text=f"CPU {p['cpu']}%")
+            self._prof_tag_pills["rtt"].configure(text=f"RTT {p['latency']}ms")
+            self._prof_tag_pills["loss"].configure(text=f"Loss {p['packet_loss']}%")
+            self._prof_tag_pills["thermal"].configure(text=f"Thermal {p['thermal']}")
+            self._prof_tag_pills["link"].configure(text=f"Link {p['network'].upper()}")
+            self._prof_tag_pills["bat"].configure(text=f"Bat {p['battery']}%")
         self.prof_desc_lbl.configure(text=p["desc"])
 
     def _quick_apply_profile_chip(self, choice):
-        if hasattr(self, "env_profile_selector"):
-            self.env_profile_selector.set(choice)
-        self._update_profile_preview(choice)
+        if hasattr(self, "nav_tabs"):
+            self._on_nav_tab_changed("⚡ C1 · Environmental Stressors")
+        self._switch_c1_subtab("overview")
+        self._select_scenario_card(choice)
         self._apply_env_profile(choice)
 
     def _apply_selected_env_profile(self):
@@ -1097,7 +2229,7 @@ class HeartSimpleApp(ctk.CTk):
         if not p:
             return
 
-        self._stressors_active = (choice != "🔄 Nominal Baseline (Clean Reset)")
+        self._stressors_active = (choice != "Nominal Baseline (Clean Reset)")
 
         # 1. Update all UI knobs and labels immediately
         cpu = p["cpu"]
@@ -1121,7 +2253,7 @@ class HeartSimpleApp(ctk.CTk):
         temp_c = {"Nominal": "30.0°C", "Fair": "45.0°C", "Serious": "65.0°C", "Critical": "80.0°C"}.get(p["thermal"], "38.0°C")
         plug_tag = "Charging" if bat >= 100 else "Unplugged"
         if hasattr(self, "dev_battery_lbl"):
-            self.dev_battery_lbl.configure(text=f"🔋 {bat}% ({plug_tag}) • 🌡️ {temp_c} [{p['thermal']}] • {tag}")
+            self.dev_battery_lbl.configure(text=f"{bat}% ({plug_tag}) · {temp_c} [{p['thermal']}] · {tag}")
 
         self._active_state["cpu"] = cpu
         self._active_state["battery"] = bat
@@ -1139,6 +2271,15 @@ class HeartSimpleApp(ctk.CTk):
 
         if hasattr(self, "prof_status_lbl"):
             self.prof_status_lbl.configure(text="● Active on Device", text_color=THEME["danger"] if p["severity"] > 50 else THEME["success"])
+        if hasattr(self, "hero_status_lbl"):
+            self.hero_status_lbl.configure(text=f"ACTIVE · {p['name']}")
+        if hasattr(self, "hero_sub_lbl"):
+            self.hero_sub_lbl.configure(text=f"CPU {cpu}% · RTT {lat}ms · Loss {loss}% · Thermal {p['thermal']} · Bat {bat}%")
+        if hasattr(self, "hero_index_lbl"):
+            sev = int(p.get("severity", 0))
+            pill_bg = "#991b1b" if sev >= 70 else ("#b45309" if sev >= 40 else "#065f46")
+            self.hero_index_lbl.configure(text=f"CHAOS INDEX {sev}/100", fg_color=pill_bg)
+        self._flash_c1_feedback(f"✓ Applied: {p['name']}", "#059669", "#ecfaf4")
 
         # 2. Execute on hardware via background thread
         def _execute():
@@ -1225,9 +2366,9 @@ class HeartSimpleApp(ctk.CTk):
             except Exception:
                 pass
 
-            self.after(0, lambda: self._update_kpi(38.4))
+            self._ui_call(lambda: self._update_kpi(38.4))
             self._append_log(f"[PROFILE READY] Scenario '{p['name']}' fully active. Monitored target: {p['target']}")
-            self._trigger_settling_refreshes()
+            self._ui_call(self._trigger_settling_refreshes)
 
         threading.Thread(target=_execute, daemon=True).start()
 
@@ -1237,101 +2378,107 @@ class HeartSimpleApp(ctk.CTk):
         if not p:
             return
         self._apply_env_profile(choice)
+        self._flash_c1_feedback(f"✓ 10s Blast started: {p['name']}", "#c2410c", "#fff5ec")
         self._append_log(f"[BLAST TEST] 10-second blast initiated for '{p['name']}'. Auto-reverting in 10s...")
         def _revert():
             time.sleep(10)
             self._append_log("[BLAST TEST] Blast interval elapsed. Reverting to nominal baseline...")
-            self.after(0, self._reset_all_stressors)
+            self._ui_call(self._reset_all_stressors)
         threading.Thread(target=_revert, daemon=True).start()
 
     # -------------------------------------------------------------------------
     # Card 0: Live Telemetry & Perturbation Diff (Before vs After)
     # -------------------------------------------------------------------------
     def _build_card_telemetry_diff(self, parent):
-        card = ctk.CTkFrame(parent, fg_color=THEME["bg_card"], corner_radius=10, border_width=1, border_color=THEME["border"])
+        card = ctk.CTkFrame(parent, fg_color=THEME["bg_card"], corner_radius=16, border_width=1, border_color=THEME["border"])
         card.pack(fill="x", pady=(0, 10))
 
-        head = ctk.CTkFrame(card, fg_color=THEME["bg_box"], height=34, corner_radius=8, border_width=1, border_color=THEME["border_subtle"])
-        head.pack(fill="x", padx=8, pady=(8, 8))
+        head = ctk.CTkFrame(card, fg_color="transparent", height=38, corner_radius=0)
+        head.pack(fill="x", padx=12, pady=(8, 4))
         head.pack_propagate(False)
 
         accent_pill = ctk.CTkFrame(head, fg_color=THEME["primary"], width=4, height=16, corner_radius=2)
-        accent_pill.pack(side="left", padx=(8, 6), pady=8)
+        accent_pill.pack(side="left", padx=(4, 8), pady=8)
 
         ctk.CTkLabel(
             head,
             text="Live Telemetry & Perturbation Diff",
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
             text_color=THEME["text_heading"]
         ).pack(side="left", padx=(0, 8))
 
         self.btn_sample_telemetry = ctk.CTkButton(
             head,
-            text="🔄 Sample Live Device",
-            width=135,
-            height=22,
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+            text="Sample Live Device",
+            width=136,
+            height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
             fg_color=THEME["primary_light"],
-            hover_color="#dbeafe",
+            hover_color="#e1e0ff",
             text_color=THEME["primary"],
-            corner_radius=6,
+            border_width=1,
+            border_color=THEME["primary_border"],
+            corner_radius=10,
             command=self._sample_live_hardware_baseline
         )
-        self.btn_sample_telemetry.pack(side="right", padx=6)
+        self.btn_sample_telemetry.pack(side="right", padx=4)
 
         self.telemetry_target_lbl = ctk.CTkLabel(
             head,
             text="Live: Auto-Sampling...",
-            font=ctk.CTkFont(family="Segoe UI", size=9),
+            font=ctk.CTkFont(family=FONT_UI, size=9),
             text_color=THEME["text_muted"]
         )
-        self.telemetry_target_lbl.pack(side="right", padx=6)
+        self.telemetry_target_lbl.pack(side="right", padx=8)
+
+        ctk.CTkFrame(card, fg_color=THEME["border_subtle"], height=1, corner_radius=0).pack(fill="x", padx=14, pady=(0, 6))
 
         diff_box = ctk.CTkFrame(card, fg_color="transparent")
-        diff_box.pack(fill="x", padx=12, pady=(2, 10))
+        diff_box.pack(fill="x", padx=14, pady=(2, 12))
 
-        # Header Row
-        hdr = ctk.CTkFrame(diff_box, fg_color=THEME["bg_box"], height=26, corner_radius=6)
+        # Clean Prodify Table Header
+        hdr = ctk.CTkFrame(diff_box, fg_color="#f7f8fc", height=28, corner_radius=8)
         hdr.pack(fill="x", pady=(0, 4))
         hdr.pack_propagate(False)
-        ctk.CTkLabel(hdr, text="METRIC", width=100, anchor="w", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_muted"]).pack(side="left", padx=(8, 0))
-        ctk.CTkLabel(hdr, text="BASELINE (BEFORE)", width=130, anchor="w", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_muted"]).pack(side="left", padx=4)
-        ctk.CTkLabel(hdr, text="", width=20, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_muted"]).pack(side="left")
-        ctk.CTkLabel(hdr, text="ACTIVE INJECTION (AFTER)", width=175, anchor="w", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_muted"]).pack(side="left", padx=4)
-        ctk.CTkLabel(hdr, text="IMPACT STATUS", width=125, anchor="e", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_muted"]).pack(side="right", padx=(0, 8))
+        ctk.CTkLabel(hdr, text="METRIC", width=105, anchor="w", font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"), text_color="#848ca6").pack(side="left", padx=(10, 0))
+        ctk.CTkLabel(hdr, text="BASELINE", width=135, anchor="w", font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"), text_color="#848ca6").pack(side="left", padx=4)
+        ctk.CTkLabel(hdr, text="", width=20, font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"), text_color="#848ca6").pack(side="left")
+        ctk.CTkLabel(hdr, text="ACTIVE INJECTION", width=175, anchor="w", font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"), text_color="#848ca6").pack(side="left", padx=4)
+        ctk.CTkLabel(hdr, text="STATUS", width=128, anchor="e", font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"), text_color="#848ca6").pack(side="right", padx=(0, 10))
 
         self.diff_rows = {}
         metrics_def = [
-            ("cpu", "⚙️ CPU Load", self._baseline_state.get("cpu_str", "0% (Idle)")),
-            ("battery", "🔋 Battery", self._baseline_state.get("battery_str", "100% (Charging)")),
-            ("thermal", "🌡️ Thermal", self._baseline_state.get("thermal_str", "Nominal (30.0°C)")),
-            ("network", "📶 Network", self._baseline_state.get("network_str", "Normal (4G/5G, 0ms)")),
-            ("orientation", "🔄 Orientation", self._baseline_state.get("orientation", "Portrait (0°)"))
+            ("cpu", "CPU Load", self._baseline_state.get("cpu_str", "0% (Idle)")),
+            ("battery", "Battery", self._baseline_state.get("battery_str", "100% (Charging)")),
+            ("thermal", "Thermal", self._baseline_state.get("thermal_str", "Nominal (30.0°C)")),
+            ("network", "Network", self._baseline_state.get("network_str", "Normal (4G/5G, 0ms)")),
+            ("orientation", "Orientation", self._baseline_state.get("orientation", "Portrait (0°)"))
         ]
 
         for idx, (key, name, base_val) in enumerate(metrics_def):
-            row_bg = "#f8fafc" if idx % 2 == 0 else "#ffffff"
-            row = ctk.CTkFrame(diff_box, fg_color=row_bg, height=28, corner_radius=5, border_width=1, border_color="#e2e8f0")
-            row.pack(fill="x", pady=1)
+            row = ctk.CTkFrame(diff_box, fg_color="#ffffff", height=34, corner_radius=0, border_width=0)
+            row.pack(fill="x")
             row.pack_propagate(False)
-            ctk.CTkLabel(row, text=name, width=105, anchor="w", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_heading"]).pack(side="left", padx=(8, 0))
+            ctk.CTkLabel(row, text=name, width=105, anchor="w", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_heading"]).pack(side="left", padx=(10, 0))
 
-            lbl_before = ctk.CTkLabel(row, text=base_val, width=135, anchor="w", font=ctk.CTkFont(family="Consolas", size=9), text_color=THEME["text_muted"])
+            lbl_before = ctk.CTkLabel(row, text=base_val, width=135, anchor="w", font=ctk.CTkFont(family=FONT_MONO, size=10), text_color=THEME["text_muted"])
             lbl_before.pack(side="left", padx=4)
 
-            ctk.CTkLabel(row, text="➔", width=20, font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["primary"]).pack(side="left")
+            ctk.CTkLabel(row, text="→", width=20, font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"), text_color=THEME["primary"]).pack(side="left")
 
-            lbl_after = ctk.CTkLabel(row, text=base_val, width=175, anchor="w", font=ctk.CTkFont(family="Consolas", size=9, weight="bold"), text_color=THEME["text_heading"])
+            lbl_after = ctk.CTkLabel(row, text=base_val, width=175, anchor="w", font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"), text_color=THEME["text_heading"])
             lbl_after.pack(side="left", padx=4)
 
-            badge = ctk.CTkLabel(row, text="NOMINAL", width=128, font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"), fg_color=THEME["success_bg"], text_color=THEME["success"], corner_radius=5, padx=6, pady=1)
-            badge.pack(side="right", padx=(0, 6))
+            badge = ctk.CTkLabel(row, text="NOMINAL", width=122, font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"), fg_color="#e6fbf8", text_color="#0d9488", corner_radius=10, padx=8, pady=2)
+            badge.pack(side="right", padx=(0, 8))
 
             self.diff_rows[key] = {
                 "before": lbl_before,
                 "after": lbl_after,
                 "badge": badge
             }
+            if idx < len(metrics_def) - 1:
+                ctk.CTkFrame(diff_box, fg_color="#f1f3fa", height=1, corner_radius=0).pack(fill="x")
 
     def _sample_live_hardware_baseline(self, dev_id=None):
         """Samples authentic live hardware telemetry (battery, cpu, thermal, network, orientation) from connected device."""
@@ -1487,7 +2634,7 @@ class HeartSimpleApp(ctk.CTk):
                 self._update_telemetry_diff()
                 self._append_log(f"[TELEMETRY BASELINE] Real hardware baseline: CPU={cpu_str}, Bat={bat_str}, Temp={thermal_str}, Net={net_str}, Orient={orient_str}")
 
-            self.after(0, _apply)
+            self._ui_call(_apply)
 
         threading.Thread(target=_worker, daemon=True).start()
 
@@ -1639,51 +2786,132 @@ class HeartSimpleApp(ctk.CTk):
                 row_o["after"].configure(text=rot_lbl, text_color=THEME["primary"])
                 row_o["badge"].configure(text="REORIENTED (90°)", fg_color=THEME["primary_light"], text_color=THEME["primary"])
 
-        # 6. Synchronize Top 4-Gauge Live Telemetry Ribbon
+        # 6. Synchronize Top 4-Card Live Vitals Ribbon & ECG Waveform
         if hasattr(self, "hud_gauges"):
             try:
-                # CPU Gauge
+                # CPU Hero Card (keep crisp white/yellow/rose contrast on indigo)
                 eff_cpu = cpu if cpu > 0 else base_cpu
-                cpu_c = "#10b981" if eff_cpu < 35 else ("#f59e0b" if eff_cpu < 75 else "#f43f5e")
+                cpu_c = "#059669" if eff_cpu < 35 else ("#d97706" if eff_cpu < 75 else "#dc2626")
+                cpu_bar_c = "#ffffff" if eff_cpu < 35 else ("#fde047" if eff_cpu < 75 else "#fda4af")
                 cpu_t = "IDLE" if eff_cpu < 35 else ("THROTTLED" if eff_cpu < 75 else "STARVATION")
                 self.hud_gauges["cpu"]["val"].configure(text=f"{eff_cpu}%")
                 self.hud_gauges["cpu"]["tag"].configure(text=cpu_t, text_color=cpu_c)
-                self.hud_gauges["cpu"]["bar"].set(max(0.04, min(1.0, eff_cpu / 100.0)))
-                self.hud_gauges["cpu"]["bar"].configure(progress_color=cpu_c)
+                self.hud_gauges["cpu"]["bar"].configure(progress_color=cpu_bar_c)
+                self._hud_bar_tgt["cpu"] = max(0.04, min(1.0, eff_cpu / 100.0))
 
                 # Battery Gauge
-                bat_c = "#10b981" if bat > 30 else ("#f59e0b" if bat > 10 else "#f43f5e")
+                bat_c = "#059669" if bat > 30 else ("#d97706" if bat > 10 else "#dc2626")
                 bat_t = "CHARGING" if is_charging else ("CRITICAL" if bat <= 10 else "UNPLUGGED")
                 self.hud_gauges["battery"]["val"].configure(text=f"{bat}%")
                 self.hud_gauges["battery"]["tag"].configure(text=bat_t, text_color=bat_c)
-                self.hud_gauges["battery"]["bar"].set(max(0.04, min(1.0, bat / 100.0)))
                 self.hud_gauges["battery"]["bar"].configure(progress_color=bat_c)
+                self._hud_bar_tgt["battery"] = max(0.04, min(1.0, bat / 100.0))
 
                 # Thermal Gauge
                 th_map = {"Nominal": (base_temp_num, "OPTIMAL", "#0ea5e9", 0.25),
-                          "Fair": (45.0, "WARM", "#f59e0b", 0.55),
-                          "Serious": (65.0, "SERIOUS", "#f97316", 0.80),
-                          "Critical": (80.0, "CRITICAL", "#f43f5e", 0.98)}
+                          "Fair": (45.0, "WARM", "#d97706", 0.55),
+                          "Serious": (65.0, "SERIOUS", "#ea580c", 0.80),
+                          "Critical": (80.0, "CRITICAL", "#dc2626", 0.98)}
                 t_deg, t_tag, t_col, t_prog = th_map.get(th, (base_temp_num, "OPTIMAL", "#0ea5e9", 0.25))
                 self.hud_gauges["thermal"]["val"].configure(text=f"{t_deg:.1f}°C")
                 self.hud_gauges["thermal"]["tag"].configure(text=t_tag, text_color=t_col)
-                self.hud_gauges["thermal"]["bar"].set(t_prog)
                 self.hud_gauges["thermal"]["bar"].configure(progress_color=t_col)
+                self._hud_bar_tgt["thermal"] = t_prog
 
                 # Network Gauge
                 eff_lat = lat if lat > 0 else int(base.get("latency_ms", 0))
                 if net == "offline":
                     self.hud_gauges["network"]["val"].configure(text="OFFLINE")
-                    self.hud_gauges["network"]["tag"].configure(text="AIRPLANE", text_color="#f43f5e")
-                    self.hud_gauges["network"]["bar"].set(1.0)
-                    self.hud_gauges["network"]["bar"].configure(progress_color="#f43f5e")
+                    self.hud_gauges["network"]["tag"].configure(text="AIRPLANE", text_color="#dc2626")
+                    self.hud_gauges["network"]["bar"].configure(progress_color="#dc2626")
+                    self._hud_bar_tgt["network"] = 1.0
                 else:
-                    net_c = "#10b981" if (eff_lat < 150 and loss == 0) else ("#f59e0b" if eff_lat < 1000 else "#f43f5e")
-                    net_tag = f"{str(net).upper()} • {loss}% DROP" if loss > 0 else str(net).upper()
+                    net_c = "#059669" if (eff_lat < 150 and loss == 0) else ("#d97706" if eff_lat < 1000 else "#dc2626")
+                    net_tag = f"{str(net).upper()} {loss}%" if loss > 0 else str(net).upper()
                     self.hud_gauges["network"]["val"].configure(text=f"{eff_lat} ms")
-                    self.hud_gauges["network"]["tag"].configure(text=net_tag[:14], text_color=net_c)
-                    self.hud_gauges["network"]["bar"].set(max(0.05, min(1.0, eff_lat / 2500.0)))
+                    self.hud_gauges["network"]["tag"].configure(text=net_tag, text_color=net_c)
                     self.hud_gauges["network"]["bar"].configure(progress_color=net_c)
+                    self._hud_bar_tgt["network"] = max(0.05, min(1.0, eff_lat / 2500.0))
+
+                if not getattr(self, "_hud_anim_running", False):
+                    self._animate_hud_bars()
+
+                # Sync Quick Chaos smart switches with active state (re-entrancy safe)
+                if hasattr(self, "_qc_edge_var"):
+                    self._qc_syncing = True
+                    try:
+                        edge_on = (str(net).lower() == "edge")
+                        cpu_on = (cpu >= 90)
+                        bat_on = (bat <= 5 and not is_charging)
+                        self._qc_edge_var.set(edge_on)
+                        self._qc_cpu_var.set(cpu_on)
+                        self._qc_bat_var.set(bat_on)
+                        self._style_quick_chaos_row("edge", edge_on)
+                        self._style_quick_chaos_row("cpu", cpu_on)
+                        self._style_quick_chaos_row("bat", bat_on)
+                    finally:
+                        self._qc_syncing = False
+
+                # Update 3-Ring System Health Strip (GND Leads circular gauges)
+                if hasattr(self, "health_rings"):
+                    cpu_hr = max(0, 100 - int(eff_cpu))
+                    cpu_ring_c = "#5b5ce6" if cpu_hr >= 50 else ("#f59e0b" if cpu_hr >= 25 else "#e11d48")
+                    r_cpu = _make_ring_gauge_image(cpu_hr, cpu_ring_c, "#e6e8f2", size=58)
+                    self.health_rings["cpu_hr"]["img_lbl"].configure(image=r_cpu)
+                    self.health_rings["cpu_hr"]["img_ref"] = r_cpu
+                    self.health_rings["cpu_hr"]["val"].configure(text=f"{cpu_hr}%")
+                    self.health_rings["cpu_hr"]["sub"].configure(
+                        text=("Cores free" if cpu_hr >= 50 else ("Loaded" if cpu_hr >= 25 else "Starved")),
+                        text_color=cpu_ring_c,
+                    )
+
+                    bat_ring_c = "#14b8a6" if bat >= 40 else ("#f59e0b" if bat >= 15 else "#e11d48")
+                    r_bat = _make_ring_gauge_image(bat, bat_ring_c, "#e6e8f2", size=58)
+                    self.health_rings["bat_res"]["img_lbl"].configure(image=r_bat)
+                    self.health_rings["bat_res"]["img_ref"] = r_bat
+                    self.health_rings["bat_res"]["val"].configure(text=f"{bat}%")
+                    self.health_rings["bat_res"]["sub"].configure(
+                        text=("Charging" if is_charging else ("Low power" if bat < 20 else "On battery")),
+                        text_color=bat_ring_c,
+                    )
+
+                    link_q = 0 if net == "offline" else max(5, min(100, int(100 - min(60, eff_lat / 40.0) - min(35, loss * 1.5))))
+                    link_c = "#059669" if link_q >= 75 else ("#f59e0b" if link_q >= 40 else "#e11d48")
+                    r_link = _make_ring_gauge_image(link_q, link_c, "#e6e8f2", size=58)
+                    self.health_rings["link_q"]["img_lbl"].configure(image=r_link)
+                    self.health_rings["link_q"]["img_ref"] = r_link
+                    self.health_rings["link_q"]["val"].configure(text=f"{link_q}%")
+                    self.health_rings["link_q"]["sub"].configure(
+                        text=("Offline" if net == "offline" else (f"{eff_lat} ms RTT" if eff_lat > 0 else "Nominal RTT")),
+                        text_color=link_c,
+                    )
+
+                # Feed live ECG Waveform, badge & top 4 KPI mini-sparklines
+                if hasattr(self, "_hud_spark_hist"):
+                    self._hud_spark_hist["cpu"].append(float(eff_cpu))
+                    self._hud_spark_hist["battery"].append(float(bat))
+                    self._hud_spark_hist["thermal"].append(float(t_deg))
+                    self._hud_spark_hist["network"].append(float(eff_lat))
+                    for hk in ("cpu", "battery", "thermal", "network"):
+                        if len(self._hud_spark_hist[hk]) > 14:
+                            self._hud_spark_hist[hk] = self._hud_spark_hist[hk][-14:]
+                    self._redraw_hud_sparklines()
+                if hasattr(self, "_ecg_history"):
+                    sample = max(8.0, float(eff_cpu) * 0.6 + min(120.0, float(eff_lat) / 20.0))
+                    self._ecg_history.append(sample)
+                    if len(self._ecg_history) > 32:
+                        self._ecg_history = self._ecg_history[-32:]
+                    if hasattr(self, "ecg_badge_lbl"):
+                        status_word = "Critical" if (eff_cpu >= 80 or eff_lat >= 1500 or net == "offline") else ("Stressed" if (eff_cpu >= 50 or eff_lat >= 400) else "Nominal")
+                        self.ecg_badge_lbl.configure(text=f"{status_word} · {eff_lat} ms")
+                    self._redraw_ecg_canvas()
+                if hasattr(self, "_prof_tag_pills"):
+                    self._prof_tag_pills["cpu"].configure(text=f"CPU {int(cpu)}%")
+                    self._prof_tag_pills["rtt"].configure(text=f"RTT {int(lat)}ms")
+                    self._prof_tag_pills["loss"].configure(text=f"Loss {int(loss)}%")
+                    self._prof_tag_pills["thermal"].configure(text=f"Thermal {th}")
+                    self._prof_tag_pills["link"].configure(text=f"Link {str(net).upper()}")
+                    self._prof_tag_pills["bat"].configure(text=f"Bat {int(bat)}%")
             except Exception:
                 pass
 
@@ -1691,352 +2919,384 @@ class HeartSimpleApp(ctk.CTk):
     # Card 1: Hardware & Power
     # -------------------------------------------------------------------------
     def _build_card_hardware(self, parent):
-        card = self._create_card(parent, "Hardware & Power Stressors", subtitle="CPU Throttling & Battery")
+        card = self._create_card(parent, "Hardware & Power", subtitle="CPU · Bat · Heat", fill_both=True)
 
         # CPU Load
         r1 = ctk.CTkFrame(card, fg_color="transparent")
-        r1.pack(fill="x", padx=14, pady=(6, 2))
-        ctk.CTkLabel(r1, text="CPU Throttle / Load Injection:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
-        self.cpu_val_lbl = ctk.CTkLabel(r1, text="0%", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), fg_color=THEME["primary_light"], text_color=THEME["primary"], corner_radius=4, padx=6, pady=1)
+        r1.pack(fill="x", padx=14, pady=(4, 2))
+        ctk.CTkLabel(r1, text="CPU Load", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
+        self.cpu_val_lbl = ctk.CTkLabel(r1, text="0%", font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"), fg_color=THEME["primary_light"], text_color=THEME["primary"], corner_radius=8, padx=8, pady=1)
         self.cpu_val_lbl.pack(side="right")
 
-        self.cpu_slider = ctk.CTkSlider(card, from_=0, to=100, number_of_steps=20, command=self._on_cpu_slider, progress_color=THEME["primary"], button_color=THEME["primary"], height=14)
+        self.cpu_slider = ctk.CTkSlider(card, from_=0, to=100, number_of_steps=20, command=self._on_cpu_slider, fg_color="#e8eaf6", progress_color=THEME["primary"], button_color=THEME["primary"], button_hover_color=THEME["primary_hover"], height=14)
         self.cpu_slider.set(0)
         self.cpu_slider.pack(fill="x", padx=14, pady=(2, 6))
         self.cpu_slider.bind("<ButtonRelease-1>", lambda e: self._apply_cpu())
 
         quick_cpu = ctk.CTkFrame(card, fg_color="transparent")
-        quick_cpu.pack(fill="x", padx=14, pady=(0, 10))
-        for pct in [0, 50, 75, 95]:
+        quick_cpu.pack(fill="x", padx=12, pady=(0, 10))
+        quick_cpu.columnconfigure((0, 1, 2, 3), weight=1, uniform="cpu_p")
+        for col, pct in enumerate([0, 50, 75, 95]):
             is_active = (pct == 0)
             btn = ctk.CTkButton(
                 quick_cpu,
-                text=f"{pct}% CPU" if pct > 0 else "Nominal (0%)",
-                height=24,
-                width=72,
-                fg_color=THEME["primary"] if is_active else THEME["bg_box"],
+                text=f"{pct}%" if pct > 0 else "Idle",
+                height=28,
+                fg_color=THEME["primary"] if is_active else "#ffffff",
                 hover_color=THEME["primary_light"],
                 text_color="#ffffff" if is_active else THEME["text_body"],
                 border_width=1,
                 border_color=THEME["primary"] if is_active else THEME["border"],
-                corner_radius=6,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+                corner_radius=9,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
                 command=lambda p=pct: self._set_cpu(p)
             )
-            btn.pack(side="left", padx=2)
+            btn.grid(row=0, column=col, sticky="ew", padx=2)
             self.cpu_buttons[pct] = btn
 
         # Battery Level & Unplug
         r2 = ctk.CTkFrame(card, fg_color="transparent")
-        r2.pack(fill="x", padx=14, pady=(4, 2))
-        ctk.CTkLabel(r2, text="Battery Level Stress:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
-        self.bat_val_lbl = ctk.CTkLabel(r2, text="100%", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), fg_color=THEME["warning_bg"], text_color=THEME["warning"], corner_radius=4, padx=6, pady=1)
+        r2.pack(fill="x", padx=14, pady=(2, 2))
+        ctk.CTkLabel(r2, text="Battery Level", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
+        self.bat_val_lbl = ctk.CTkLabel(r2, text="100%", font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"), fg_color=THEME["pastel_peach"], text_color="#d97706", corner_radius=8, padx=8, pady=1)
         self.bat_val_lbl.pack(side="right")
 
-        self.bat_slider = ctk.CTkSlider(card, from_=1, to=100, number_of_steps=99, command=self._on_bat_slider, progress_color=THEME["warning"], button_color=THEME["warning"], height=14)
+        self.bat_slider = ctk.CTkSlider(card, from_=1, to=100, number_of_steps=99, command=self._on_bat_slider, fg_color="#e8eaf6", progress_color=THEME["warning"], button_color=THEME["warning"], button_hover_color="#b45309", height=14)
         self.bat_slider.set(100)
         self.bat_slider.pack(fill="x", padx=14, pady=(2, 6))
         self.bat_slider.bind("<ButtonRelease-1>", lambda e: self._apply_battery_level())
 
         bat_tools = ctk.CTkFrame(card, fg_color="transparent")
-        bat_tools.pack(fill="x", padx=14, pady=(0, 10))
-        ctk.CTkButton(bat_tools, text="Apply Level", width=80, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["primary"], hover_color=THEME["primary_hover"], command=self._apply_battery_level).pack(side="left", padx=2)
-        ctk.CTkButton(bat_tools, text="Drop to 3% (Critical)", width=120, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["danger_light"], text_color=THEME["danger"], border_width=1, border_color="#fecaca", hover_color="#fee2e2", command=lambda: self._set_battery(3, True)).pack(side="left", padx=2)
-        ctk.CTkButton(bat_tools, text="Unplug USB", width=90, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["bg_box"], text_color=THEME["text_body"], border_width=1, border_color=THEME["border"], hover_color=THEME["border"], command=lambda: self._set_battery(int(self.bat_slider.get()), True)).pack(side="left", padx=2)
-        ctk.CTkButton(bat_tools, text="Reset", width=60, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["bg_box"], text_color=THEME["text_body"], border_width=1, border_color=THEME["border"], hover_color=THEME["border"], command=self._reset_battery).pack(side="left", padx=2)
+        bat_tools.pack(fill="x", padx=12, pady=(0, 10))
+        bat_tools.columnconfigure((0, 1, 2, 3), weight=1, uniform="bat_p")
+        ctk.CTkButton(bat_tools, text="Apply", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color=THEME["primary"], hover_color=THEME["primary_hover"], command=self._apply_battery_level).grid(row=0, column=0, sticky="ew", padx=2)
+        ctk.CTkButton(bat_tools, text="3% Drop", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color="#fdf0f2", text_color="#e11d48", border_width=1, border_color="#f9d4d8", hover_color="#fce4e8", command=lambda: self._set_battery(3, True)).grid(row=0, column=1, sticky="ew", padx=2)
+        ctk.CTkButton(bat_tools, text="Unplug", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color="#ffffff", text_color=THEME["text_body"], border_width=1, border_color=THEME["border"], hover_color=THEME["primary_light"], command=lambda: self._set_battery(int(self.bat_slider.get()), True)).grid(row=0, column=2, sticky="ew", padx=2)
+        ctk.CTkButton(bat_tools, text="Reset", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color="#ffffff", text_color=THEME["text_body"], border_width=1, border_color=THEME["border"], hover_color=THEME["primary_light"], command=self._reset_battery).grid(row=0, column=3, sticky="ew", padx=2)
 
         # Thermal State
+        ctk.CTkLabel(card, text="Thermal State", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(2, 4))
         r3 = ctk.CTkFrame(card, fg_color="transparent")
-        r3.pack(fill="x", padx=14, pady=(4, 8))
-        ctk.CTkLabel(r3, text="Thermal State:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 8))
-        for state in ["Nominal", "Fair", "Serious", "Critical"]:
+        r3.pack(fill="x", padx=12, pady=(0, 12))
+        r3.columnconfigure((0, 1, 2, 3), weight=1, uniform="th_p")
+        for col, state in enumerate(["Nominal", "Fair", "Serious", "Critical"]):
             is_active = (state == "Nominal")
             btn = ctk.CTkButton(
                 r3,
                 text=state,
-                height=24,
-                width=72,
-                fg_color=THEME["success"] if is_active else THEME["bg_box"],
+                height=28,
+                fg_color=THEME["success"] if is_active else "#ffffff",
                 hover_color=THEME["primary_light"],
                 text_color="#ffffff" if is_active else THEME["text_body"],
                 border_width=1,
                 border_color=THEME["success"] if is_active else THEME["border"],
-                corner_radius=6,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+                corner_radius=9,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
                 command=lambda s=state: self._set_thermal(s)
             )
-            btn.pack(side="left", padx=2)
+            btn.grid(row=0, column=col, sticky="ew", padx=2)
             self.thermal_buttons[state] = btn
+
+        # Memory & Storage Stressors
+        ctk.CTkLabel(card, text="Memory & Storage", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(0, 4))
+        r_mem = ctk.CTkFrame(card, fg_color="transparent")
+        r_mem.pack(fill="x", padx=12, pady=(0, 12))
+        r_mem.columnconfigure((0, 1), weight=1, uniform="mem_p")
+        self.ram_lmk_btn = ctk.CTkButton(
+            r_mem, text="RAM 85% LMK", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color=THEME["primary_light"], text_color=THEME["primary"],
+            border_width=1, border_color=THEME["primary_border"], hover_color="#e1e0ff",
+            command=lambda: self._trigger_ram_pressure(85),
+        )
+        self.ram_lmk_btn.grid(row=0, column=0, sticky="ew", padx=2)
+        self.disk_io_btn = ctk.CTkButton(
+            r_mem, text="Disk I/O Stall", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color=THEME["pastel_peach"], text_color="#c2410c",
+            border_width=1, border_color="#fde2c8", hover_color="#fde9d7",
+            command=lambda: self._trigger_disk_io(80),
+        )
+        self.disk_io_btn.grid(row=0, column=1, sticky="ew", padx=2)
 
     # -------------------------------------------------------------------------
     # Card 2: Network & Latency
     # -------------------------------------------------------------------------
     def _build_card_network(self, parent):
-        card = self._create_card(parent, "Network & Latency Stressors", subtitle="Bandwidth & Packet Loss")
+        card = self._create_card(parent, "Network & Latency", subtitle="Link · RTT · Loss", fill_both=True)
 
         # Bandwidth Profiles
+        ctk.CTkLabel(card, text="Bandwidth Profile", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(4, 4))
         r_profiles = ctk.CTkFrame(card, fg_color="transparent")
-        r_profiles.pack(fill="x", padx=14, pady=(6, 8))
-        ctk.CTkLabel(r_profiles, text="Bandwidth:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 6))
+        r_profiles.pack(fill="x", padx=12, pady=(0, 10))
+        r_profiles.columnconfigure((0, 1, 2, 3), weight=1, uniform="bw_p")
 
-        for prof_name, key in [("Normal (4G/5G)", "lte"), ("3G HSPA", "3g"), ("Edge (2G)", "edge"), ("Offline Mode", "offline")]:
+        for col, (prof_name, key) in enumerate([("4G/5G", "lte"), ("3G", "3g"), ("2G Edge", "edge"), ("Offline", "offline")]):
             is_active = (key == "lte")
             btn = ctk.CTkButton(
                 r_profiles,
                 text=prof_name,
-                height=24,
-                fg_color=THEME["primary"] if is_active else THEME["bg_box"],
+                height=28,
+                fg_color=THEME["primary"] if is_active else "#ffffff",
                 hover_color=THEME["primary_light"],
                 text_color="#ffffff" if is_active else THEME["text_body"],
                 border_width=1,
                 border_color=THEME["primary"] if is_active else THEME["border"],
-                corner_radius=6,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+                corner_radius=9,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
                 command=lambda k=key: self._set_network_profile(k)
             )
-            btn.pack(side="left", padx=2)
+            btn.grid(row=0, column=col, sticky="ew", padx=2)
             self.bandwidth_buttons[key] = btn
 
         # Latency Injection
         r_lat = ctk.CTkFrame(card, fg_color="transparent")
-        r_lat.pack(fill="x", padx=14, pady=(4, 2))
-        ctk.CTkLabel(r_lat, text="Injected RTT Latency:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
-        self.lat_val_lbl = ctk.CTkLabel(r_lat, text="0 ms", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), fg_color=THEME["primary_light"], text_color=THEME["primary"], corner_radius=4, padx=6, pady=1)
+        r_lat.pack(fill="x", padx=14, pady=(2, 2))
+        ctk.CTkLabel(r_lat, text="Injected RTT", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
+        self.lat_val_lbl = ctk.CTkLabel(r_lat, text="0 ms", font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"), fg_color=THEME["primary_light"], text_color=THEME["primary"], corner_radius=8, padx=8, pady=1)
         self.lat_val_lbl.pack(side="right")
 
-        self.lat_slider = ctk.CTkSlider(card, from_=0, to=3000, number_of_steps=30, command=self._on_lat_slider, progress_color=THEME["primary"], button_color=THEME["primary"], height=14)
+        self.lat_slider = ctk.CTkSlider(card, from_=0, to=3000, number_of_steps=30, command=self._on_lat_slider, fg_color="#e8eaf6", progress_color=THEME["primary"], button_color=THEME["primary"], button_hover_color=THEME["primary_hover"], height=14)
         self.lat_slider.set(0)
         self.lat_slider.pack(fill="x", padx=14, pady=(2, 6))
+        self.lat_slider.bind("<ButtonRelease-1>", lambda e: self._apply_latency())
 
         quick_lat = ctk.CTkFrame(card, fg_color="transparent")
-        quick_lat.pack(fill="x", padx=14, pady=(0, 10))
-        ctk.CTkButton(quick_lat, text="Apply Latency", width=95, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["primary"], hover_color=THEME["primary_hover"], command=self._apply_latency).pack(side="left", padx=2)
-        for ms in [250, 800, 1500, 3000]:
+        quick_lat.pack(fill="x", padx=12, pady=(0, 10))
+        quick_lat.columnconfigure((0, 1, 2, 3, 4), weight=1, uniform="lat_p")
+        ctk.CTkButton(quick_lat, text="Set", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color=THEME["primary"], hover_color=THEME["primary_hover"], command=self._apply_latency).grid(row=0, column=0, sticky="ew", padx=2)
+        for col, ms in enumerate([250, 800, 1500, 3000], start=1):
             btn = ctk.CTkButton(
                 quick_lat,
-                text=f"+{ms}ms",
-                height=24,
-                width=62,
-                fg_color=THEME["bg_box"],
+                text=f"{ms}",
+                height=28,
+                fg_color="#ffffff",
                 hover_color=THEME["primary_light"],
                 text_color=THEME["text_body"],
                 border_width=1,
                 border_color=THEME["border"],
-                corner_radius=6,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+                corner_radius=9,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
                 command=lambda m=ms: self._set_latency_val(m)
             )
-            btn.pack(side="left", padx=2)
+            btn.grid(row=0, column=col, sticky="ew", padx=2)
             self.latency_buttons[ms] = btn
 
         # Packet Loss
         r_loss = ctk.CTkFrame(card, fg_color="transparent")
-        r_loss.pack(fill="x", padx=14, pady=(4, 2))
-        ctk.CTkLabel(r_loss, text="Packet Loss Rate:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
-        self.loss_val_lbl = ctk.CTkLabel(r_loss, text="0%", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), fg_color=THEME["danger_light"], text_color=THEME["danger"], corner_radius=4, padx=6, pady=1)
+        r_loss.pack(fill="x", padx=14, pady=(2, 2))
+        ctk.CTkLabel(r_loss, text="Packet Loss", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
+        self.loss_val_lbl = ctk.CTkLabel(r_loss, text="0%", font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"), fg_color="#fdf0f2", text_color="#e11d48", corner_radius=8, padx=8, pady=1)
         self.loss_val_lbl.pack(side="right")
 
-        self.loss_slider = ctk.CTkSlider(card, from_=0, to=50, number_of_steps=10, command=self._on_loss_slider, progress_color=THEME["danger"], button_color=THEME["danger"], height=14)
+        self.loss_slider = ctk.CTkSlider(card, from_=0, to=50, number_of_steps=10, command=self._on_loss_slider, fg_color="#e8eaf6", progress_color="#e11d48", button_color="#e11d48", button_hover_color="#be123c", height=14)
         self.loss_slider.set(0)
         self.loss_slider.pack(fill="x", padx=14, pady=(2, 6))
+        self.loss_slider.bind("<ButtonRelease-1>", lambda e: self._apply_loss())
 
         quick_loss = ctk.CTkFrame(card, fg_color="transparent")
-        quick_loss.pack(fill="x", padx=14, pady=(0, 10))
-        ctk.CTkButton(quick_loss, text="Apply Loss Rate", width=110, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["danger"], hover_color=THEME["danger_hover"], command=self._apply_loss).pack(side="left", padx=2)
-        ctk.CTkButton(quick_loss, text="Reset Network", width=95, height=24, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), corner_radius=6, fg_color=THEME["bg_box"], text_color=THEME["text_body"], border_width=1, border_color=THEME["border"], hover_color=THEME["border"], command=self._reset_network).pack(side="left", padx=2)
+        quick_loss.pack(fill="x", padx=12, pady=(0, 12))
+        quick_loss.columnconfigure((0, 1), weight=1, uniform="loss_p")
+        ctk.CTkButton(quick_loss, text="Apply Loss Rate", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color="#fdf0f2", text_color="#e11d48", border_width=1, border_color="#f9d4d8", hover_color="#fce4e8", command=self._apply_loss).grid(row=0, column=0, sticky="ew", padx=2)
+        ctk.CTkButton(quick_loss, text="Reset Network", height=28, font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9, fg_color="#ffffff", text_color=THEME["text_body"], border_width=1, border_color=THEME["border"], hover_color=THEME["primary_light"], command=self._reset_network).grid(row=0, column=1, sticky="ew", padx=2)
+
+        # Network Fault Simulations
+        ctk.CTkLabel(card, text="Network Faults", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(0, 4))
+        r_nf = ctk.CTkFrame(card, fg_color="transparent")
+        r_nf.pack(fill="x", padx=12, pady=(0, 12))
+        r_nf.columnconfigure((0, 1), weight=1, uniform="nf_p")
+        self.dns_fail_btn = ctk.CTkButton(
+            r_nf, text="DNS Failure", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color="#ffffff", text_color=THEME["text_body"],
+            border_width=1, border_color=THEME["border"], hover_color="#fdf0f2",
+            command=self._toggle_dns_failure,
+        )
+        self.dns_fail_btn.grid(row=0, column=0, sticky="ew", padx=2)
+        ctk.CTkButton(
+            r_nf, text="WiFi -> 4G Handover", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color=THEME["primary_light"], text_color=THEME["primary"],
+            border_width=1, border_color=THEME["primary_border"], hover_color="#e1e0ff",
+            command=self._trigger_handover,
+        ).grid(row=0, column=1, sticky="ew", padx=2)
 
     # -------------------------------------------------------------------------
     # Card 3: Call & SMS Interruptions
     # -------------------------------------------------------------------------
     def _build_card_interruption(self, parent):
-        card = self._create_card(parent, "Phone Call & SMS Interruptions", subtitle="Simulated Inbound Traffic")
+        card = self._create_card(parent, "Call & SMS Interrupts", subtitle="Inbound", fill_both=True)
 
-        # Phone Call Interruption
-        r_call = ctk.CTkFrame(card, fg_color="transparent")
-        r_call.pack(fill="x", padx=14, pady=(6, 6))
-        ctk.CTkLabel(r_call, text="Caller Number:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 6))
-
-        self.call_num_entry = ctk.CTkEntry(r_call, width=135, height=26, font=ctk.CTkFont(family="Consolas", size=9), corner_radius=6)
+        ctk.CTkLabel(card, text="Caller Number", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(4, 3))
+        self.call_num_entry = ctk.CTkEntry(card, height=30, fg_color="#f7f8fc", border_color="#e2e6f3", font=ctk.CTkFont(family=FONT_MONO, size=10), corner_radius=10)
         self.call_num_entry.insert(0, "+15550192831")
-        self.call_num_entry.pack(side="left", padx=(0, 6))
+        self.call_num_entry.pack(fill="x", padx=14, pady=(0, 6))
 
+        r_call_btns = ctk.CTkFrame(card, fg_color="transparent")
+        r_call_btns.pack(fill="x", padx=12, pady=(0, 12))
+        r_call_btns.columnconfigure((0, 1), weight=1, uniform="call_p")
+        self.call_ring_btn = ctk.CTkButton(
+            r_call_btns, text="Ring Call", height=28,
+            fg_color="#fdf0f2", hover_color="#fce4e8", text_color="#e11d48",
+            border_width=1, border_color="#f9d4d8",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9, command=self._trigger_call
+        )
+        self.call_ring_btn.grid(row=0, column=0, sticky="ew", padx=2)
         ctk.CTkButton(
-            r_call,
-            text="Ring Call",
-            width=80,
-            height=26,
-            fg_color="#dc2626",
-            hover_color="#b91c1c",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            command=self._trigger_call
-        ).pack(side="left", padx=2)
+            r_call_btns, text="End Call", height=28,
+            fg_color="#ffffff", hover_color=THEME["primary_light"], text_color=THEME["text_body"],
+            border_width=1, border_color=THEME["border"],
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9, command=self._end_call
+        ).grid(row=0, column=1, sticky="ew", padx=2)
 
-        ctk.CTkButton(
-            r_call,
-            text="End Call",
-            width=70,
-            height=26,
-            fg_color=THEME["bg_box"],
-            hover_color=THEME["border"],
-            text_color=THEME["text_body"],
-            border_width=1,
-            border_color=THEME["border"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            command=self._end_call
-        ).pack(side="left", padx=2)
-
-        # SMS Interruption
-        r_sms = ctk.CTkFrame(card, fg_color="transparent")
-        r_sms.pack(fill="x", padx=14, pady=(4, 10))
-        ctk.CTkLabel(r_sms, text="SMS Message:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 6))
-
-        self.sms_msg_entry = ctk.CTkEntry(r_sms, width=210, height=26, font=ctk.CTkFont(family="Segoe UI", size=9), corner_radius=6)
+        ctk.CTkLabel(card, text="SMS Message", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(2, 3))
+        self.sms_msg_entry = ctk.CTkEntry(card, height=30, fg_color="#f7f8fc", border_color="#e2e6f3", font=ctk.CTkFont(family=FONT_UI, size=10), corner_radius=10)
         self.sms_msg_entry.insert(0, "Your verification code is 849-204.")
-        self.sms_msg_entry.pack(side="left", padx=(0, 6))
+        self.sms_msg_entry.pack(fill="x", padx=14, pady=(0, 8))
 
         ctk.CTkButton(
-            r_sms,
-            text="Send SMS",
-            width=85,
-            height=26,
-            fg_color="#059669",
-            hover_color="#047857",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            command=self._trigger_sms
-        ).pack(side="left", padx=2)
+            card, text="Send SMS Alert", height=28,
+            fg_color="#ecfaf4", hover_color="#d9f5e8", text_color="#059669",
+            border_width=1, border_color="#c7f1dd",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9, command=self._trigger_sms
+        ).pack(fill="x", padx=14, pady=(0, 12))
+
+        # App Lifecycle & Power State
+        ctk.CTkLabel(card, text="App Lifecycle & Power", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"], anchor="w").pack(fill="x", padx=14, pady=(0, 4))
+        r_lc = ctk.CTkFrame(card, fg_color="transparent")
+        r_lc.pack(fill="x", padx=12, pady=(0, 12))
+        r_lc.columnconfigure((0, 1, 2), weight=1, uniform="lc_p")
+        ctk.CTkButton(
+            r_lc, text="Background", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color="#ffffff", text_color=THEME["text_body"],
+            border_width=1, border_color=THEME["border"], hover_color="#f5f6fc",
+            command=self._trigger_background_app,
+        ).grid(row=0, column=0, sticky="ew", padx=2)
+        ctk.CTkButton(
+            r_lc, text="Resume", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color="#ecfaf4", text_color="#059669",
+            border_width=1, border_color="#c7f1dd", hover_color="#d9f5e8",
+            command=self._trigger_resume_app,
+        ).grid(row=0, column=1, sticky="ew", padx=2)
+        self.doze_btn = ctk.CTkButton(
+            r_lc, text="Doze Mode", height=28,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), corner_radius=9,
+            fg_color=THEME["pastel_peach"], text_color="#c2410c",
+            border_width=1, border_color="#fde2c8", hover_color="#fde9d7",
+            command=self._trigger_doze_mode,
+        )
+        self.doze_btn.grid(row=0, column=2, sticky="ew", padx=2)
 
     # -------------------------------------------------------------------------
     # Card 4: Device Display & Context
     # -------------------------------------------------------------------------
     def _build_card_context(self, parent):
-        card = self._create_card(parent, "Display & Device Context", subtitle="Orientation, Theme, Brightness, Scale & GPS")
+        card = self._create_card(parent, "Display & Context", subtitle="Screen · GPS", fill_both=True)
 
         r = ctk.CTkFrame(card, fg_color="transparent")
-        r.pack(fill="x", padx=14, pady=(6, 6))
-
-        ctk.CTkLabel(r, text="Orientation:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 6))
-        for rot_val, rot_lbl in [(0, "Portrait (0°)"), (1, "Landscape (90°)")]:
+        r.pack(fill="x", padx=12, pady=(4, 8))
+        r.columnconfigure((0, 1), weight=1, uniform="ori_p")
+        for col, (rot_val, rot_lbl) in enumerate([(0, "Portrait"), (1, "Landscape")]):
             is_active = (rot_val == 0)
             btn = ctk.CTkButton(
-                r,
-                text=rot_lbl,
-                width=105,
-                height=24,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                corner_radius=6,
-                fg_color=THEME["primary"] if is_active else THEME["bg_box"],
+                r, text=rot_lbl, height=28,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                corner_radius=9,
+                fg_color=THEME["primary"] if is_active else "#ffffff",
                 text_color="#ffffff" if is_active else THEME["text_body"],
                 border_width=1,
                 border_color=THEME["primary"] if is_active else THEME["border"],
                 hover_color=THEME["primary_light"],
                 command=lambda rv=rot_val: self._set_rotation(rv)
             )
-            btn.pack(side="left", padx=2)
+            btn.grid(row=0, column=col, sticky="ew", padx=2)
             self.orientation_buttons[rot_val] = btn
 
-        self.dark_mode_switch = ctk.CTkSwitch(r, text="Dark Mode", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), progress_color=THEME["primary"], command=self._on_dark_mode_switch)
-        self.dark_mode_switch.pack(side="right", padx=6)
+        r_dm = ctk.CTkFrame(card, fg_color="#f7f8fc", corner_radius=10, border_width=1, border_color="#eef0f8", cursor="hand2")
+        r_dm.pack(fill="x", padx=14, pady=(0, 8))
+        dm_lbl = ctk.CTkLabel(r_dm, text="Device Dark Mode", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"])
+        dm_lbl.pack(side="left", padx=10, pady=6)
+        self.dark_mode_switch = ctk.CTkSwitch(r_dm, text="", width=38, switch_width=34, switch_height=18, progress_color=THEME["primary"], command=self._on_dark_mode_switch)
+        self.dark_mode_switch.pack(side="right", padx=10, pady=6)
+        self._bind_recursive(r_dm, "<Button-1>", lambda e: self.dark_mode_switch.toggle(), exclude=(self.dark_mode_switch,))
 
-        r_bri = ctk.CTkFrame(card, fg_color="transparent")
-        r_bri.pack(fill="x", padx=14, pady=(2, 6))
-
-        ctk.CTkLabel(r_bri, text="Brightness:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 6))
-        self.brightness_val_lbl = ctk.CTkLabel(r_bri, text="128", width=34, font=ctk.CTkFont(family="Consolas", size=10, weight="bold"), text_color=THEME["primary"])
-        self.brightness_val_lbl.pack(side="left", padx=(0, 6))
+        r_bri_h = ctk.CTkFrame(card, fg_color="transparent")
+        r_bri_h.pack(fill="x", padx=14, pady=(2, 2))
+        ctk.CTkLabel(r_bri_h, text="Brightness", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left")
+        self.brightness_val_lbl = ctk.CTkLabel(r_bri_h, text="128", width=40, font=ctk.CTkFont(family=FONT_MONO, size=10, weight="bold"), fg_color=THEME["primary_light"], text_color=THEME["primary"], corner_radius=8, padx=6, pady=1)
+        self.brightness_val_lbl.pack(side="right")
 
         self.brightness_slider = ctk.CTkSlider(
-            r_bri, from_=0, to=255, number_of_steps=51, height=14,
-            progress_color="#f59e0b", button_color="#d97706",
+            card, from_=0, to=255, number_of_steps=51, height=14,
+            fg_color="#e8eaf6", progress_color="#f59e0b", button_color="#d97706",
             command=self._on_brightness_slider
         )
         self.brightness_slider.set(128)
-        self.brightness_slider.pack(side="left", fill="x", expand=True, padx=(0, 8))
+        self.brightness_slider.pack(fill="x", padx=14, pady=(2, 6))
+        self.brightness_slider.bind("<ButtonRelease-1>", lambda e: self._apply_brightness_slider())
 
-        for b_val, b_lbl in [(20, "Dim"), (128, "50%"), (255, "Max")]:
+        r_bri_b = ctk.CTkFrame(card, fg_color="transparent")
+        r_bri_b.pack(fill="x", padx=12, pady=(0, 8))
+        r_bri_b.columnconfigure((0, 1, 2, 3), weight=1, uniform="bri_p")
+        for col, (b_val, b_lbl) in enumerate([(20, "Dim"), (128, "50%"), (255, "Max")]):
             ctk.CTkButton(
-                r_bri,
-                text=b_lbl,
-                width=42,
-                height=22,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                corner_radius=5,
-                fg_color=THEME["bg_box"],
-                text_color=THEME["text_body"],
-                border_width=1,
-                border_color=THEME["border"],
-                hover_color=THEME["primary_light"],
+                r_bri_b, text=b_lbl, height=26,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                corner_radius=9, fg_color="#ffffff", text_color=THEME["text_body"],
+                border_width=1, border_color=THEME["border"], hover_color=THEME["primary_light"],
                 command=lambda v=b_val: self._set_brightness(v)
-            ).pack(side="left", padx=2)
-
+            ).grid(row=0, column=col, sticky="ew", padx=2)
         ctk.CTkButton(
-            r_bri,
-            text="Set",
-            width=40,
-            height=22,
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=5,
-            fg_color=THEME["primary"],
-            hover_color=THEME["primary_hover"],
-            text_color="#ffffff",
-            command=self._apply_brightness_slider
-        ).pack(side="left", padx=(4, 0))
+            r_bri_b, text="Set", height=26,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9, fg_color=THEME["primary"], hover_color=THEME["primary_hover"],
+            text_color="#ffffff", command=self._apply_brightness_slider
+        ).grid(row=0, column=3, sticky="ew", padx=2)
 
         r_env = ctk.CTkFrame(card, fg_color="transparent")
-        r_env.pack(fill="x", padx=14, pady=(2, 10))
-
-        ctk.CTkLabel(r_env, text="Font Scale:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(0, 6))
-        for fs_val, fs_lbl in [(1.0, "1.0x"), (1.3, "1.3x")]:
+        r_env.pack(fill="x", padx=12, pady=(0, 12))
+        r_env.columnconfigure((0, 1, 2, 3), weight=1, uniform="env_p")
+        for col, (fs_val, fs_lbl) in enumerate([(1.0, "1.0x"), (1.3, "1.3x")]):
             ctk.CTkButton(
-                r_env,
-                text=fs_lbl,
-                width=46,
-                height=22,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                corner_radius=5,
-                fg_color=THEME["bg_box"],
-                text_color=THEME["text_body"],
-                border_width=1,
-                border_color=THEME["border"],
-                hover_color=THEME["primary_light"],
+                r_env, text=fs_lbl, height=26,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                corner_radius=9, fg_color="#ffffff", text_color=THEME["text_body"],
+                border_width=1, border_color=THEME["border"], hover_color=THEME["primary_light"],
                 command=lambda s=fs_val: self._set_font_scale(s)
-            ).pack(side="left", padx=2)
-
-        ctk.CTkLabel(r_env, text="GPS Shift:", font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), text_color=THEME["text_body"]).pack(side="left", padx=(14, 6))
-        for loc_lbl, lat, lon in [("Colombo", 6.9271, 79.8612), ("London", 51.5074, -0.1278)]:
+            ).grid(row=0, column=col, sticky="ew", padx=2)
+        for col, (loc_lbl, lat, lon) in enumerate([("Colombo", 6.9271, 79.8612), ("London", 51.5074, -0.1278)], start=2):
             ctk.CTkButton(
-                r_env,
-                text=loc_lbl,
-                width=68,
-                height=22,
-                font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                corner_radius=5,
-                fg_color=THEME["bg_box"],
-                text_color=THEME["text_body"],
-                border_width=1,
-                border_color=THEME["border"],
-                hover_color=THEME["primary_light"],
+                r_env, text=loc_lbl, height=26,
+                font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+                corner_radius=9, fg_color="#ffffff", text_color=THEME["text_body"],
+                border_width=1, border_color=THEME["border"], hover_color=THEME["primary_light"],
                 command=lambda la=lat, lo=lon, name=loc_lbl: self._set_gps_preset(la, lo, name)
-            ).pack(side="left", padx=2)
+            ).grid(row=0, column=col, sticky="ew", padx=2)
 
-    def _create_card(self, parent, title, subtitle=None):
-        card = ctk.CTkFrame(parent, fg_color=THEME["bg_card"], corner_radius=14, border_width=1, border_color=THEME["border"])
-        card.pack(fill="x", pady=(0, 10))
+    def _create_card(self, parent, title, subtitle=None, fill_both=False):
+        card = ctk.CTkFrame(parent, fg_color=THEME["bg_card"], corner_radius=18, border_width=1, border_color=THEME["border"])
+        if fill_both:
+            card.pack(fill="both", expand=True)
+        else:
+            card.pack(fill="x", pady=(0, 10))
 
-        head = ctk.CTkFrame(card, fg_color="transparent", height=36, corner_radius=0)
-        head.pack(fill="x", padx=10, pady=(8, 4))
+        head = ctk.CTkFrame(card, fg_color="transparent", height=40, corner_radius=0)
+        head.pack(fill="x", padx=12, pady=(8, 4))
         head.pack_propagate(False)
 
         # Left Brand Accent Pill inside Card Header (Dr. Bliss style)
-        accent_pill = ctk.CTkFrame(head, fg_color=THEME["primary"], width=4, height=16, corner_radius=2)
-        accent_pill.pack(side="left", padx=(6, 8), pady=8)
+        accent_pill = ctk.CTkFrame(head, fg_color=THEME["primary"], width=4, height=18, corner_radius=2)
+        accent_pill.pack(side="left", padx=(4, 8), pady=8)
 
         ctk.CTkLabel(
             head,
             text=title,
-            font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
             text_color=THEME["text_heading"]
         ).pack(side="left", padx=(0, 8))
 
@@ -2044,13 +3304,13 @@ class HeartSimpleApp(ctk.CTk):
             ctk.CTkLabel(
                 head,
                 text=subtitle,
-                font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
+                font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
                 fg_color=THEME["primary_light"],
                 text_color=THEME["primary"],
                 corner_radius=8,
                 padx=9,
                 pady=2
-            ).pack(side="right", padx=6)
+            ).pack(side="right", padx=4)
 
         ctk.CTkFrame(card, fg_color=THEME["border_subtle"], height=1, corner_radius=0).pack(fill="x", padx=14, pady=(0, 6))
 
@@ -2166,8 +3426,8 @@ class HeartSimpleApp(ctk.CTk):
         banner.pack(fill="x", pady=(0, 10))
         b_head = ctk.CTkFrame(banner, fg_color="transparent")
         b_head.pack(fill="x", padx=12, pady=(10, 10))
-        ctk.CTkLabel(b_head, text="C2 · Human Stress-Aware Input Interaction Engine",
-                     font=ctk.CTkFont(family="Segoe UI", size=12, weight="bold"),
+        ctk.CTkLabel(b_head, text="Human Stress-Aware Input Interaction Engine",
+                     font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
                      text_color=THEME["primary"]).pack(side="left")
 
         # ---- ① Run mode & cognitive stress --------------------------------
@@ -2416,13 +3676,13 @@ class HeartSimpleApp(ctk.CTk):
                               border_width=1, border_color=THEME["primary_border"])
         runbar.pack(fill="x", pady=(2, 10))
         ctk.CTkLabel(runbar,
-                     text="①  ▶ RUN C2 ENGINE  maps the app + saves the plan   →   ②  🔁 Replay  re-walks that plan fast as the Scog persona",
-                     font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+                     text="1. Run Interaction Engine to map the app & save plan   →   2. Replay re-walks plan fast as Scout",
+                     font=ctk.CTkFont(family=FONT_UI, size=9, weight="bold"),
                      text_color=THEME["text_body"]).pack(anchor="w", padx=12, pady=(8, 0))
         row1 = ctk.CTkFrame(runbar, fg_color="transparent")
         row1.pack(fill="x", padx=10, pady=(6, 2))
-        self.c2_run_btn = ctk.CTkButton(row1, text="▶  RUN C2 ENGINE  (Map)", height=34, fg_color="#059669",
-                                        hover_color="#047857", font=ctk.CTkFont(size=12, weight="bold"),
+        self.c2_run_btn = ctk.CTkButton(row1, text="Run Interaction Engine (Map)", height=34, fg_color="#059669",
+                                        hover_color="#047857", font=ctk.CTkFont(family=FONT_UI, size=12, weight="bold"),
                                         corner_radius=8, command=self._c2_run_engine)
         self.c2_run_btn.pack(side="left")
         self.c2_stop_btn = ctk.CTkButton(row1, text="■ Stop", height=34, width=70, fg_color=THEME["danger"],
@@ -2794,7 +4054,7 @@ class HeartSimpleApp(ctk.CTk):
         argv, out, plan = self._c2_build_replay_argv()
         base_plan = plan if os.path.isabs(plan) else os.path.join(BIOMETRY_DIR, plan)
         if not os.path.exists(base_plan):
-            self._append_log(f"[C2 REPLAY] no plan at {plan} — run ▶ RUN C2 ENGINE first to map the app")
+            self._append_log(f"[C2 REPLAY] no plan at {plan} — run Interaction Engine (Map) first to map the app")
             self.c2_status.configure(text="✗ no plan (map first)", text_color=THEME["danger"])
             return
         self._c2_out = out
@@ -3393,20 +4653,20 @@ class HeartSimpleApp(ctk.CTk):
             # PHASE 3 & 4: COUPLED CHAOS INJECTION & VISION ORACLE AUDIT
             # -------------------------------------------------------------
             chaos_profiles_keys = [
-                "⚡ Compound Multi-Factor Chaos",
-                "📶 3G Cellular Network Drop",
-                "🔥 High CPU Starvation (95%)",
-                "🪫 Thermal Overheat & 3% Battery",
-                "📞 Aggressive OS Interruption Storm",
-                "🔄 Nominal Baseline (Clean Reset)"
+                "Compound Multi-Factor Chaos",
+                "3G Cellular Network Drop",
+                "High CPU Starvation (95%)",
+                "Thermal Overheat & 3% Battery",
+                "Aggressive OS Interruption Storm",
+                "Nominal Baseline (Clean Reset)"
             ]
             profile_bio_map = {
-                "⚡ Compound Multi-Factor Chaos": {"stress": 0.88, "angle": 60.0, "sigma": 3.20},
-                "📶 3G Cellular Network Drop": {"stress": 0.65, "angle": 45.0, "sigma": 2.40},
-                "🔥 High CPU Starvation (95%)": {"stress": 0.82, "angle": 55.0, "sigma": 2.90},
-                "🪫 Thermal Overheat & 3% Battery": {"stress": 0.72, "angle": 50.0, "sigma": 2.60},
-                "📞 Aggressive OS Interruption Storm": {"stress": 0.78, "angle": 52.0, "sigma": 2.75},
-                "🔄 Nominal Baseline (Clean Reset)": {"stress": 0.05, "angle": 45.0, "sigma": 1.50},
+                "Compound Multi-Factor Chaos": {"stress": 0.88, "angle": 60.0, "sigma": 3.20},
+                "3G Cellular Network Drop": {"stress": 0.65, "angle": 45.0, "sigma": 2.40},
+                "High CPU Starvation (95%)": {"stress": 0.82, "angle": 55.0, "sigma": 2.90},
+                "Thermal Overheat & 3% Battery": {"stress": 0.72, "angle": 50.0, "sigma": 2.60},
+                "Aggressive OS Interruption Storm": {"stress": 0.78, "angle": 52.0, "sigma": 2.75},
+                "Nominal Baseline (Clean Reset)": {"stress": 0.05, "angle": 45.0, "sigma": 1.50},
             }
 
             total_actions = min(12, max(6, len(clickable_elements)))
@@ -3640,7 +4900,7 @@ class HeartSimpleApp(ctk.CTk):
             def _switch_to_kpi():
                 if hasattr(self, "nav_tabs"):
                     self.nav_tabs.set("📊 Empirical KPI & Findings")
-                    self._on_nav_tab_changed("Empirical Findings & KPI")
+                    self._on_nav_tab_changed("📊 Empirical KPI & Findings")
                 if hasattr(self, "report_menu"):
                     self.report_menu.set(live_key)
                     self._on_report_menu_changed(live_key)
@@ -4270,113 +5530,148 @@ class HeartSimpleApp(ctk.CTk):
                 pass
 
 
-    def _generate_phone_screen_mockup(self, target_w=196, target_h=428, touch_point=None, touch_res=None):
-        """Neutral placeholder shown when no real device frame is available.
+    def _generate_phone_screen_mockup(self, target_w=232, target_h=462, touch_point=None, touch_res=None):
+        """Renders a keynote-ready midnight-OLED Android Simulator with radial aurora blooms & TrueType UI."""
+        img = Image.new("RGBA", (target_w, target_h), (10, 15, 28, 255))
+        draw = ImageDraw.Draw(img)
+        for y in range(target_h):
+            t = y / max(1, target_h - 1)
+            r = int(10 + (18 - 10) * t)
+            g = int(15 + (25 - 15) * t)
+            b = int(28 + (48 - 28) * t)
+            draw.line([(0, y), (target_w, y)], fill=(r, g, b, 255))
 
-        Renders a phone frame + "no live screen" card (plus the synthesized
-        touch overlay) rather than any fabricated app content, so nothing here
-        can be mistaken for a real device/app screen or real readings."""
-        img = Image.new("RGBA", (target_w, target_h), (255, 255, 255, 255))
+        # Soft radial aurora blooms (indigo behind radar, teal behind telemetry pod)
+        cxp = target_w // 2
+        cyp = int(target_h * 0.30)
+        glow = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
+        gd = ImageDraw.Draw(glow)
+        for rr, a in ((90, 16), (66, 22), (44, 26)):
+            gd.ellipse([cxp - rr, cyp - rr, cxp + rr, cyp + rr], fill=(99, 102, 241, a))
+        for rr, a in ((96, 10), (68, 15)):
+            gd.ellipse([cxp + 28 - rr, target_h - 76 - rr, cxp + 28 + rr, target_h - 76 + rr], fill=(20, 184, 166, a))
+        img = Image.alpha_composite(img, glow)
         draw = ImageDraw.Draw(img)
 
-        # 1. Top Status Bar (h=22)
-        draw.rectangle([0, 0, target_w, 22], fill=(248, 250, 252, 255))
-        now_time = time.strftime("%H:%M")
-        draw.text((10, 4), now_time, fill=(15, 23, 42, 255))
+        f_title = _get_pil_font(13, bold=True)
+        f_sub = _get_pil_font(10, bold=False)
+        f_chip = _get_pil_font(9, bold=True)
+        f_val = _get_pil_font(11, bold=True)
 
-        # Dynamic Island Pill in center of status bar
-        pill_w = 46
-        pill_h = 12
-        pill_x1 = (target_w - pill_w) // 2
-        draw.rounded_rectangle([pill_x1, 4, pill_x1 + pill_w, 4 + pill_h], radius=6, fill=(15, 23, 42, 255))
-        draw.ellipse([pill_x1 + 6, 7, pill_x1 + 12, 13], fill=(51, 65, 85, 255))
-
-        # 5G & Crisp Vector Signal Bars
-        draw.text((target_w - 68, 4), "5G", fill=(100, 116, 139, 255))
-        sig_x = target_w - 50
-        for bar_i in range(4):
-            bx = sig_x + bar_i * 4
-            bh = 3 + bar_i * 2
-            draw.rectangle([bx, 15 - bh, bx + 2, 15], fill=(100, 116, 139, 255))
-        
-        # Battery Outline & Dynamic Charge Fill
-        bat_level = int(self.bat_slider.get()) if hasattr(self, "bat_slider") else 84
-        draw.rectangle([target_w - 26, 6, target_w - 8, 16], outline=(100, 116, 139, 255), width=1)
-        draw.rectangle([target_w - 8, 9, target_w - 6, 13], fill=(100, 116, 139, 255))
-        bat_fill_w = max(2, int(16 * (bat_level / 100.0)))
-        bat_col = (5, 150, 105, 255) if bat_level > 20 else (220, 38, 38, 255)
-        draw.rectangle([target_w - 25, 7, target_w - 26 + bat_fill_w, 15], fill=bat_col)
-
-        # 2. Body — honest "no live screen" placeholder.
-        # This mock is only shown when there is no real device frame to mirror
-        # (device offline, or the captured frame was all-black). It renders a
-        # neutral status card instead of a fabricated app (previously a fake
-        # "MediGo" patient-vitals screen) so nothing here can be mistaken for
-        # real device or application data.
+        tick = getattr(self, "_boot_anim_tick", 0)
+        boot_msg = getattr(self, "_avd_boot_status", "")
+        boot_pct = int(getattr(self, "_avd_boot_pct", 0))
         is_sim = getattr(self.adb, "is_simulated", True)
-        body_top = 36
-        draw.rounded_rectangle([8, body_top, target_w - 8, body_top + 152], radius=10,
-                               fill=(248, 250, 252, 255), outline=(226, 232, 240, 255))
-        cxp = target_w // 2
-        # Simple phone glyph
-        draw.rounded_rectangle([cxp - 16, body_top + 18, cxp + 16, body_top + 70], radius=6,
-                               outline=(148, 163, 184, 255), width=2)
-        draw.line([cxp - 6, body_top + 64, cxp + 6, body_top + 64], fill=(148, 163, 184, 255), width=2)
-        headline = "No live screen"
-        sub1 = "Connect a device and" if is_sim else "Waiting for device frame"
-        sub2 = "press Stream" if is_sim else "(screen may be off)"
-        draw.text((cxp - len(headline) * 3, body_top + 84), headline, fill=(15, 23, 42, 255))
-        draw.text((cxp - len(sub1) * 3, body_top + 102), sub1, fill=(100, 116, 139, 255))
-        draw.text((cxp - len(sub2) * 3, body_top + 116), sub2, fill=(100, 116, 139, 255))
 
-        # Injected environmental stress is the operator's own input (not device
-        # telemetry), so echoing the live slider values here is accurate.
+        if boot_msg:
+            # Smoothly breathing concentric aurora radar rings
+            phase = (tick % 24) / 24.0
+            for ring_i in range(3):
+                p = (phase + ring_i / 3.0) % 1.0
+                rr = int(26 + p * 44)
+                alpha = max(12, int(115 * (1.0 - p)))
+                draw.ellipse([cxp - rr, cyp - rr, cxp + rr, cyp + rr], outline=(129, 140, 248, alpha), width=2)
+            # Dual counter-rotating neon orbital arcs
+            ang = (tick * 16) % 360
+            draw.arc([cxp - 31, cyp - 31, cxp + 31, cyp + 31], start=ang, end=ang + 115, fill=(129, 140, 248, 255), width=3)
+            draw.arc([cxp - 31, cyp - 31, cxp + 31, cyp + 31], start=(ang + 180) % 360, end=(ang + 275) % 360, fill=(45, 212, 191, 255), width=3)
+        else:
+            phase = getattr(self, "_sim_pulse_phase", 0) % 4
+            for ring_i in range(3):
+                rr = 26 + ring_i * 12 + phase * 2
+                alpha = max(18, 78 - ring_i * 22 - phase * 6)
+                draw.ellipse([cxp - rr, cyp - rr, cxp + rr, cyp + rr], outline=(129, 140, 248, alpha), width=2)
+
+        draw.ellipse([cxp - 24, cyp - 24, cxp + 24, cyp + 24], fill=(25, 34, 60, 240), outline=(129, 140, 248, 200), width=2)
+        draw.rounded_rectangle([cxp - 9, cyp - 15, cxp + 9, cyp + 15], radius=4, outline=(226, 232, 240, 255), width=2)
+        draw.line([cxp - 4, cyp + 10, cxp + 4, cyp + 10], fill=(94, 234, 212, 255), width=2)
+
+        if boot_msg:
+            headline = "Booting Android AVD"
+            dots = "." * ((tick // 4) % 4)
+            sub_txt = f"{boot_msg.rstrip('.')}{dots}"
+            draw.text((cxp, cyp + 64), headline, fill=(248, 250, 252, 255), font=f_title, anchor="mm")
+            draw.text((cxp, cyp + 82), sub_txt, fill=(148, 163, 184, 255), font=f_sub, anchor="mm")
+            # Animated pill progress bar with moving cyan shimmer highlight
+            bar_x1, bar_x2 = 28, target_w - 28
+            bar_y1, bar_y2 = cyp + 98, cyp + 106
+            bar_w = max(20, bar_x2 - bar_x1)
+            draw.rounded_rectangle([bar_x1, bar_y1, bar_x2, bar_y2], radius=4, fill=(30, 41, 59, 255))
+            fill_frac = max(0.06, min(1.0, boot_pct / 100.0))
+            fill_w = max(8, int(bar_w * fill_frac))
+            seg_count = max(1, fill_w // 4)
+            for si in range(seg_count):
+                sx1 = bar_x1 + si * 4
+                sx2 = min(bar_x1 + fill_w, sx1 + 5)
+                t = si / max(1, seg_count - 1)
+                rc = int(99 + (45 - 99) * t)
+                gc = int(102 + (212 - 102) * t)
+                bc = int(241 + (191 - 241) * t)
+                if si == 0 or si == seg_count - 1:
+                    draw.rounded_rectangle([sx1, bar_y1, sx2, bar_y2], radius=4, fill=(rc, gc, bc, 255))
+                else:
+                    draw.rectangle([sx1, bar_y1, sx2, bar_y2], fill=(rc, gc, bc, 255))
+            # Moving shimmer sweep across filled bar
+            sh_pos = ((tick * 5) % max(12, fill_w + 24)) - 12
+            sh_x1 = max(bar_x1, bar_x1 + sh_pos)
+            sh_x2 = min(bar_x1 + fill_w, bar_x1 + sh_pos + 16)
+            if sh_x2 > sh_x1:
+                draw.rounded_rectangle([sh_x1, bar_y1, sh_x2, bar_y2], radius=3, fill=(224, 242, 254, 175))
+            elapsed_s = int(max(0, time.time() - getattr(self, "_avd_boot_start_time", time.time())))
+            draw.text((cxp, cyp + 120), f"{boot_pct}% · {elapsed_s}s", fill=(94, 234, 212, 255), font=f_chip, anchor="mm")
+        else:
+            headline = "Android Simulator" if is_sim else "Waiting for Frame"
+            sub_txt = "Connect USB or Launch AVD" if is_sim else "Check screen wake / lock"
+            draw.text((cxp, cyp + 68), headline, fill=(248, 250, 252, 255), font=f_title, anchor="mm")
+            draw.text((cxp, cyp + 86), sub_txt, fill=(148, 163, 184, 255), font=f_sub, anchor="mm")
+
+        # Sleek dark-glass live stressor telemetry pod with thin accent underlines
         cpu = int(self.cpu_slider.get()) if hasattr(self, "cpu_slider") else 0
-        loss = int(self.loss_slider.get()) if hasattr(self, "loss_slider") else 0
-        draw.text((14, body_top + 166), f"Injected CPU: {cpu}%  |  Loss: {loss}%",
-                  fill=(71, 85, 105, 255))
+        bat = int(self.bat_slider.get()) if hasattr(self, "bat_slider") else 100
+        lat = int(self.lat_slider.get()) if hasattr(self, "lat_slider") else 0
+        net = str(self._active_state.get("bandwidth", "lte")).upper()
+        if net in ("NORMAL (4G/5G)", "LTE", "NORMAL"):
+            net = "5G"
+        elif net == "OFFLINE":
+            net = "OFF"
 
-        # Bottom Virtual Touch Visualizer (if touch was dispatched)
+        card_y1 = target_h - 124
+        card_y2 = target_h - 24
+        draw.rounded_rectangle([14, card_y1, target_w - 14, card_y2], radius=12, fill=(17, 24, 42, 230), outline=(71, 85, 105, 180), width=1)
+        draw.text((24, card_y1 + 10), "ACTIVE STRESSORS", fill=(165, 180, 252, 255), font=f_chip)
+        draw.line([(24, card_y1 + 25), (target_w - 24, card_y1 + 25)], fill=(51, 65, 85, 160), width=1)
+
+        stats = [
+            ("CPU", f"{cpu}%", (244, 114, 182) if cpu >= 75 else (129, 140, 248)),
+            ("BAT", f"{bat}%", (248, 113, 113) if bat <= 15 else (52, 211, 153)),
+            ("RTT", f"{lat}ms", (251, 191, 36) if lat >= 350 else (56, 189, 248)),
+            ("LINK", net, (248, 113, 113) if net == "OFF" else (45, 212, 191)),
+        ]
+        col_w = (target_w - 48) // 2
+        for idx, (lbl, val, col) in enumerate(stats):
+            sx = 24 + (idx % 2) * (col_w + 8)
+            sy = card_y1 + 33 + (idx // 2) * 32
+            draw.text((sx, sy), lbl, fill=(148, 163, 184, 255), font=f_chip)
+            draw.text((sx + 32, sy - 1), val, fill=(241, 245, 249, 255), font=f_val)
+            draw.line([(sx, sy + 18), (sx + col_w - 6, sy + 18)], fill=(*col, 210), width=2)
+
         if touch_point:
             tx, ty = touch_point
             orig_w = getattr(self, "_orig_w", 1080)
             orig_h = getattr(self, "_orig_h", 2400)
-            if tx > target_w or ty > target_h:
-                disp_x = int((tx / orig_w) * target_w)
-                disp_y = int((ty / orig_h) * target_h)
-            else:
-                disp_x = int(tx)
-                disp_y = int(ty)
-
-            disp_x = max(12, min(target_w - 12, disp_x))
-            disp_y = max(26, min(target_h - 26, disp_y))
-
-            # Outer ripple rings
-            draw.ellipse([disp_x - 18, disp_y - 18, disp_x + 18, disp_y + 18], outline=(37, 99, 235, 120), width=1)
-            draw.ellipse([disp_x - 12, disp_y - 12, disp_x + 12, disp_y + 12], outline=(37, 99, 235, 255), width=2)
-            # Inner touch spot
+            disp_x = int((tx / orig_w) * target_w) if (tx > target_w or ty > target_h) else int(tx)
+            disp_y = int((ty / orig_h) * target_h) if (tx > target_w or ty > target_h) else int(ty)
+            disp_x = max(14, min(target_w - 14, disp_x))
+            disp_y = max(28, min(target_h - 28, disp_y))
             is_hit = touch_res.get("is_hit", True) if touch_res else True
-            dot_col = (5, 150, 105, 255) if is_hit else (220, 38, 38, 255)
-            draw.ellipse([disp_x - 4, disp_y - 4, disp_x + 4, disp_y + 4], fill=dot_col)
-            # Crosshair
-            draw.line([disp_x - 18, disp_y, disp_x + 18, disp_y], fill=(37, 99, 235, 200), width=1)
-            draw.line([disp_x, disp_y - 18, disp_x, disp_y + 18], fill=(37, 99, 235, 200), width=1)
+            dot_col = (52, 211, 153, 255) if is_hit else (248, 113, 113, 255)
+            draw.ellipse([disp_x - 16, disp_y - 16, disp_x + 16, disp_y + 16], outline=(129, 140, 248, 180), width=2)
+            draw.ellipse([disp_x - 5, disp_y - 5, disp_x + 5, disp_y + 5], fill=dot_col)
 
-            # Touch tag pill
-            tag_txt = "HIT" if is_hit else "MISS"
-            draw.rounded_rectangle([disp_x + 8, disp_y - 16, disp_x + 46, disp_y + 2], radius=4, fill=(255, 255, 255, 250), outline=dot_col)
-            draw.text((disp_x + 12, disp_y - 13), tag_txt, fill=dot_col)
+        status_txt = f"Connected: {getattr(self.adb, 'device_id', '')[:12]}" if not is_sim else "Simulation Standby"
+        status_col = (52, 211, 153, 255) if not is_sim else (251, 191, 36, 255)
+        draw.text((cxp, target_h - 11), status_txt, fill=status_col, font=f_chip, anchor="mm")
 
-        # Status badge & gesture pill at bottom of mock screen
-        draw.rectangle([0, target_h - 24, target_w, target_h], fill=(248, 250, 252, 255))
-        dev_desc = getattr(self.adb, "device_id", "Simulated")
-        status_txt = f"Connected ({dev_desc[:12]})" if not getattr(self.adb, "is_simulated", True) else "Virtual Device Active"
-        status_col = (5, 150, 105, 255) if not getattr(self.adb, "is_simulated", True) else (217, 119, 6, 255)
-        draw.text((10, target_h - 18), status_txt, fill=status_col)
-
-        # Floating gesture bar pill
-        bar_w = 44
-        bar_x1 = (target_w - bar_w) // 2
         img = self._apply_touch_overlays(img, target_w, target_h)
         return ctk.CTkImage(light_image=img, dark_image=img, size=(target_w, target_h))
 
@@ -4423,40 +5718,39 @@ class HeartSimpleApp(ctk.CTk):
             self.after(35, self._render_touch_animation_frame)
 
     def _draw_status_bar_overlay(self, base_pil, target_w, target_h):
-        """Overlays crisp executive status bar with clock, camera notch, 5G signal, and live dynamic battery bar with percentage."""
+        """Overlays crisp TrueType status bar with clock, Dynamic Island, signal bars, and dynamic battery bar."""
         try:
             base_rgba = base_pil.convert("RGBA")
             overlay = Image.new("RGBA", (target_w, target_h), (0, 0, 0, 0))
             draw = ImageDraw.Draw(overlay)
+            f_sb = _get_pil_font(10, bold=True)
+            f_net = _get_pil_font(9, bold=True)
 
-            # 1. Height & Glass Backdrop
-            # A sleek dark-slate glass scrim across the top ensures high contrast on all wallpapers
-            sb_h = min(24, max(18, int(target_h * 0.052)))
-            draw.rectangle([0, 0, target_w, sb_h], fill=(15, 23, 42, 215))
+            sb_h = min(26, max(22, int(target_h * 0.052)))
+            draw.rectangle([0, 0, target_w, sb_h], fill=(9, 13, 22, 220))
 
-            # 2. Left: Clock
+            # Left: Clock
             curr_time = time.strftime("%H:%M")
-            draw.text((7, 3), curr_time, fill=(248, 250, 252, 255))
+            draw.text((9, sb_h // 2), curr_time, fill=(241, 245, 249, 255), font=f_sb, anchor="lm")
 
-            # 3. Center: Dynamic Island / Camera cutout
-            cw = min(36, max(24, int(target_w * 0.17)))
-            ch = min(11, max(8, int(sb_h * 0.5)))
+            # Center: Dynamic Island / Camera Pill
+            cw = min(44, max(30, int(target_w * 0.19)))
+            ch = 11
             cx = (target_w - cw) // 2
             cy = (sb_h - ch) // 2
             draw.rounded_rectangle([cx, cy, cx + cw, cy + ch], radius=ch // 2, fill=(0, 0, 0, 255))
-            draw.ellipse([cx + 4, cy + 2, cx + 8, cy + 6], fill=(51, 65, 85, 255))
+            draw.ellipse([cx + 5, cy + 2, cx + 11, cy + 8], fill=(38, 48, 68, 255))
 
-            # 4. Right: Network & Signal
+            # Network label
             net_type = "5G"
-            bw = self._active_state.get("bandwidth", "Normal (4G/5G)")
-            if "3G" in str(bw):
+            bw = str(self._active_state.get("bandwidth", "lte")).lower()
+            if "3g" in bw or "hsdpa" in bw:
                 net_type = "3G"
-            elif "Edge" in str(bw) or "2G" in str(bw):
+            elif "edge" in bw or "2g" in bw:
                 net_type = "E"
-            elif "Offline" in str(bw):
+            elif "offline" in bw:
                 net_type = "X"
 
-            # Battery level and charging status
             bat_level = int(self.__dict__.get("_active_state", {}).get("battery", 100))
             bat_slider = self.__dict__.get("bat_slider")
             if bat_slider is not None:
@@ -4464,45 +5758,32 @@ class HeartSimpleApp(ctk.CTk):
                     bat_level = int(bat_slider.get())
                 except Exception:
                     pass
-            is_charging = bool(self.__dict__.get("_active_state", {}).get("battery_charging", True))
 
-            # Render right elements from right to left
-            # Battery Capsule:
-            cap_w = 20
-            cap_h = 10
-            cap_x2 = target_w - 7
+            # Battery capsule (rightmost)
+            cap_w, cap_h = 20, 10
+            cap_x2 = target_w - 9
             cap_x1 = cap_x2 - cap_w
             cap_y1 = (sb_h - cap_h) // 2
             cap_y2 = cap_y1 + cap_h
-
-            # Battery outline & terminal
             draw.rounded_rectangle([cap_x1, cap_y1, cap_x2, cap_y2], radius=2, outline=(226, 232, 240, 255), width=1)
-            draw.rectangle([cap_x2, cap_y1 + 2, cap_x2 + 2, cap_y2 - 2], fill=(226, 232, 240, 255))
+            draw.rectangle([cap_x2, cap_y1 + 3, cap_x2 + 2, cap_y2 - 3], fill=(226, 232, 240, 255))
 
-            # Fill bar
-            inner_w = cap_w - 3
-            fill_w = max(1, int(inner_w * (bat_level / 100.0)))
-            if bat_level > 20:
-                bat_color = (34, 197, 94, 255)  # Emerald Green
-            elif bat_level > 10:
-                bat_color = (245, 158, 11, 255) # Amber
-            else:
-                bat_color = (239, 68, 68, 255)  # Red alert
+            inner_w = cap_w - 4
+            fill_w = max(2, int(inner_w * (bat_level / 100.0)))
+            bat_color = (52, 211, 153, 255) if bat_level > 20 else ((251, 191, 36, 255) if bat_level > 10 else (248, 113, 113, 255))
+            draw.rectangle([cap_x1 + 2, cap_y1 + 2, cap_x1 + 2 + fill_w, cap_y2 - 2], fill=bat_color)
 
-            draw.rectangle([cap_x1 + 1.5, cap_y1 + 1.5, cap_x1 + 1.5 + fill_w, cap_y2 - 1.5], fill=bat_color)
-
-            # Battery % Text
+            # Battery percentage
             pct_str = f"{bat_level}%"
-            text_x = cap_x1 - (len(pct_str) * 6 + 4)
-            draw.text((text_x, 3), pct_str, fill=(248, 250, 252, 255))
+            draw.text((cap_x1 - 4, sb_h // 2), pct_str, fill=(241, 245, 249, 255), font=f_net, anchor="rm")
 
-            # Signal bars & Network text
-            sig_x = text_x - 16
-            draw.text((sig_x - 16, 3), net_type, fill=(203, 213, 225, 255))
+            # Signal bars + network tag
+            sig_right = cap_x1 - 31
             for i in range(4):
-                bx = sig_x + i * 3
-                bh = 2 + i * 2
-                draw.rectangle([bx, cap_y2 - bh, bx + 1.5, cap_y2], fill=(203, 213, 225, 255))
+                bx = sig_right - 14 + i * 4
+                bh = 3 + i * 2
+                draw.rectangle([bx, cap_y2 - bh, bx + 2, cap_y2], fill=(203, 213, 225, 255))
+            draw.text((sig_right - 18, sb_h // 2), net_type, fill=(203, 213, 225, 255), font=f_net, anchor="rm")
 
             return Image.alpha_composite(base_rgba, overlay).convert("RGB")
         except Exception:
@@ -4632,52 +5913,55 @@ class HeartSimpleApp(ctk.CTk):
     # 3. RIGHT COLUMN: LIVE MOBILE PHONE CHASSIS & SCREEN MIRROR
     # =========================================================================
     def _build_phone_mirror_pane(self, parent):
-        # 0. Top Viewport Studio Header Strip (Clean Light Header)
-        vp_head = ctk.CTkFrame(parent, fg_color=THEME["bg_box"], height=32, corner_radius=8, border_width=1, border_color=THEME["border_subtle"])
-        vp_head.pack(fill="x", padx=10, pady=(10, 6))
+        # 0. Top Viewport Studio Header Strip (Clean Emoji-Free Dr. Bliss Header)
+        vp_head = ctk.CTkFrame(parent, fg_color="transparent", height=40, corner_radius=0)
+        vp_head.pack(fill="x", padx=12, pady=(8, 4))
         vp_head.pack_propagate(False)
 
-        accent_vp = ctk.CTkFrame(vp_head, fg_color=THEME["primary"], width=4, height=14, corner_radius=2)
-        accent_vp.pack(side="left", padx=(8, 6), pady=8)
+        accent_vp = ctk.CTkFrame(vp_head, fg_color=THEME["primary"], width=4, height=18, corner_radius=2)
+        accent_vp.pack(side="left", padx=(4, 8), pady=8)
 
         ctk.CTkLabel(
             vp_head,
-            text="📱 LIVE DEVICE VIEWPORT",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+            text="Live Device Viewport",
+            font=ctk.CTkFont(family=FONT_DISPLAY, size=13, weight="bold"),
             text_color=THEME["text_heading"]
         ).pack(side="left", padx=(0, 8))
 
-        ctk.CTkLabel(
+        self.vp_stream_badge = ctk.CTkLabel(
             vp_head,
-            text="⚡ Direct Socket Mirror",
-            font=ctk.CTkFont(family="Consolas", size=8, weight="bold"),
-            fg_color=THEME["primary_light"],
-            text_color=THEME["primary"],
-            corner_radius=4,
-            padx=6,
-            pady=1
-        ).pack(side="right", padx=8)
+            text="● SIMULATOR",
+            font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
+            fg_color="#fff8e1",
+            text_color="#d97706",
+            corner_radius=8,
+            padx=9,
+            pady=2
+        )
+        self.vp_stream_badge.pack(side="right", padx=4)
 
-        # 1. Studio Control Deck (2 Clean Rows so no button ever clips)
-        deck = ctk.CTkFrame(parent, fg_color=THEME["bg_box"], corner_radius=10, border_width=1, border_color=THEME["border"])
-        deck.pack(fill="x", padx=10, pady=(0, 6))
+        ctk.CTkFrame(parent, fg_color=THEME["border_subtle"], height=1, corner_radius=0).pack(fill="x", padx=14, pady=(0, 6))
+
+        # 1. Studio Control Deck (App Row + 2x3 Equal-Width Grid — zero clipping at any width)
+        deck = ctk.CTkFrame(parent, fg_color="#f6f7fc", corner_radius=12, border_width=1, border_color=THEME["border"])
+        deck.pack(fill="x", padx=12, pady=(0, 8))
 
         # Deck Row 1: Target App Selector + Launch + Install APK
-        row1 = ctk.CTkFrame(deck, fg_color="transparent", height=32)
-        row1.pack(fill="x", padx=8, pady=(6, 3))
+        row1 = ctk.CTkFrame(deck, fg_color="transparent", height=34)
+        row1.pack(fill="x", padx=8, pady=(8, 4))
 
         ctk.CTkLabel(
             row1,
-            text="📦 App:",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            text_color=THEME["text_heading"]
-        ).pack(side="left", padx=(2, 6))
+            text="App",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            text_color=THEME["text_muted"]
+        ).pack(side="left", padx=(4, 6))
 
         self.app_selector = ctk.CTkOptionMenu(
             row1,
             values=["(scanning…)"],
-            height=26,
-            width=185,
+            height=30,
+            width=165,
             fg_color="#ffffff",
             button_color=THEME["primary"],
             button_hover_color=THEME["primary_hover"],
@@ -4685,9 +5969,9 @@ class HeartSimpleApp(ctk.CTk):
             dropdown_fg_color="#ffffff",
             dropdown_text_color=THEME["text_heading"],
             dropdown_hover_color=THEME["primary_light"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            dropdown_font=ctk.CTkFont(size=9),
-            corner_radius=6,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            dropdown_font=ctk.CTkFont(family=FONT_UI, size=10),
+            corner_radius=8,
             command=self._c2_on_right_app_change,
         )
         self.app_selector.set("(scanning…)")
@@ -4695,199 +5979,178 @@ class HeartSimpleApp(ctk.CTk):
 
         ctk.CTkButton(
             row1,
-            text="▶ Launch",
-            width=68,
-            height=26,
+            text="Launch",
+            width=66,
+            height=30,
             fg_color=THEME["primary"],
             hover_color=THEME["primary_hover"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=8,
             command=self._launch_selected_app
         ).pack(side="left", padx=2)
 
         ctk.CTkButton(
             row1,
-            text="📥 Install APK",
+            text="Install APK",
             width=84,
-            height=26,
+            height=30,
             fg_color="#ffffff",
             hover_color=THEME["primary_light"],
             text_color=THEME["primary"],
             border_width=1,
             border_color=THEME["primary_border"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=8,
             command=self._install_apk_dialog
         ).pack(side="left", padx=2)
 
-        # Deck Row 2: Mirror Stream + Snap + Vision Eval + Pop-out Controls
-        row2 = ctk.CTkFrame(deck, fg_color="transparent", height=30)
-        row2.pack(fill="x", padx=8, pady=(2, 6))
+        # Deck Grid (2x3 equal-width buttons — never clips)
+        grid_frame = ctk.CTkFrame(deck, fg_color="transparent")
+        grid_frame.pack(fill="x", padx=6, pady=(2, 8))
+        grid_frame.columnconfigure((0, 1, 2), weight=1, uniform="vp")
 
         self.stream_btn = ctk.CTkButton(
-            row2,
-            text="▶ Stream",
-            width=68,
-            height=25,
-            fg_color=THEME["success"],
-            hover_color="#047857",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
+            grid_frame,
+            text="Stream",
+            height=30,
+            fg_color=THEME["pastel_mint"],
+            hover_color="#d9f5e8",
+            text_color="#059669",
+            border_width=1,
+            border_color="#c7f1dd",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9,
             command=self._toggle_stream
         )
-        self.stream_btn.pack(side="left", padx=(0, 3))
+        self.stream_btn.grid(row=0, column=0, sticky="ew", padx=3, pady=3)
 
         ctk.CTkButton(
-            row2,
-            text="📸 Snap",
-            width=56,
-            height=25,
+            grid_frame,
+            text="Snapshot",
+            height=30,
             fg_color="#ffffff",
-            hover_color="#e2e8f0",
-            text_color=THEME["text_heading"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+            hover_color="#f5f6fc",
+            text_color=THEME["text_body"],
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
             border_width=1,
-            border_color=THEME["border"],
-            corner_radius=6,
+            border_color="#e2e6f3",
+            corner_radius=9,
             command=self._refresh_screen_async
-        ).pack(side="left", padx=2)
+        ).grid(row=0, column=1, sticky="ew", padx=3, pady=3)
 
         ctk.CTkButton(
-            row2,
-            text="👁️ Vision Eval",
-            width=82,
-            height=25,
-            fg_color="#2563eb",
-            hover_color="#1d4ed8",
-            text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            command=self._eval_active_mirror_screen
-        ).pack(side="left", padx=2)
-
-        ctk.CTkButton(
-            row2,
-            text="⛶ Pop-Out",
-            width=72,
-            height=25,
-            fg_color="#6366f1",
-            hover_color="#4f46e5",
-            text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
+            grid_frame,
+            text="Pop-Out",
+            height=30,
+            fg_color="#ffffff",
+            hover_color="#f5f6fc",
+            text_color="#4e5670",
+            border_width=1,
+            border_color="#e2e6f3",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9,
             command=self._open_fullscreen_mirror
-        ).pack(side="left", padx=2)
+        ).grid(row=0, column=2, sticky="ew", padx=3, pady=3)
 
-        self.phone_e2e_btn = ctk.CTkButton(
-            row2,
-            text="🚀 E2E",
-            width=64,
-            height=25,
-            fg_color="#4f46e5",
-            hover_color="#4338ca",
-            text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
-            command=self._toggle_e2e_pipeline
-        )
-        self.phone_e2e_btn.pack(side="right", padx=(2, 0))
+        ctk.CTkButton(
+            grid_frame,
+            text="Vision Eval",
+            height=30,
+            fg_color=THEME["primary_light"],
+            hover_color="#e1e0ff",
+            text_color=THEME["primary"],
+            border_width=1,
+            border_color=THEME["primary_border"],
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9,
+            command=self._eval_active_mirror_screen
+        ).grid(row=1, column=0, sticky="ew", padx=3, pady=3)
 
         self.phone_auto_pilot_btn = ctk.CTkButton(
-            row2,
-            text="⚡ Auto-Pilot",
-            width=80,
-            height=25,
-            fg_color="#059669",
-            hover_color="#047857",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=6,
+            grid_frame,
+            text="Auto-Pilot",
+            height=30,
+            fg_color=THEME["pastel_mint"],
+            hover_color="#d9f5e8",
+            text_color="#059669",
+            border_width=1,
+            border_color="#c7f1dd",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9,
             command=self._toggle_auto_pilot
         )
-        self.phone_auto_pilot_btn.pack(side="right", padx=2)
+        self.phone_auto_pilot_btn.grid(row=1, column=1, sticky="ew", padx=3, pady=3)
 
-        # 2. Centered Phone Assembly with Sleek Hardware Side Buttons
+        self.phone_e2e_btn = ctk.CTkButton(
+            grid_frame,
+            text="Run E2E",
+            height=30,
+            fg_color=THEME["primary"],
+            hover_color=THEME["primary_hover"],
+            text_color="#ffffff",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=9,
+            command=self._toggle_e2e_pipeline
+        )
+        self.phone_e2e_btn.grid(row=1, column=2, sticky="ew", padx=3, pady=3)
+
+        # 2. Flagship Titanium Phone Chassis with Flush Right-Edge Hardware Buttons
         chassis_assembly = ctk.CTkFrame(parent, fg_color="transparent")
         chassis_assembly.pack(expand=True, pady=(0, 4))
 
-        # Hardware Side Buttons (Clean Light Tactile Studio Dock)
-        hw_strip = ctk.CTkFrame(chassis_assembly, fg_color=THEME["bg_box"], corner_radius=10, border_width=1, border_color=THEME["border"])
-        hw_strip.pack(side="left", padx=(0, 10), ipady=4, ipadx=3, anchor="center")
-
-        ctk.CTkLabel(hw_strip, text="HW", font=ctk.CTkFont(family="Segoe UI", size=7, weight="bold"), text_color=THEME["text_muted"]).pack(pady=(2, 2))
-
-        ctk.CTkButton(
-            hw_strip,
-            text="PWR",
-            width=38,
-            height=26,
-            fg_color="#ef4444",
-            hover_color="#dc2626",
-            text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
-            corner_radius=6,
-            command=lambda: self._send_key(26)
-        ).pack(pady=3, padx=3)
-
-        ctk.CTkButton(
-            hw_strip,
-            text="VOL+",
-            width=38,
-            height=26,
-            fg_color="#ffffff",
-            hover_color="#e2e8f0",
-            text_color=THEME["text_heading"],
-            border_width=1,
-            border_color=THEME["border"],
-            font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
-            corner_radius=6,
-            command=lambda: self._send_key(24)
-        ).pack(pady=3, padx=3)
-
-        ctk.CTkButton(
-            hw_strip,
-            text="VOL-",
-            width=38,
-            height=26,
-            fg_color="#ffffff",
-            hover_color="#e2e8f0",
-            text_color=THEME["text_heading"],
-            border_width=1,
-            border_color=THEME["border"],
-            font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
-            corner_radius=6,
-            command=lambda: self._send_key(25)
-        ).pack(pady=3, padx=3)
-
-        ctk.CTkButton(
-            hw_strip,
-            text="⛶",
-            width=38,
-            height=26,
-            fg_color="#6366f1",
-            hover_color="#4f46e5",
-            text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            corner_radius=6,
-            command=self._open_fullscreen_mirror
-        ).pack(pady=3, padx=3)
-
-        # Brushed Silver-Slate Titanium Phone Chassis
-        chassis = ctk.CTkFrame(chassis_assembly, fg_color=THEME["phone_frame"], corner_radius=28, border_width=2, border_color="#64748b")
+        # Clean Single Rounded Titanium Bezel (no grey square corner artifact)
+        chassis = ctk.CTkFrame(
+            chassis_assembly, fg_color="#121622", corner_radius=32,
+            border_width=3, border_color="#64748b",
+        )
         chassis.pack(side="left")
 
-        # Phone Screen Container (Outer: 202 x 458 with OLED black backing)
-        screen_frame = ctk.CTkFrame(chassis, fg_color="#000000", corner_radius=20, width=202, height=458)
-        screen_frame.pack(padx=5, pady=5)
+        # Slim top metallic earpiece slit
+        ctk.CTkFrame(chassis, width=38, height=3, fg_color="#334155", corner_radius=2).pack(pady=(5, 2))
+
+        # Enlarged OLED Screen Cavity (236 x 494 with dark backing)
+        screen_frame = ctk.CTkFrame(chassis, fg_color="#090d16", corner_radius=18, width=236, height=494)
+        screen_frame.pack(padx=7, pady=(3, 7))
         screen_frame.pack_propagate(False)
 
-        # Bottom Android Hardware Gesture Bar (Pack bottom first to protect top canvas cavity)
-        nav_bar = ctk.CTkFrame(screen_frame, fg_color="#f8fafc", height=26, corner_radius=0, border_width=1, border_color=THEME["border_subtle"])
-        nav_bar.pack(fill="x", side="bottom")
+        # Sleek Dark OLED Bottom Gesture Bar (matches dark OLED bezel seamlessly)
+        nav_bar = ctk.CTkFrame(screen_frame, fg_color="#0d111a", height=28, corner_radius=10, border_width=0)
+        nav_bar.pack(fill="x", side="bottom", padx=4, pady=(0, 3))
         nav_bar.pack_propagate(False)
+        ctk.CTkFrame(screen_frame, fg_color="#1e293b", height=1, corner_radius=0).pack(fill="x", side="bottom", padx=6)
 
-        ctk.CTkButton(nav_bar, text="◀", width=48, height=20, fg_color="transparent", hover_color="#e2e8f0", text_color="#475569", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), command=lambda: self._send_key(4)).pack(side="left", expand=True)
-        ctk.CTkButton(nav_bar, text="●", width=48, height=20, fg_color="transparent", hover_color="#e2e8f0", text_color=THEME["primary"], font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"), command=lambda: self._send_key(3)).pack(side="left", expand=True)
-        ctk.CTkButton(nav_bar, text="■", width=48, height=20, fg_color="transparent", hover_color="#e2e8f0", text_color="#475569", font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), command=lambda: self._send_key(187)).pack(side="left", expand=True)
+        ctk.CTkButton(nav_bar, text="‹", width=44, height=22, fg_color="transparent", hover_color="#1e293b", text_color="#cbd5e1", font=ctk.CTkFont(family=FONT_UI, size=14, weight="bold"), command=lambda: self._send_key(4)).pack(side="left", expand=True)
+        ctk.CTkButton(nav_bar, text="━", width=44, height=22, fg_color="transparent", hover_color="#1e293b", text_color="#818cf8", font=ctk.CTkFont(family=FONT_UI, size=13, weight="bold"), command=lambda: self._send_key(3)).pack(side="left", expand=True)
+        ctk.CTkButton(nav_bar, text="▢", width=44, height=22, fg_color="transparent", hover_color="#1e293b", text_color="#cbd5e1", font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"), command=lambda: self._send_key(187)).pack(side="left", expand=True)
+        ctk.CTkButton(nav_bar, text="⌃", width=44, height=22, fg_color="transparent", hover_color="#1e293b", text_color="#5eead4", font=ctk.CTkFont(family=FONT_UI, size=13, weight="bold"), command=self._open_app_drawer).pack(side="left", expand=True)
+
+        # Flush Right-Edge Metallic Physical Buttons (VOL+, VOL-, PWR, Pop-Out)
+        edge_btns = ctk.CTkFrame(chassis_assembly, fg_color="transparent")
+        edge_btns.pack(side="left", padx=(3, 0), pady=(96, 0), anchor="n")
+        ctk.CTkButton(
+            edge_btns, text="+", width=22, height=44,
+            fg_color="#334155", hover_color="#475569", text_color="#f1f5f9",
+            font=ctk.CTkFont(family=FONT_UI, size=12, weight="bold"),
+            corner_radius=5, command=lambda: self._send_key(24),
+        ).pack(pady=(0, 4))
+        ctk.CTkButton(
+            edge_btns, text="−", width=22, height=44,
+            fg_color="#334155", hover_color="#475569", text_color="#f1f5f9",
+            font=ctk.CTkFont(family=FONT_UI, size=12, weight="bold"),
+            corner_radius=5, command=lambda: self._send_key(25),
+        ).pack(pady=(0, 12))
+        ctk.CTkButton(
+            edge_btns, text="⏻", width=22, height=52,
+            fg_color="#dc2626", hover_color="#b91c1c", text_color="#ffffff",
+            font=ctk.CTkFont(family=FONT_UI, size=11, weight="bold"),
+            corner_radius=5, command=lambda: self._send_key(26),
+        ).pack(pady=(0, 12))
+        ctk.CTkButton(
+            edge_btns, text="⛶", width=22, height=32,
+            fg_color=THEME["primary"], hover_color=THEME["primary_hover"], text_color="#ffffff",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=5, command=self._open_fullscreen_mirror,
+        ).pack()
 
         # Screen Display Canvas Label (filling edge to edge seamlessly, exactly above nav bar)
         self.screen_mirror_lbl = ctk.CTkLabel(
@@ -4910,100 +6173,88 @@ class HeartSimpleApp(ctk.CTk):
     # 4. BOTTOM TELEMETRY & REAL ADB STREAM LOG (PURE LIGHT CONSOLE)
     # =========================================================================
     def _build_bottom_telemetry(self):
-        dock = ctk.CTkFrame(self, fg_color=THEME["bg_card"], height=138, corner_radius=0, border_width=1, border_color=THEME["border"])
+        dock = ctk.CTkFrame(self, fg_color=THEME["bg_card"], height=106, corner_radius=0, border_width=1, border_color=THEME["border"])
         dock.pack(fill="x", side="bottom")
         dock.pack_propagate(False)
 
-        # Header metrics strip (Clean Daylight Console Header)
-        strip = ctk.CTkFrame(dock, fg_color=THEME["bg_box"], height=32, corner_radius=0, border_width=1, border_color=THEME["border_subtle"])
+        # Header metrics strip (Clean White Console Header)
+        strip = ctk.CTkFrame(dock, fg_color="#ffffff", height=32, corner_radius=0, border_width=0)
         strip.pack(fill="x")
         strip.pack_propagate(False)
+        ctk.CTkFrame(dock, fg_color=THEME["border_subtle"], height=1, corner_radius=0).pack(fill="x")
 
         ctk.CTkLabel(
             strip,
-            text="⚡ LIVE TELEMETRY & ADB CONSOLE",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
+            text="LIVE TELEMETRY & ADB CONSOLE",
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
             text_color=THEME["text_heading"]
         ).pack(side="left", padx=(14, 10))
 
         self.kpi_latency = ctk.CTkLabel(
             strip,
             text="Latency: not measured",
-            font=ctk.CTkFont(family="Consolas", size=9, weight="bold"),
+            font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
             fg_color=THEME["success_bg"],
             text_color=THEME["success"],
-            corner_radius=4,
-            padx=8,
-            pady=1
+            corner_radius=8,
+            padx=9,
+            pady=2
         )
-        self.kpi_latency.pack(side="left", padx=6, pady=5)
+        self.kpi_latency.pack(side="left", padx=6, pady=4)
 
         self.kpi_event_count = ctk.CTkLabel(
             strip,
             text="Recorded: 0 events",
-            font=ctk.CTkFont(family="Consolas", size=9, weight="bold"),
-            fg_color="#ffffff",
+            font=ctk.CTkFont(family=FONT_MONO, size=9, weight="bold"),
+            fg_color="#f5f6fc",
             text_color=THEME["text_muted"],
-            corner_radius=4,
-            padx=8,
-            pady=1
+            corner_radius=8,
+            padx=9,
+            pady=2
         )
-        self.kpi_event_count.pack(side="left", padx=6, pady=5)
+        self.kpi_event_count.pack(side="left", padx=6, pady=4)
 
         ctk.CTkButton(
             strip,
-            text="✕ Clear",
-            width=56,
-            height=22,
+            text="Clear",
+            width=64,
+            height=24,
             fg_color="#ffffff",
-            hover_color="#e2e8f0",
+            hover_color="#f5f6fc",
             text_color=THEME["text_body"],
             border_width=1,
             border_color=THEME["border"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=4,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=8,
             command=self._clear_log
-        ).pack(side="right", padx=(4, 10))
+        ).pack(side="right", padx=(4, 12))
 
         ctk.CTkButton(
             strip,
-            text="📁 Open Folder",
-            width=96,
-            height=22,
+            text="Open Folder",
+            width=102,
+            height=24,
             fg_color="#ffffff",
-            hover_color="#e2e8f0",
+            hover_color="#f5f6fc",
             text_color=THEME["text_heading"],
             border_width=1,
             border_color=THEME["border"],
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=4,
+            font=ctk.CTkFont(family=FONT_UI, size=10, weight="bold"),
+            corner_radius=8,
             command=self._open_export_folder
-        ).pack(side="right", padx=4)
-
-        ctk.CTkButton(
-            strip,
-            text="📊 Export Findings Report",
-            width=152,
-            height=22,
-            fg_color="#059669",
-            hover_color="#047857",
-            text_color="#ffffff",
-            font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-            corner_radius=4,
-            command=self._export_findings_report
         ).pack(side="right", padx=4)
 
         # Monospace execution log text with daylight syntax color tags
         self.activity_log_textbox = ctk.CTkTextbox(
             dock,
-            font=ctk.CTkFont(family="Consolas", size=10),
-            fg_color="#f8fafc",
-            text_color="#0f172a",
+            font=ctk.CTkFont(family=FONT_MONO, size=10),
+            fg_color="#f7f8fc",
+            text_color="#181c32",
             border_width=1,
             border_color=THEME["border_subtle"],
-            corner_radius=6
+            corner_radius=10
         )
-        self.activity_log_textbox.pack(fill="both", expand=True, padx=8, pady=(4, 6))
+        self.activity_log_textbox.pack(fill="both", expand=True, padx=10, pady=(4, 6))
         try:
             tb = self.activity_log_textbox._textbox
             tb.tag_config("LOG_SUCCESS", foreground="#059669")
@@ -5040,10 +6291,23 @@ class HeartSimpleApp(ctk.CTk):
                         self.device_selector.configure(values=["○ No Devices Detected"])
                         self.device_selector.set("○ No Devices Detected")
                         self.dev_battery_lbl.configure(text="Click 'Launch AVD' or connect USB phone")
+                        if hasattr(self, "sidebar_dev_lbl"):
+                            self.sidebar_dev_lbl.configure(text="No Device")
+                            self.sidebar_dev_state.configure(text="● Simulation Ready", text_color=THEME["warning"])
                         self._append_log("[ADB] No active devices found. Simulation ready.")
                         if hasattr(self, "c2_device_lbl"):
                             self._c2_sync_device_label()
-                    self.after(0, _update_offline)
+                        # Auto-boot lightweight headless AVD once on startup if no device attached
+                        if (
+                            not getattr(self, "_auto_avd_triggered", False)
+                            and os.environ.get("HEART_SIMULATION") != "1"
+                            and os.environ.get("HEART_NO_AUTO_AVD") != "1"
+                            and "pytest" not in sys.modules
+                        ):
+                            self._auto_avd_triggered = True
+                            self._append_log("[EMULATOR] No device attached — auto-starting lightweight headless AVD...")
+                            self._launch_avd(auto=True)
+                    self._ui_call(_update_offline)
                     return
 
                 responsive_devs = []
@@ -5072,14 +6336,14 @@ class HeartSimpleApp(ctk.CTk):
                             avd_name = avd_res.stdout.strip() if avd_res.returncode == 0 and avd_res.stdout.strip() else "Pixel AVD"
                         except Exception:
                             avd_name = "Pixel AVD"
-                        lbl = f"🤖 {avd_name} [{d}]"
+                        lbl = f"{avd_name} [{d}]"
                     else:
                         try:
                             m_res = subprocess.run([adb_bin, "-s", d, "shell", "getprop", "ro.product.model"], capture_output=True, text=True, timeout=4)
                             model = m_res.stdout.strip() if m_res.returncode == 0 and m_res.stdout.strip() else d
                         except Exception:
                             model = d
-                        lbl = f"📱 {model} [{d}]"
+                        lbl = f"{model} [{d}]"
                     dev_map[lbl] = d
                     labels.append(lbl)
 
@@ -5137,6 +6401,16 @@ class HeartSimpleApp(ctk.CTk):
             self._switch_to_device(did)
 
     def _switch_to_device(self, dev_id):
+        # Clear any in-flight AVD boot state immediately so header NEVER stays stuck on "Booting..."
+        self._avd_launching = False
+        self._avd_boot_status = ""
+        self._boot_anim_running = False
+        if hasattr(self, "launch_avd_btn"):
+            self.launch_avd_btn.configure(text="Launch AVD", state="normal")
+        self._close_input_shell()
+        self._emu_console_cap_fails = 0
+        self._flash_c1_feedback(f"✓ Connected ({dev_id})", "#059669", "#ecfaf4")
+
         # Immediate UI-thread activation: zero wait for stream mirror
         if hasattr(self.adb, "connect"):
             self.adb.connect(dev_id)
@@ -5152,8 +6426,15 @@ class HeartSimpleApp(ctk.CTk):
         def _worker():
             try:
                 adb_bin = get_adb_binary()
-                is_emu = dev_id.startswith("emulator-")
+                is_emu = bool(dev_id and (str(dev_id).startswith("emulator-") or str(dev_id) in ("127.0.0.1:5555", "localhost:5555")))
                 tag = "AVD Emulator" if is_emu else "USB Hardware"
+
+                if is_emu:
+                    mgr = getattr(self, "_avd_manager", None)
+                    if mgr is not None and hasattr(mgr, "optimize_booted_emulator"):
+                        if mgr.optimize_booted_emulator(adb_bin, dev_id):
+                            self._append_log("[EMULATOR] Applied lightweight display (720x1600) & zero-animation profile.")
+                    self._check_and_dismiss_anr()
 
                 def _prop(name):
                     try:
@@ -5186,7 +6467,13 @@ class HeartSimpleApp(ctk.CTk):
 
                 def _update_ui_fast():
                     self.dev_status_icon.configure(text_color=THEME["success"])
-                    self.dev_battery_lbl.configure(text=f"🔋 {bat_str} • {tag}")
+                    self.dev_battery_lbl.configure(text=f"{bat_str} · {tag}")
+                    if hasattr(self, "sidebar_dev_lbl"):
+                        self.sidebar_dev_lbl.configure(text=dev_name[:20])
+                        self.sidebar_dev_state.configure(
+                            text=f"● Active · {'AVD' if is_emu else 'USB'}",
+                            text_color=THEME["success"],
+                        )
                     self._append_log(f"[DEVICE CONNECTED] Active target: {dev_name} (Android {rel}) [{dev_id}] - {tag}.")
                     self._ensure_device_statusbar(dev_id)
                     self._sample_live_hardware_baseline(dev_id)
@@ -5239,41 +6526,83 @@ class HeartSimpleApp(ctk.CTk):
     # =========================================================================
     # LIVE PHONE SCREEN CAPTURE & STREAMING
     # =========================================================================
-    def _send_adb_input(self, input_cmd):
-        """Send input command instantly and asynchronously to the target Android device without socket collisions or GUI blocking."""
-        dev_id = getattr(self.adb, "device_id", None) or getattr(self.adb, "serial", None) or "emulator-5554"
-        adb_bin = get_adb_binary()
-        parts = input_cmd.strip().split()
-        if not parts:
+    def _ensure_input_worker(self):
+        """Starts the single serial persistent ADB input shell worker thread."""
+        if not hasattr(self, "_input_queue"):
+            self._input_queue = queue.Queue(maxsize=10)
+        if getattr(self, "_input_worker_started", False):
             return
+        self._input_worker_started = True
 
-        if not hasattr(self, "_input_lock"):
-            self._input_lock = threading.Lock()
-
-        def _do_input():
-            if not self._input_lock.acquire(blocking=False):
-                return
-            try:
-                cmd = [adb_bin]
-                if dev_id and not getattr(self.adb, "is_simulated", False):
-                    cmd.extend(["-s", str(dev_id)])
-                cmd.extend(["shell"] + parts)
-                subprocess.run(
+        def _write_persistent(adb_bin, dev_id, cmd_line):
+            proc = getattr(self, "_input_shell_proc", None)
+            cur_dev = getattr(self, "_input_shell_dev", None)
+            if proc is None or proc.poll() is not None or cur_dev != dev_id:
+                self._close_input_shell()
+                cmd = [adb_bin, "-s", str(dev_id), "shell"]
+                proc = subprocess.Popen(
                     cmd,
+                    stdin=subprocess.PIPE,
                     stdout=subprocess.DEVNULL,
                     stderr=subprocess.DEVNULL,
-                    timeout=2.5,
-                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
                 )
+                self._input_shell_proc = proc
+                self._input_shell_dev = dev_id
+            proc.stdin.write(f"{cmd_line}\n".encode("utf-8"))
+            proc.stdin.flush()
+
+        def _worker():
+            while True:
+                try:
+                    adb_bin, dev_id, cmd_line = self._input_queue.get()
+                except Exception:
+                    continue
+                if not cmd_line:
+                    continue
+                try:
+                    _write_persistent(adb_bin, dev_id, cmd_line)
+                except Exception as exc:
+                    self._append_log(f"[INPUT PIPE WARN] {exc} — retrying via single-shot ADB.")
+                    self._close_input_shell()
+                    try:
+                        subprocess.run(
+                            [adb_bin, "-s", str(dev_id), "shell"] + cmd_line.split(),
+                            stdout=subprocess.DEVNULL,
+                            stderr=subprocess.DEVNULL,
+                            timeout=4.0,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000),
+                        )
+                    except Exception as exc2:
+                        self._append_log(f"[INPUT ERROR] {exc2}")
+
+        threading.Thread(target=_worker, daemon=True).start()
+
+    def _send_adb_input(self, input_cmd):
+        """Queues input commands to a persistent ADB shell pipe (no dropped touches, ~20ms dispatch)."""
+        cmd_line = str(input_cmd or "").strip()
+        if not cmd_line:
+            return
+        self._touch_boost_until = time.time() + 2.2
+        if getattr(self.adb, "is_simulated", False):
+            return
+        dev_id = getattr(self.adb, "device_id", None) or getattr(self.adb, "serial", None) or "emulator-5554"
+        adb_bin = get_adb_binary()
+        self._ensure_input_worker()
+        try:
+            self._input_queue.put_nowait((adb_bin, str(dev_id), cmd_line))
+        except queue.Full:
+            try:
+                self._input_queue.get_nowait()
             except Exception:
                 pass
-            finally:
-                self._input_lock.release()
-
-        threading.Thread(target=_do_input, daemon=True).start()
+            try:
+                self._input_queue.put_nowait((adb_bin, str(dev_id), cmd_line))
+            except Exception:
+                pass
 
     def _run_async_stressor(self, name, action_fn, on_done=None):
-        """Run stressor in background thread with 0ms UI blocking."""
+        """Run stressor in background thread with 0ms UI blocking & thread-safe callbacks."""
         def _worker():
             t0 = time.time()
             try:
@@ -5281,10 +6610,10 @@ class HeartSimpleApp(ctk.CTk):
             except Exception as e:
                 self._append_log(f"[{name} ERROR] {e}")
             elapsed = round((time.time() - t0) * 1000, 2)
-            self._update_kpi(elapsed)
+            self._ui_call(lambda ms=elapsed: self._update_kpi(ms))
             if on_done:
-                self.after(0, on_done)
-            self._trigger_settling_refreshes()
+                self._ui_call(on_done)
+            self._ui_call(self._trigger_settling_refreshes)
         threading.Thread(target=_worker, daemon=True).start()
 
     def _trigger_settling_refreshes(self):
@@ -5302,22 +6631,13 @@ class HeartSimpleApp(ctk.CTk):
         def _worker():
             adb_bin = get_adb_binary()
             try:
-                bat = battery_level if battery_level is not None else (int(self.bat_slider.get()) if hasattr(self, "bat_slider") else 100)
-                plug_str = "true" if is_charging else "false"
-                # Enable status bar battery percent and demo mode
-                setup_cmds = [
-                    "settings put system status_bar_show_battery_percent 1",
-                    "settings put secure status_bar_show_battery_percent 1",
-                    "settings put global status_bar_show_battery_percent 1",
-                    "settings put global sysui_demo_allowed 1",
-                    "am broadcast -a com.android.systemui.demo -e command enter",
-                    "am broadcast -a com.android.systemui.demo -e command clock -e hhmm 1200",
-                    f"am broadcast -a com.android.systemui.demo -e command battery -e level {bat} -e plugged {plug_str}",
-                    "am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e fully true",
-                    "am broadcast -a com.android.systemui.demo -e command network -e mobile show -e datatype 5g -e level 4 -e fully true"
-                ]
-                for c in setup_cmds:
-                    subprocess.run([adb_bin, "-s", str(target_dev), "shell", c], capture_output=True, timeout=1.8)
+                # Avoid com.android.systemui.demo broadcasts (causes SystemUI ANR/black flashes on Android 16).
+                # Studio's _draw_status_bar_overlay() already draws clock, Dynamic Island, 5G, and live battery %.
+                subprocess.run(
+                    [adb_bin, "-s", str(target_dev), "shell", "settings put system status_bar_show_battery_percent 1"],
+                    capture_output=True,
+                    timeout=1.8,
+                )
             except Exception:
                 pass
         threading.Thread(target=_worker, daemon=True).start()
@@ -5333,16 +6653,20 @@ class HeartSimpleApp(ctk.CTk):
 
         def _anr_worker():
             try:
-                # 1. Probe focused window for ANR
+                # 1. Probe focused window for ANR (resolution-independent detection & dismissal)
                 res = subprocess.run([adb_bin, "-s", str(dev_id), "shell", "dumpsys", "window", "displays"],
                                      capture_output=True, text=True, timeout=1.8, encoding="utf-8", errors="replace")
                 out = res.stdout.lower()
-                if "application not responding" in out or "isn't responding" in out:
+                if "application not responding" not in out and "isn't responding" not in out and "anr" not in out:
+                    res2 = subprocess.run([adb_bin, "-s", str(dev_id), "shell", "dumpsys", "window", "windows"],
+                                          capture_output=True, text=True, timeout=1.8, encoding="utf-8", errors="replace")
+                    out = res2.stdout.lower()
+                if "application not responding" in out or "isn't responding" in out or "anr" in out:
                     self._last_anr_dismiss_time = time.time()
-                    # Dismiss dialog via Back key and tap 'Close' button
+                    # Resolution-independent dismissal via DPAD_DOWN / ENTER / BACK
+                    subprocess.run([adb_bin, "-s", str(dev_id), "shell", "input keyevent 20"], capture_output=True, timeout=1.0)
+                    subprocess.run([adb_bin, "-s", str(dev_id), "shell", "input keyevent 66"], capture_output=True, timeout=1.0)
                     subprocess.run([adb_bin, "-s", str(dev_id), "shell", "input keyevent 4"], capture_output=True, timeout=1.0)
-                    subprocess.run([adb_bin, "-s", str(dev_id), "shell", "input tap 360 1230"], capture_output=True, timeout=1.0)
-                    subprocess.run([adb_bin, "-s", str(dev_id), "shell", "input tap 640 1508"], capture_output=True, timeout=1.0)
                     self._append_log("[AUTO-HEAL] Dismissed 'System UI isn't responding' ANR dialog.")
                     # Re-broadcast status bar icons
                     self._ensure_device_statusbar(dev_id)
@@ -5396,12 +6720,12 @@ class HeartSimpleApp(ctk.CTk):
         import io
         adb_bin = get_adb_binary()
         dev_id = getattr(self.adb, "device_id", None)
-        is_emu = bool(dev_id and str(dev_id).startswith("emulator-"))
+        is_emu = bool(dev_id and (str(dev_id).startswith("emulator-") or str(dev_id) in ("127.0.0.1:5555", "localhost:5555")))
 
         img = None
-        # Accelerator 1: Direct Emulator Console Socket with 4-way rotating buffers (avoids Windows err 13 file locking)
-        if is_emu:
-            target_dir = os.path.join(ROOT_DIR, "scratch")
+        # Accelerator 1: Direct Emulator Console Socket (auto-bypassed after 2 consecutive headless failures)
+        if is_emu and getattr(self, "_emu_console_cap_fails", 0) < 2:
+            target_dir = _get_writable_scratch_dir()
             os.makedirs(target_dir, exist_ok=True)
             buf_idx = getattr(self, "_stream_buf_idx", 0)
             self._stream_buf_idx = (buf_idx + 1) % 4
@@ -5451,6 +6775,11 @@ class HeartSimpleApp(ctk.CTk):
                 except Exception:
                     pass
 
+            if img is None:
+                self._emu_console_cap_fails = getattr(self, "_emu_console_cap_fails", 0) + 1
+            else:
+                self._emu_console_cap_fails = 0
+
         # Accelerator 2: Direct exec-out screencap -p byte stream (guaranteed reliable fallback)
         if img is None:
             try:
@@ -5467,9 +6796,47 @@ class HeartSimpleApp(ctk.CTk):
 
         return img
 
+    def _map_widget_point_to_device(self, widget, lbl_widget, px, py, target_w, target_h):
+        """DPI-proof mapping from Tkinter widget coordinates (_label or _canvas) to Android device pixels."""
+        orig_w = max(1, int(getattr(self, "_orig_w", 1080)))
+        orig_h = max(1, int(getattr(self, "_orig_h", 2400)))
+        inner_lbl = getattr(lbl_widget, "_label", None)
+        if inner_lbl is not None and widget is inner_lbl:
+            disp_w = max(1.0, float(inner_lbl.winfo_width()))
+            disp_h = max(1.0, float(inner_lbl.winfo_height()))
+            rx = max(0.0, min(disp_w, float(px)))
+            ry = max(0.0, min(disp_h, float(py)))
+        else:
+            try:
+                dpi_scale = float(ctk.ScalingTracker.get_widget_scaling(lbl_widget))
+            except Exception:
+                dpi_scale = 1.0
+            disp_w = max(1.0, float(target_w) * dpi_scale)
+            disp_h = max(1.0, float(target_h) * dpi_scale)
+            try:
+                bw = float(widget.winfo_width())
+                bh = float(widget.winfo_height())
+            except Exception:
+                bw, bh = disp_w, disp_h
+            box_w = max(disp_w, bw)
+            box_h = max(disp_h, bh)
+            off_x = max(0.0, (box_w - disp_w) / 2.0)
+            off_y = max(0.0, (box_h - disp_h) / 2.0)
+            rx = max(0.0, min(disp_w, float(px) - off_x))
+            ry = max(0.0, min(disp_h, float(py) - off_y))
+        dx = int((rx / disp_w) * orig_w)
+        dy = int((ry / disp_h) * orig_h)
+        return max(0, min(orig_w - 1, dx)), max(0, min(orig_h - 1, dy))
+
     def _ensure_mirror_bindings(self):
-        """Ensures that touch, click, drag, and mousewheel events are attached to both the CTkLabel and its inner Tkinter Canvas."""
+        """Ensures that touch, click, drag, and mousewheel events are attached to CTkLabel inner _label and _canvas."""
         if hasattr(self, "screen_mirror_lbl") and self.screen_mirror_lbl.winfo_exists():
+            inner_lbl = getattr(self.screen_mirror_lbl, "_label", None)
+            if inner_lbl and not getattr(self, "_mirror_inner_lbl_bound", False):
+                self._mirror_inner_lbl_bound = True
+                inner_lbl.bind("<ButtonPress-1>", self._on_touch_down, add="+")
+                inner_lbl.bind("<ButtonRelease-1>", self._on_touch_up, add="+")
+                inner_lbl.bind("<MouseWheel>", self._on_mirror_scroll, add="+")
             canvas = getattr(self.screen_mirror_lbl, "_canvas", None)
             if canvas and not getattr(self, "_mirror_canvas_bound", False):
                 self._mirror_canvas_bound = True
@@ -5493,8 +6860,8 @@ class HeartSimpleApp(ctk.CTk):
         # 1. Update Small Phone Chassis Mirror
         if hasattr(self, "screen_mirror_lbl") and self.screen_mirror_lbl.winfo_exists():
             if img is not None:
-                max_w = 198
-                max_h = 432
+                max_w = 232
+                max_h = 462
                 scale = min(max_w / w, max_h / h)
                 target_w = max(40, int(w * scale))
                 target_h = max(40, int(h * scale))
@@ -5535,8 +6902,8 @@ class HeartSimpleApp(ctk.CTk):
                     self.current_mirror_img = ctk_img
                     self.screen_mirror_lbl.configure(image=ctk_img, text="", compound="none")
             else:
-                target_w = 196
-                target_h = 428
+                target_w = 232
+                target_h = 462
                 self._mirror_w = target_w
                 self._mirror_h = target_h
                 mock_img = self._generate_phone_screen_mockup(
@@ -5572,7 +6939,7 @@ class HeartSimpleApp(ctk.CTk):
             return
 
         win = ctk.CTkToplevel(self)
-        win.title("📱 HEART Framework - Mobile Emulator Mirror (Fullscreen / Pop-Out)")
+        win.title("HEART Studio - Live Device Mirror (Pop-Out)")
         win.geometry("520x960+80+30")
         win.minsize(360, 600)
         win.configure(fg_color=THEME["bg_app"])
@@ -5586,7 +6953,7 @@ class HeartSimpleApp(ctk.CTk):
         dev_title = getattr(self.adb, "device_id", "Mobile Target")
         ctk.CTkLabel(
             top_bar,
-            text=f"📱 {dev_title} (Interactive Mirror)",
+            text=f"{dev_title} (Interactive Mirror)",
             font=ctk.CTkFont(family="Segoe UI", size=11, weight="bold"),
             text_color=THEME["text_heading"]
         ).pack(side="left", padx=12)
@@ -5658,21 +7025,13 @@ class HeartSimpleApp(ctk.CTk):
 
         # Interactive touch handling for fullscreen
         def _fs_touch_down(event):
-            win._touch_start = (event.x, event.y, time.time())
+            win._touch_start = (event.x, event.y, time.time(), event.widget)
             try:
                 target_w = getattr(self, "_fs_mirror_w", 480)
                 target_h = getattr(self, "_fs_mirror_h", 860)
-                lbl_w = self.fs_screen_lbl.winfo_width()
-                lbl_h = self.fs_screen_lbl.winfo_height()
-                off_x = max(0, (lbl_w - target_w) / 2)
-                off_y = max(0, (lbl_h - target_h) / 2)
-                orig_w = getattr(self, "_orig_w", 1280)
-                orig_h = getattr(self, "_orig_h", 2856)
-
-                rx = max(0, min(target_w, event.x - off_x))
-                ry = max(0, min(target_h, event.y - off_y))
-                dev_x = int((rx / target_w) * orig_w)
-                dev_y = int((ry / target_h) * orig_h)
+                dev_x, dev_y = self._map_widget_point_to_device(
+                    event.widget, self.fs_screen_lbl, event.x, event.y, target_w, target_h
+                )
                 self._register_touch_event(dev_x, dev_y, is_hit=True, error_dist=0.0, touch_type="tap")
 
                 if hasattr(self, "_last_raw_phone_img") and self._last_raw_phone_img:
@@ -5690,7 +7049,7 @@ class HeartSimpleApp(ctk.CTk):
             if now - getattr(win, "_last_touch_dispatch_time", 0) < 0.08:
                 return
             win._last_touch_dispatch_time = now
-            x1, y1, t1 = win._touch_start
+            x1, y1, t1, start_widget = win._touch_start
             x2, y2, t2 = event.x, event.y, now
             dx = x2 - x1
             dy = y2 - y1
@@ -5699,23 +7058,14 @@ class HeartSimpleApp(ctk.CTk):
             try:
                 target_w = getattr(self, "_fs_mirror_w", 480)
                 target_h = getattr(self, "_fs_mirror_h", 860)
-                lbl_w = self.fs_screen_lbl.winfo_width()
-                lbl_h = self.fs_screen_lbl.winfo_height()
-                off_x = max(0, (lbl_w - target_w) / 2)
-                off_y = max(0, (lbl_h - target_h) / 2)
+                dev_x1, dev_y1 = self._map_widget_point_to_device(
+                    start_widget, self.fs_screen_lbl, x1, y1, target_w, target_h
+                )
+                dev_x2, dev_y2 = self._map_widget_point_to_device(
+                    start_widget, self.fs_screen_lbl, x2, y2, target_w, target_h
+                )
 
-                orig_w = getattr(self, "_orig_w", 1280)
-                orig_h = getattr(self, "_orig_h", 2856)
-
-                def _to_dev(px, py):
-                    rx = max(0, min(target_w, px - off_x))
-                    ry = max(0, min(target_h, py - off_y))
-                    return int((rx / target_w) * orig_w), int((ry / target_h) * orig_h)
-
-                dev_x1, dev_y1 = _to_dev(x1, y1)
-                dev_x2, dev_y2 = _to_dev(x2, y2)
-
-                if dist < 12:
+                if dist < 10:
                     self._send_adb_input(f"input tap {dev_x1} {dev_y1}")
                     try:
                         self._last_bio_touch = (dev_x1, dev_y1)
@@ -5724,34 +7074,43 @@ class HeartSimpleApp(ctk.CTk):
                     except Exception:
                         pass
                 else:
-                    duration_ms = max(80, min(180, int((t2 - t1) * 350)))
-                    self._send_adb_input(f"input swipe {dev_x1} {dev_y1} {dev_x2} {dev_y2} {duration_ms}")
+                    orig_w = max(1, int(getattr(self, "_orig_w", 1080)))
+                    orig_h = max(1, int(getattr(self, "_orig_h", 2400)))
+                    sx1, sy1, sx2, sy2, duration_ms = self._normalize_swipe_gesture(
+                        orig_w, orig_h, dev_x1, dev_y1, dev_x2, dev_y2, t2 - t1
+                    )
+                    self._send_adb_input(f"input swipe {sx1} {sy1} {sx2} {sy2} {duration_ms}")
                     try:
-                        self._register_touch_event(dev_x1, dev_y1, touch_type="swipe", swipe_end=(dev_x2, dev_y2))
+                        self._register_touch_event(sx1, sy1, touch_type="swipe", swipe_end=(sx2, sy2))
                     except Exception:
                         pass
 
+                self._touch_boost_until = time.time() + 2.2
                 self._trigger_settling_refreshes()
             except Exception:
                 pass
 
         def _fs_scroll(event):
             try:
-                orig_w = getattr(self, "_orig_w", 1280)
-                orig_h = getattr(self, "_orig_h", 2856)
+                orig_w = getattr(self, "_orig_w", 1080)
+                orig_h = getattr(self, "_orig_h", 2400)
                 cx = orig_w // 2
                 cy = orig_h // 2
-                scroll_step = int(orig_h * 0.25)
+                scroll_step = int(orig_h * 0.48)
                 if event.delta < 0:
-                    cmd = f"input swipe {cx} {cy + scroll_step // 2} {cx} {cy - scroll_step // 2} 100"
+                    cmd = f"input swipe {cx} {cy + scroll_step // 2} {cx} {cy - scroll_step // 2} 260"
                 else:
-                    cmd = f"input swipe {cx} {cy - scroll_step // 2} {cx} {cy + scroll_step // 2} 100"
+                    cmd = f"input swipe {cx} {cy - scroll_step // 2} {cx} {cy + scroll_step // 2} 260"
                 self._send_adb_input(cmd)
                 self._trigger_settling_refreshes()
             except Exception:
                 pass
 
-        for target in (self.fs_screen_lbl, getattr(self.fs_screen_lbl, "_canvas", None)):
+        for target in (
+            self.fs_screen_lbl,
+            getattr(self.fs_screen_lbl, "_label", None),
+            getattr(self.fs_screen_lbl, "_canvas", None),
+        ):
             if target:
                 target.bind("<ButtonPress-1>", _fs_touch_down, add="+")
                 target.bind("<ButtonRelease-1>", _fs_touch_up, add="+")
@@ -5762,7 +7121,7 @@ class HeartSimpleApp(ctk.CTk):
             self._toggle_stream()
 
     def _stream_loop(self):
-        """Single persistent worker thread for live screen streaming (~10-12 FPS for butter-smooth mirror without GPU/socket starvation)."""
+        """Single persistent worker thread: ~10-12 FPS during touch boost, ~3.8 FPS idle to keep CPU/SurfaceFlinger cool."""
         cycle = 0
         while getattr(self, "live_stream_active", False):
             try:
@@ -5771,14 +7130,15 @@ class HeartSimpleApp(ctk.CTk):
                 self.after(0, lambda im=img: self._update_mirror_widget(im))
 
                 cycle += 1
-                if cycle % 100 == 0:
+                if cycle % 15 == 0:
                     self._check_and_dismiss_anr()
 
                 elapsed = time.time() - t0
-                sleep_time = max(0.040, 0.090 - elapsed)
+                boosted = time.time() < getattr(self, "_touch_boost_until", 0)
+                sleep_time = max(0.08, 0.14 - elapsed) if boosted else max(0.14, 0.28 - elapsed)
                 time.sleep(sleep_time)
             except Exception:
-                time.sleep(0.1)
+                time.sleep(0.18)
 
     def _refresh_screen_async(self, callback=None):
         """On-demand single frame refresh."""
@@ -5816,12 +7176,79 @@ class HeartSimpleApp(ctk.CTk):
     def _toggle_stream(self):
         self.live_stream_active = not getattr(self, "live_stream_active", False)
         self.stream_btn.configure(
-            text="⏹ Stop" if self.live_stream_active else "▶ Stream",
-            fg_color=THEME["danger"] if self.live_stream_active else THEME["success"]
+            text="Stop" if self.live_stream_active else "Stream",
+            fg_color=THEME["danger_light"] if self.live_stream_active else THEME["pastel_mint"],
+            text_color=THEME["danger"] if self.live_stream_active else "#059669",
+            border_color="#f9d4d8" if self.live_stream_active else "#c7f1dd",
         )
+        if hasattr(self, "vp_stream_badge"):
+            if self.live_stream_active:
+                self.vp_stream_badge.configure(text="● LIVE STREAM", fg_color="#ecfaf4", text_color="#059669")
+            else:
+                self.vp_stream_badge.configure(text="● SIMULATOR", fg_color="#fff8e1", text_color="#d97706")
         if self.live_stream_active:
             t = threading.Thread(target=self._stream_loop, daemon=True)
             t.start()
+
+    @staticmethod
+    def _normalize_swipe_gesture(orig_w, orig_h, x1, y1, x2, y2, raw_dt_s=0.25):
+        """Normalizes short desktop mouse drags into reliable Android 16 flings (App Drawer, pages, shade)."""
+        w = max(100, int(orig_w))
+        h = max(100, int(orig_h))
+        dx = x2 - x1
+        dy = y2 - y1
+        duration_ms = max(240, min(360, int(max(0.05, float(raw_dt_s)) * 500)))
+
+        if abs(dy) >= abs(dx) * 1.25:
+            cx = max(60, min(w - 60, int((x1 + x2) / 2)))
+            if dy < 0:
+                min_travel = int(h * 0.52)
+                sy1 = min(int(h * 0.88), max(int(y1), int(h * 0.76)))
+                sy2 = max(int(h * 0.14), sy1 - max(abs(int(dy)), min_travel))
+                return cx, sy1, cx, sy2, duration_ms
+            if y1 < int(h * 0.22):
+                sy1 = max(12, min(int(y1), int(h * 0.04)))
+                sy2 = int(h * 0.68)
+                return cx, sy1, cx, sy2, duration_ms
+            min_travel = int(h * 0.48)
+            sy1 = min(int(y1), int(h * 0.30))
+            sy2 = min(h - 80, sy1 + max(abs(int(dy)), min_travel))
+            return cx, sy1, cx, sy2, duration_ms
+
+        if abs(dx) >= abs(dy) * 1.25:
+            cy = max(80, min(h - 80, int((y1 + y2) / 2)))
+            min_x = int(w * 0.62)
+            if dx < 0:
+                sx1 = max(int(x1), int(w * 0.82))
+                sx2 = max(40, sx1 - max(abs(int(dx)), min_x))
+                return sx1, cy, sx2, cy, duration_ms
+            sx1 = min(int(x1), int(w * 0.18))
+            sx2 = min(w - 40, sx1 + max(abs(int(dx)), min_x))
+            return sx1, cy, sx2, cy, duration_ms
+
+        return (
+            max(10, min(w - 10, int(x1))),
+            max(10, min(h - 10, int(y1))),
+            max(10, min(w - 10, int(x2))),
+            max(10, min(h - 10, int(y2))),
+            duration_ms,
+        )
+
+    def _open_app_drawer(self):
+        """One-click reliable swipe-up gesture to open the Android App Drawer."""
+        orig_w = max(100, int(getattr(self, "_orig_w", 1080)))
+        orig_h = max(100, int(getattr(self, "_orig_h", 2400)))
+        cx = orig_w // 2
+        y1 = int(orig_h * 0.78)
+        y2 = int(orig_h * 0.18)
+        self._append_log("[INPUT GESTURE] Open App Drawer")
+        self._send_adb_input(f"input swipe {cx} {y1} {cx} {y2} 260")
+        try:
+            self._register_touch_event(cx, y1, touch_type="swipe", swipe_end=(cx, y2))
+        except Exception:
+            pass
+        self._touch_boost_until = time.time() + 2.2
+        self._trigger_settling_refreshes()
 
     def _on_mirror_scroll(self, event):
         """Maps desktop mouse wheel scrolling to native Android swipe scrolling with rate-limiting."""
@@ -5835,14 +7262,14 @@ class HeartSimpleApp(ctk.CTk):
             orig_h = getattr(self, "_orig_h", 2400)
             cx = orig_w // 2
             cy = orig_h // 2
-            scroll_step = int(orig_h * 0.28)
+            scroll_step = int(orig_h * 0.48)
             if event.delta < 0:
                 # Wheel rolled downward -> Scroll down (finger drags upward)
-                cmd = f"input swipe {cx} {cy + scroll_step // 2} {cx} {cy - scroll_step // 2} 140"
+                cmd = f"input swipe {cx} {cy + scroll_step // 2} {cx} {cy - scroll_step // 2} 260"
                 self._register_touch_event(cx, cy + scroll_step // 2, touch_type="swipe", swipe_end=(cx, cy - scroll_step // 2))
             else:
                 # Wheel rolled upward -> Scroll up (finger drags downward)
-                cmd = f"input swipe {cx} {cy - scroll_step // 2} {cx} {cy + scroll_step // 2} 140"
+                cmd = f"input swipe {cx} {cy - scroll_step // 2} {cx} {cy + scroll_step // 2} 260"
                 self._register_touch_event(cx, cy - scroll_step // 2, touch_type="swipe", swipe_end=(cx, cy + scroll_step // 2))
             self._send_adb_input(cmd)
             self._trigger_settling_refreshes()
@@ -5850,7 +7277,7 @@ class HeartSimpleApp(ctk.CTk):
             pass
 
     def _on_touch_down(self, event):
-        self._touch_start = (event.x, event.y, time.time())
+        self._touch_start = (event.x, event.y, time.time(), event.widget)
 
     def _on_touch_up(self, event):
         if not hasattr(self, "_touch_start"):
@@ -5859,34 +7286,24 @@ class HeartSimpleApp(ctk.CTk):
         if now - getattr(self, "_last_touch_dispatch_time", 0) < 0.08:
             return  # Debounce duplicate Tkinter parent-child event propagation
         self._last_touch_dispatch_time = now
-        x1, y1, t1 = self._touch_start
+        ts = self._touch_start
+        if len(ts) >= 4:
+            x1, y1, t1, start_widget = ts[0], ts[1], ts[2], ts[3]
+        else:
+            x1, y1, t1, start_widget = ts[0], ts[1], ts[2], event.widget
         x2, y2, t2 = event.x, event.y, now
         dx = x2 - x1
         dy = y2 - y1
         dist = (dx**2 + dy**2)**0.5
 
         try:
-            target_h = getattr(self, "_mirror_h", 410)
-            target_w = getattr(self, "_mirror_w", 185)
+            target_h = getattr(self, "_mirror_h", 462)
+            target_w = getattr(self, "_mirror_w", 232)
             lbl = getattr(self, "screen_mirror_lbl", event.widget)
-            lbl_w = max(target_w, lbl.winfo_width())
-            lbl_h = max(target_h, lbl.winfo_height())
-            off_x = max(0, (lbl_w - target_w) / 2.0)
-            off_y = max(0, (lbl_h - target_h) / 2.0)
+            dev_x1, dev_y1 = self._map_widget_point_to_device(start_widget, lbl, x1, y1, target_w, target_h)
+            dev_x2, dev_y2 = self._map_widget_point_to_device(start_widget, lbl, x2, y2, target_w, target_h)
 
-            orig_w = getattr(self, "_orig_w", 1080)
-            orig_h = getattr(self, "_orig_h", 2400)
-
-            def _to_dev(px, py):
-                rx = max(0.0, min(float(target_w), float(px) - off_x))
-                ry = max(0.0, min(float(target_h), float(py) - off_y))
-                return int((rx / target_w) * orig_w), int((ry / target_h) * orig_h)
-
-            dev_x1, dev_y1 = _to_dev(x1, y1)
-            dev_x2, dev_y2 = _to_dev(x2, y2)
-
-            if dist < 9:
-                # Instant sub-millisecond tap: send to Android device FIRST
+            if dist < 10:
                 self._send_adb_input(f"input tap {dev_x1} {dev_y1}")
                 self._append_log(f"[TOUCH] Tapped screen at ({dev_x1}, {dev_y1})")
                 try:
@@ -5896,15 +7313,19 @@ class HeartSimpleApp(ctk.CTk):
                 except Exception:
                     pass
             else:
-                # Snappy fling swipe: send to Android device FIRST
-                duration_ms = max(90, min(260, int((t2 - t1) * 350)))
-                self._send_adb_input(f"input swipe {dev_x1} {dev_y1} {dev_x2} {dev_y2} {duration_ms}")
-                self._append_log(f"[TOUCH] Swiped ({dev_x1}, {dev_y1}) -> ({dev_x2}, {dev_y2})")
+                orig_w = max(1, int(getattr(self, "_orig_w", 1080)))
+                orig_h = max(1, int(getattr(self, "_orig_h", 2400)))
+                sx1, sy1, sx2, sy2, duration_ms = self._normalize_swipe_gesture(
+                    orig_w, orig_h, dev_x1, dev_y1, dev_x2, dev_y2, t2 - t1
+                )
+                self._send_adb_input(f"input swipe {sx1} {sy1} {sx2} {sy2} {duration_ms}")
+                self._append_log(f"[TOUCH] Swiped ({sx1}, {sy1}) -> ({sx2}, {sy2}) [{duration_ms}ms]")
                 try:
-                    self._register_touch_event(dev_x1, dev_y1, touch_type="swipe", swipe_end=(dev_x2, dev_y2))
+                    self._register_touch_event(sx1, sy1, touch_type="swipe", swipe_end=(sx2, sy2))
                 except Exception:
                     pass
 
+            self._touch_boost_until = time.time() + 2.2
             self._trigger_settling_refreshes()
         except Exception as e:
             self._append_log(f"[TOUCH ERROR] {e}")
@@ -5918,6 +7339,10 @@ class HeartSimpleApp(ctk.CTk):
 
     def _launch_selected_app(self):
         pkg = self.app_selector.get().strip()
+        if not pkg or pkg.startswith("(") or " " in pkg:
+            self._flash_c1_feedback("No target app selected — scan device first", "#d97706", "#fff8e1")
+            self._append_log("[APP RUNNER] No valid app package selected. Connect device & click Scan.")
+            return
         self._append_log(f"[APP RUNNER] Launching '{pkg}' on device...")
         def _launch():
             try:
@@ -6307,7 +7732,7 @@ class HeartSimpleApp(ctk.CTk):
                     # 1. Automatically switch Segmented Navigation to "Empirical Findings & KPI"
                     if hasattr(self, "nav_tabs"):
                         self.nav_tabs.set("📊 Empirical KPI & Findings")
-                        self._on_nav_tab_changed("Empirical Findings & KPI")
+                        self._on_nav_tab_changed("📊 Empirical KPI & Findings")
 
                     # 2. Select the exported findings report in the visual report dropdown
                     findings_key = "Environmental Stressor Chaos & Impact Report"
@@ -6422,6 +7847,7 @@ class HeartSimpleApp(ctk.CTk):
 
     def _apply_cpu(self, val=None):
         pct = int(self.cpu_slider.get()) if val is None else val
+        self._flash_c1_feedback(f"✓ CPU {pct}% applied" if pct > 0 else "✓ CPU reset to Idle", "#5b5ce6" if pct > 0 else "#059669", "#efefff" if pct > 0 else "#ecfaf4")
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.system.set_cpu_load(pct),
                                  lambda: self._append_log(f"[STRESSOR] CPU Load applied: {pct}%"))
 
@@ -6437,8 +7863,9 @@ class HeartSimpleApp(ctk.CTk):
         self._update_telemetry_diff()
         dev_id = getattr(self.adb, "device_id", None)
         tag = "AVD" if (dev_id and dev_id.startswith("emulator-")) else "USB"
-        self.dev_battery_lbl.configure(text=f"🔋 {level}% (Unplugged) • {tag}")
+        self.dev_battery_lbl.configure(text=f"{level}% (Unplugged) · {tag}")
         self._ensure_device_statusbar(dev_id, battery_level=level, is_charging=(not unplugged))
+        self._flash_c1_feedback(f"✓ Battery {level}% ({'Unplugged' if unplugged else 'Charging'})", "#d97706", "#fff8e1")
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.system.set_battery(level=level, unplugged=unplugged),
                                  lambda: self._append_log(f"[STRESSOR] Battery set: {level}%, unplugged={unplugged}"))
 
@@ -6457,10 +7884,11 @@ class HeartSimpleApp(ctk.CTk):
         dev_id = getattr(self.adb, "device_id", None)
         tag = "AVD" if (dev_id and dev_id.startswith("emulator-")) else "USB"
         bat_str = self._baseline_state.get("battery_str", f"{base_bat}%")
-        self.dev_battery_lbl.configure(text=f"🔋 {bat_str} • {tag}")
+        self.dev_battery_lbl.configure(text=f"{bat_str} · {tag}")
         self._ensure_device_statusbar(dev_id, battery_level=base_bat, is_charging=is_chg)
+        self._flash_c1_feedback(f"✓ Battery reset ({base_bat}%)", "#059669", "#ecfaf4")
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.system.reset_battery(),
-                                 lambda: (self._append_log("[STRESSOR] Battery state reset to nominal baseline"), self.after(400, self._sample_live_hardware_baseline)))
+                                 lambda: (self._append_log("[STRESSOR] Battery state reset to nominal baseline"), self._ui_call(lambda: self.after(400, self._sample_live_hardware_baseline))))
 
     def _set_thermal(self, state):
         self._stressors_active = (state != "Nominal")
@@ -6472,7 +7900,8 @@ class HeartSimpleApp(ctk.CTk):
         dev_id = getattr(self.adb, "device_id", None)
         tag = "AVD" if (dev_id and dev_id.startswith("emulator-")) else "USB"
         bat = int(self.bat_slider.get())
-        self.dev_battery_lbl.configure(text=f"🔋 {bat}% • 🌡️ {temp_c} [{state}] • {tag}")
+        self.dev_battery_lbl.configure(text=f"{bat}% · {temp_c} [{state}] · {tag}")
+        self._flash_c1_feedback(f"✓ Thermal: {state} ({temp_c})", "#dc2626" if state == "Critical" else ("#d97706" if state in ("Fair", "Serious") else "#059669"), "#fdf0f2" if state == "Critical" else ("#fff8e1" if state in ("Fair", "Serious") else "#ecfaf4"))
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.system.set_thermal_state(state),
                                  lambda: self._append_log(f"[STRESSOR] Thermal profile applied: {state}"))
 
@@ -6496,6 +7925,7 @@ class HeartSimpleApp(ctk.CTk):
         else:
             fn = lambda: self.orchestrator.network.set_bandwidth_profile(key)
             label = key
+        self._flash_c1_feedback(f"✓ Network: {key.upper()}", "#059669" if key in ("lte", "normal") else "#d97706", "#ecfaf4" if key in ("lte", "normal") else "#fff8e1")
         self._run_async_stressor("STRESSOR", fn,
                                  lambda: self._append_log(f"[STRESSOR] Network bandwidth set to: '{label}'"))
 
@@ -6516,9 +7946,11 @@ class HeartSimpleApp(ctk.CTk):
 
     def _apply_latency(self):
         ms = int(self.lat_slider.get())
+        self._stressors_active = self._stressors_active or (ms > 0)
         self._active_state["latency_ms"] = ms
         self._highlight_latency_button(ms)
         self._update_telemetry_diff()
+        self._flash_c1_feedback(f"✓ RTT latency: {ms} ms", "#5b5ce6" if ms > 0 else "#059669", "#efefff" if ms > 0 else "#ecfaf4")
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.network.inject_latency(ms),
                                  lambda: self._append_log(f"[STRESSOR] Network RTT latency injected: {ms}ms"))
 
@@ -6530,8 +7962,10 @@ class HeartSimpleApp(ctk.CTk):
 
     def _apply_loss(self):
         pct = int(self.loss_slider.get())
+        self._stressors_active = self._stressors_active or (pct > 0)
         self._active_state["packet_loss"] = pct
         self._update_telemetry_diff()
+        self._flash_c1_feedback(f"✓ Packet loss: {pct}%", "#e11d48" if pct > 0 else "#059669", "#fdf0f2" if pct > 0 else "#ecfaf4")
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.network.inject_packet_loss(pct),
                                  lambda: self._append_log(f"[STRESSOR] Packet loss rate injected: {pct}%"))
 
@@ -6540,24 +7974,34 @@ class HeartSimpleApp(ctk.CTk):
         self.lat_val_lbl.configure(text="0 ms")
         self.loss_slider.set(0)
         self.loss_val_lbl.configure(text="0%")
+        self._dns_failed = False
+        if hasattr(self, "dns_fail_btn"):
+            self.dns_fail_btn.configure(fg_color="#ffffff", text_color=THEME["text_body"], border_color=THEME["border"], text="DNS Failure")
         self._active_state["latency_ms"] = 0
         self._active_state["packet_loss"] = 0
         self._active_state["bandwidth"] = "lte"
         self._highlight_bandwidth_button("lte")
         self._highlight_latency_button(0)
         self._update_telemetry_diff()
+        self._flash_c1_feedback("✓ Network reset to nominal", "#059669", "#ecfaf4")
         self._run_async_stressor("STRESSOR", lambda: self.orchestrator.network.revert(),
                                  lambda: self._append_log("[STRESSOR] Network reset to nominal baseline (Full Speed, 0ms delay, 0% drop)"))
 
     def _trigger_call(self):
         num = self.call_num_entry.get().strip() or "+15550192831"
         self._call_active = True
+        self._stressors_active = True
+        if hasattr(self, "call_ring_btn"):
+            self.call_ring_btn.configure(fg_color="#dc2626", text_color="#ffffff", border_color="#dc2626", text="Ringing...")
+        self._flash_c1_feedback(f"✓ Call ringing: {num}", "#e11d48", "#fdf0f2")
         self._append_log(f"[INTERRUPTION] Triggering incoming phone call: {num}...")
         self._run_async_stressor("INTERRUPTION", lambda: self.orchestrator.interruption.trigger_incoming_call(num),
                                  lambda: self._append_log(f"[INTERRUPTION] Incoming phone call ringing: {num}"))
 
     def _end_call(self):
         self._call_active = False
+        if hasattr(self, "call_ring_btn"):
+            self.call_ring_btn.configure(fg_color="#fdf0f2", text_color="#e11d48", border_color="#f9d4d8", text="Ring Call")
         num = getattr(self, "call_num_entry", None)
         num_str = num.get().strip() if num else "+15550192831"
         def _dismiss():
@@ -6565,16 +8009,19 @@ class HeartSimpleApp(ctk.CTk):
                 self.orchestrator.interruption.dismiss_call(num_str)
             elif hasattr(self.orchestrator.interruption, "terminate_call"):
                 self.orchestrator.interruption.terminate_call(num_str)
+        self._flash_c1_feedback("✓ Call ended", "#059669", "#ecfaf4")
         self._run_async_stressor("INTERRUPTION", _dismiss,
                                  lambda: self._append_log(f"[INTERRUPTION] Phone call ended / dismissed: {num_str}"))
 
     def _trigger_sms(self):
         msg = self.sms_msg_entry.get().strip() or "Your verification code is 849-204."
+        self._stressors_active = True
         def _send():
             if hasattr(self.orchestrator.interruption, "send_sms_banner"):
                 self.orchestrator.interruption.send_sms_banner(message=msg, sender="15550192831")
             elif hasattr(self.orchestrator.interruption, "trigger_sms"):
                 self.orchestrator.interruption.trigger_sms("+15550192831", msg)
+        self._flash_c1_feedback("✓ SMS Alert sent", "#059669", "#ecfaf4")
         self._run_async_stressor("INTERRUPTION", _send,
                                  lambda: self._append_log(f"[INTERRUPTION] SMS notification banner posted: '{msg}'"))
 
@@ -6584,13 +8031,123 @@ class HeartSimpleApp(ctk.CTk):
         self._active_state["orientation"] = lbl
         self._highlight_orientation_button(rot)
         self._update_telemetry_diff()
+        self._flash_c1_feedback(f"✓ Orientation: {lbl}", "#5b5ce6", "#efefff")
         self._run_async_stressor("CONTEXT", lambda: self.orchestrator.context.set_orientation(rot),
                                  lambda: self._append_log(f"[CONTEXT] Display orientation set: {lbl}"))
 
     def _on_dark_mode_switch(self):
         val = bool(self.dark_mode_switch.get())
+        self._stressors_active = self._stressors_active or val
+        self._active_state["dark_mode"] = val
+        self._update_telemetry_diff()
+        self._flash_c1_feedback(f"✓ Dark Mode: {'ON' if val else 'OFF'}", "#5b5ce6" if val else "#059669", "#efefff" if val else "#ecfaf4")
         self._run_async_stressor("CONTEXT", lambda: self.orchestrator.context.set_dark_mode(val),
                                  lambda: self._append_log(f"[CONTEXT] Dark Mode set: {val}"))
+
+    def _step_cpu(self, delta: int):
+        cur = int(self.cpu_slider.get()) if hasattr(self, "cpu_slider") else int(self._active_state.get("cpu", 0))
+        nxt = max(0, min(95, cur + int(delta)))
+        self._set_cpu(nxt)
+
+    def _step_latency(self, delta: int):
+        cur = int(self.lat_slider.get()) if hasattr(self, "lat_slider") else int(self._active_state.get("latency_ms", 0))
+        nxt = max(0, min(3000, cur + int(delta)))
+        self._set_latency_val(nxt)
+
+    def _step_loss(self, delta: int):
+        cur = int(self.loss_slider.get()) if hasattr(self, "loss_slider") else int(self._active_state.get("packet_loss", 0))
+        nxt = max(0, min(50, cur + int(delta)))
+        self.loss_slider.set(nxt)
+        self.loss_val_lbl.configure(text=f"{nxt}%")
+        self._active_state["packet_loss"] = nxt
+        self._apply_loss()
+
+    def _step_battery(self, delta: int):
+        cur = int(self.bat_slider.get()) if hasattr(self, "bat_slider") else int(self._active_state.get("battery", 100))
+        nxt = max(3, min(100, cur + int(delta)))
+        if nxt >= 100:
+            self._reset_battery()
+        else:
+            self._set_battery(nxt, True)
+
+    def _cycle_thermal(self):
+        order = ["Nominal", "Fair", "Serious", "Critical"]
+        cur = str(self._active_state.get("thermal", "Nominal"))
+        nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else "Fair"
+        self._set_thermal(nxt)
+
+    def _cycle_network(self):
+        order = ["lte", "3g", "edge", "offline"]
+        cur = str(self._active_state.get("bandwidth", "lte")).lower()
+        if cur in ("normal (4g/5g)", "normal", "4g", "5g"):
+            cur = "lte"
+        elif cur in ("hsdpa", "hspa"):
+            cur = "3g"
+        nxt = order[(order.index(cur) + 1) % len(order)] if cur in order else "3g"
+        self._set_network_profile(nxt)
+
+    def _trigger_ram_pressure(self, pct=85):
+        self._stressors_active = True
+        pkg = self.app_selector.get().strip() if hasattr(self, "app_selector") else ""
+        target_pkg = pkg if (pkg and not pkg.startswith("(") and " " not in pkg) else None
+        if hasattr(self, "ram_lmk_btn"):
+            self.ram_lmk_btn.configure(fg_color="#5b5ce6", text_color="#ffffff", border_color="#5b5ce6", text=f"RAM {int(pct)}%: ON")
+        self._flash_c1_feedback(f"✓ RAM {int(pct)}% LMK injected", "#5b5ce6", "#efefff")
+        self._run_async_stressor("STRESSOR", lambda: self.orchestrator.system.set_ram_pressure(int(pct), target_package=target_pkg),
+                                 lambda: self._append_log(f"[STRESSOR] RAM LMK pressure injected: {int(pct)}% ({target_pkg or 'system'})"))
+
+    def _trigger_disk_io(self, pct=80):
+        self._stressors_active = True
+        if hasattr(self, "disk_io_btn"):
+            self.disk_io_btn.configure(fg_color="#ea580c", text_color="#ffffff", border_color="#ea580c", text="Disk I/O: ON")
+        self._flash_c1_feedback(f"✓ Disk I/O Stall ({int(pct)}%)", "#c2410c", "#fff5ec")
+        self._run_async_stressor("STRESSOR", lambda: self.orchestrator.system.inject_disk_io_bottleneck(int(pct)),
+                                 lambda: self._append_log(f"[STRESSOR] Disk I/O bottleneck injected: {int(pct)}%"))
+
+    def _toggle_dns_failure(self):
+        self._dns_failed = not getattr(self, "_dns_failed", False)
+        state = self._dns_failed
+        self._stressors_active = self._stressors_active or state
+        if hasattr(self, "dns_fail_btn"):
+            if state:
+                self.dns_fail_btn.configure(fg_color="#fdf0f2", text_color="#e11d48", border_color="#f9d4d8", text="DNS Fail: ON")
+            else:
+                self.dns_fail_btn.configure(fg_color="#ffffff", text_color=THEME["text_body"], border_color=THEME["border"], text="DNS Failure")
+        self._flash_c1_feedback(f"✓ DNS Failure: {'ON' if state else 'OFF'}", "#e11d48" if state else "#059669", "#fdf0f2" if state else "#ecfaf4")
+        self._run_async_stressor("STRESSOR", lambda: self.orchestrator.network.simulate_dns_failure(state),
+                                 lambda: self._append_log(f"[STRESSOR] DNS failure simulation: {'ON' if state else 'OFF'}"))
+
+    def _trigger_handover(self):
+        self._stressors_active = True
+        self._flash_c1_feedback("✓ Handover: WiFi -> 4G", "#5b5ce6", "#efefff")
+        self._run_async_stressor("STRESSOR", lambda: self.orchestrator.network.simulate_handover("wifi_only", "data_only"),
+                                 lambda: self._append_log("[STRESSOR] Network handover triggered: WiFi -> 4G"))
+
+    def _trigger_background_app(self):
+        self._stressors_active = True
+        self._flash_c1_feedback("✓ App sent to background", "#d97706", "#fff8e1")
+        self._run_async_stressor("INTERRUPTION", lambda: self.orchestrator.interruption.background_app(),
+                                 lambda: self._append_log("[INTERRUPTION] App moved to background"))
+
+    def _trigger_resume_app(self):
+        pkg = self.app_selector.get() if hasattr(self, "app_selector") else ""
+        if not pkg or "(" in pkg or " " in pkg:
+            pkg = "com.android.settings"
+        self._flash_c1_feedback(f"✓ Resumed: {pkg.split('.')[-1]}", "#059669", "#ecfaf4")
+        self._run_async_stressor("INTERRUPTION", lambda: self.orchestrator.interruption.resume_app(pkg),
+                                 lambda: self._append_log(f"[INTERRUPTION] App resumed: {pkg}"))
+
+    def _trigger_doze_mode(self):
+        self._doze_active = not getattr(self, "_doze_active", False)
+        state = self._doze_active
+        if hasattr(self, "doze_btn"):
+            if state:
+                self.doze_btn.configure(fg_color="#dc2626", text_color="#ffffff", border_color="#dc2626", text="Doze: ON")
+            else:
+                self.doze_btn.configure(fg_color=THEME["pastel_peach"], text_color="#c2410c", border_color="#fde2c8", text="Doze Mode")
+        self._flash_c1_feedback(f"✓ Doze Mode: {'ON' if state else 'OFF'}", "#dc2626" if state else "#059669", "#fdf0f2" if state else "#ecfaf4")
+        self._run_async_stressor("INTERRUPTION", lambda: self.orchestrator.interruption.trigger_doze_mode(state),
+                                 lambda: self._append_log(f"[INTERRUPTION] Doze mode: {'ON' if state else 'OFF'}"))
 
     def _on_brightness_slider(self, val):
         if hasattr(self, "brightness_val_lbl"):
@@ -6607,17 +8164,20 @@ class HeartSimpleApp(ctk.CTk):
             self.brightness_slider.set(lvl)
         if hasattr(self, "brightness_val_lbl"):
             self.brightness_val_lbl.configure(text=f"{lvl}")
+        self._flash_c1_feedback(f"✓ Brightness: {lvl}/255", "#d97706", "#fff8e1")
         self._run_async_stressor("CONTEXT", lambda: self.orchestrator.context.set_brightness(lvl),
                                  lambda: self._append_log(f"[CONTEXT] Screen brightness set: {lvl}/255"))
 
     def _set_font_scale(self, scale):
         sc = float(scale)
         self._stressors_active = True
+        self._flash_c1_feedback(f"✓ Font scale: {sc:.1f}x", "#5b5ce6", "#efefff")
         self._run_async_stressor("CONTEXT", lambda: self.orchestrator.context.set_font_scale(sc),
                                  lambda: self._append_log(f"[CONTEXT] Font scale set: {sc:.1f}x"))
 
     def _set_gps_preset(self, lat, lon, label="Preset"):
         self._stressors_active = True
+        self._flash_c1_feedback(f"✓ GPS -> {label}", "#5b5ce6", "#efefff")
         self._run_async_stressor("CONTEXT", lambda: self.orchestrator.context.set_gps_location(lat, lon),
                                  lambda: self._append_log(f"[CONTEXT] GPS shifted to {label} ({lat:.4f}, {lon:.4f})"))
 
@@ -6627,6 +8187,13 @@ class HeartSimpleApp(ctk.CTk):
         if not p:
             return
         self._apply_env_profile(choice)
+        itype_raw = str(p.get("interruption", "None"))
+        if "Call" in itype_raw:
+            itype_val = "Incoming Call"
+        elif p.get("battery", 100) <= 10 or "Battery" in itype_raw:
+            itype_val = "Low Battery"
+        else:
+            itype_val = "None"
         payload = {
             "cpuStress": p.get("cpu", 0),
             "ramStress": p.get("ram", 0),
@@ -6636,7 +8203,7 @@ class HeartSimpleApp(ctk.CTk):
             "packetLoss": p.get("packet_loss", 0),
             "dnsFailure": p.get("dns_failure", False),
             "networkProfile": p.get("network", "wifi"),
-            "interruptionType": "Low Battery" if p.get("battery", 100) <= 10 else "None",
+            "interruptionType": itype_val,
         }
         result_holder = {}
 
@@ -6673,114 +8240,222 @@ class HeartSimpleApp(ctk.CTk):
                     except Exception:
                         pass
 
-    def _launch_avd(self):
+    def _launch_avd(self, auto: bool = False, cold_fallback: bool = False):
+        if getattr(self, "_avd_launching", False) and not cold_fallback:
+            self._flash_c1_feedback("AVD boot already in progress...", "#d97706", "#fff8e1")
+            return
+        self._avd_launching = True
+        if not cold_fallback:
+            self._avd_fallback_attempted = False
+        self._avd_boot_start_time = time.time()
+        self._boot_anim_tick = 0
+        self._avd_boot_pct = 5
+        self._last_raw_phone_img = None
+        self._avd_boot_status = "Starting QEMU Engine"
+        if not getattr(self, "_boot_anim_running", False):
+            self._boot_anim_running = True
+            self.after(40, self._tick_boot_animation)
+        if hasattr(self, "launch_avd_btn"):
+            self.launch_avd_btn.configure(text="Booting...", state="disabled")
+        self._flash_c1_feedback("Booting lightweight headless AVD...", "#5b5ce6", "#efefff")
         adb_bin = get_adb_binary()
         emu_bin = get_emulator_binary()
-        self._append_log("[EMULATOR] Checking Android Virtual Device...")
+        self._append_log("[EMULATOR] Preparing lightweight Android Virtual Device...")
+
+        def _finish_btn():
+            self._avd_launching = False
+            if hasattr(self, "launch_avd_btn"):
+                self.launch_avd_btn.configure(text="Launch AVD", state="normal")
 
         def _launch_worker():
-            try:
-                res = subprocess.run([adb_bin, "devices"], capture_output=True, text=True, timeout=4)
-                for line in res.stdout.splitlines():
-                    parts = line.split()
-                    if len(parts) >= 2 and parts[0].startswith("emulator-"):
-                        emu_id = parts[0]
-                        if parts[1] == "device":
-                            try:
-                                boot_chk = subprocess.run([adb_bin, "-s", emu_id, "shell", "getprop", "sys.boot_completed"],
-                                                          capture_output=True, text=True, timeout=2.5)
-                                if boot_chk.returncode == 0 and boot_chk.stdout.strip() == "1":
-                                    self._append_log(f"[EMULATOR] AVD is already running ({emu_id}). Switching active display to AVD now...")
-                                    self.after(0, lambda eid=emu_id: self._scan_device_and_apps(preferred_id=eid))
-                                    return
-                            except subprocess.TimeoutExpired:
-                                self._append_log(f"[EMULATOR] Hung ADB transport on {emu_id}. Terminating and recovering...")
-                        self._append_log(f"[EMULATOR] Stale/hung AVD detected ({emu_id}). Terminating and recovering...")
-                        try:
-                            subprocess.run(["taskkill", "/F", "/IM", "qemu-system-x86_64.exe"], capture_output=True)
-                            subprocess.run(["taskkill", "/F", "/IM", "emulator.exe"], capture_output=True)
-                            subprocess.run([adb_bin, "kill-server"], capture_output=True)
-                            subprocess.run([adb_bin, "start-server"], capture_output=True)
-                        except Exception:
-                            pass
-                        break
-            except Exception:
-                pass
+            mgr = getattr(self, "_avd_manager", None)
+            # 1. Reuse already-booted responsive emulator immediately
+            if mgr is not None:
+                healthy_id = mgr.has_healthy_emulator(adb_bin)
+                if healthy_id:
+                    self._avd_boot_status = ""
+                    self._append_log(f"[EMULATOR] Healthy AVD already running ({healthy_id}). Connecting now...")
+                    self._ui_call(lambda eid=healthy_id: (_finish_btn(), self._scan_device_and_apps(preferred_id=eid)))
+                    return
 
             if not shutil.which(emu_bin) and not os.path.exists(emu_bin):
+                self._avd_boot_status = ""
                 self._append_log("[EMULATOR] Android Emulator binary not found on PC.")
-                self.after(0, lambda: messagebox.showinfo(
-                    "Android Emulator Not Installed",
-                    "Android Studio / Emulator (AVD) is not installed on this PC.\n\n"
-                    "Click 'Re-Scan Device' if a physical phone is connected."))
+                self._ui_call(_finish_btn)
+                if not auto:
+                    self._ui_call(lambda: messagebox.showinfo(
+                        "Android Emulator Not Installed",
+                        "Android Studio / Emulator (AVD) is not installed on this PC.\n\n"
+                        "Connect a physical Android phone with USB Debugging enabled and click Scan."))
                 return
 
-            target_avd = "Pixel_9_Pro"
             try:
-                avd_res = subprocess.run([emu_bin, "-list-avds"], capture_output=True, text=True, timeout=5)
-                avd_list = [l.strip() for l in avd_res.stdout.splitlines() if l.strip()]
-                if avd_list:
-                    if "Pixel_9_Pro" in avd_list:
-                        target_avd = "Pixel_9_Pro"
-                    elif "Medium_Phone_API_36.1" in avd_list:
-                        target_avd = "Medium_Phone_API_36.1"
-                    elif "Medium_Phone" in avd_list:
-                        target_avd = "Medium_Phone"
-                    else:
-                        target_avd = avd_list[0]
-            except Exception:
-                pass
-
-            self._clean_avd_locks(target_avd, purge_snapshot=True)
-            self._append_log(f"[EMULATOR] Launching '{target_avd}' with Host GPU acceleration...")
-            try:
-                cmd = [emu_bin, "-avd", target_avd, "-no-snapshot-load", "-gpu", "host", "-no-boot-anim"]
-                self._emu_proc = _orig_subprocess_popen(
-                    cmd,
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    creationflags=getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-                )
-                self.after(1500, self._poll_for_emulator)
+                log_path = os.path.join(_get_writable_scratch_dir(), "emu_launch.log")
+                gpu_ov = "swiftshader_indirect" if cold_fallback else None
+                if mgr is not None:
+                    self._append_log(
+                        f"[EMULATOR] Cleaning zombie processes & locks ({'cold software-GPU fallback' if cold_fallback else 'fast lightweight mode'})..."
+                    )
+                    proc, target_avd, prof = mgr.launch(
+                        emu_bin=emu_bin,
+                        adb_bin=adb_bin,
+                        log_path=log_path,
+                        headless=True,
+                        cold_boot=cold_fallback,
+                        gpu_override=gpu_ov,
+                    )
+                    if not target_avd:
+                        self._avd_boot_status = ""
+                        self._append_log("[EMULATOR] No AVD images found on this PC. Create one in Android Studio or plug a USB phone.")
+                        self._ui_call(_finish_btn)
+                        return
+                    self._emu_proc = proc
+                    self._avd_boot_status = f"{target_avd} ({prof['ram_mb']}MB · {prof['cores']} cores · {prof['gpu']})"
+                    self._append_log(
+                        f"[EMULATOR] Started headless '{target_avd}' — {prof['ram_mb']}MB RAM, {prof['cores']} cores, gpu={prof['gpu']}, log=scratch/emu_launch.log"
+                    )
+                else:
+                    self._clean_avd_locks("Pixel_9_Pro", purge_snapshot=cold_fallback)
+                    cmd = [emu_bin, "-avd", "Pixel_9_Pro", "-memory", "1536", "-cores", "2", "-gpu", gpu_ov or "auto", "-no-window", "-no-audio", "-no-boot-anim", "-no-metrics"]
+                    if cold_fallback:
+                        cmd.append("-no-snapshot-load")
+                    popen_kw = dict(stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                    if sys.platform == "win32":
+                        popen_kw["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+                        si = subprocess.STARTUPINFO()
+                        si.dwFlags |= getattr(subprocess, "STARTF_USESHOWWINDOW", 0x00000001)
+                        si.wShowWindow = 0  # SW_HIDE
+                        popen_kw["startupinfo"] = si
+                    self._emu_proc = _orig_subprocess_popen(cmd, **popen_kw)
+                    self._avd_boot_status = "Starting emulator..."
+                self._ui_call(lambda: self._update_mirror_widget(None))
+                self._ui_call(lambda: self.after(1500, self._poll_for_emulator))
             except Exception as e:
-                self.after(0, lambda err=e: messagebox.showerror("AVD Error", f"Failed to start emulator:\n{err}"))
+                self._avd_boot_status = ""
+                self._append_log(f"[EMULATOR ERROR] {e}")
+                self._ui_call(_finish_btn)
+                if not auto:
+                    self._ui_call(lambda err=e: messagebox.showerror("AVD Error", f"Failed to start emulator:\n{err}"))
 
         threading.Thread(target=_launch_worker, daemon=True).start()
 
+    def _tick_boot_animation(self):
+        """Drives smooth ~12.5 FPS neon orbital & shimmer boot animation until AVD comes online."""
+        if not getattr(self, "_avd_launching", False):
+            self._boot_anim_running = False
+            return
+        try:
+            if not self.winfo_exists():
+                self._boot_anim_running = False
+                return
+        except Exception:
+            self._boot_anim_running = False
+            return
+
+        self._boot_anim_tick = getattr(self, "_boot_anim_tick", 0) + 1
+        elapsed = int(max(0, time.time() - getattr(self, "_avd_boot_start_time", time.time())))
+        self._avd_boot_pct = min(95, int(8 + 87 * (1.0 - math.exp(-elapsed / 26.0))))
+        if elapsed < 8:
+            stage = "Starting QEMU Engine"
+        elif elapsed < 22:
+            stage = "Booting Android Kernel"
+        elif elapsed < 40:
+            stage = "Starting System Services"
+        else:
+            stage = "Optimizing 720p Viewport"
+        cur_status = str(getattr(self, "_avd_boot_status", ""))
+        if not any(k in cur_status.lower() for k in ("retry", "error", "timed out")):
+            self._avd_boot_status = stage
+
+        if getattr(self, "_last_raw_phone_img", None) is None or getattr(self.adb, "is_simulated", True):
+            self._update_mirror_widget(None)
+
+        self.after(80, self._tick_boot_animation)
+
     def _poll_for_emulator(self, attempts=0):
+        if not getattr(self, "_avd_launching", False):
+            return
+        # Early crash detection or 90s slow-boot fallback -> retry once with cold software-GPU
+        proc = getattr(self, "_emu_proc", None)
+        proc_exited = (proc is not None and proc.poll() is not None)
+        if proc_exited or (attempts == 45 and not getattr(self, "_avd_fallback_attempted", False)):
+            if not getattr(self, "_avd_fallback_attempted", False):
+                self._avd_fallback_attempted = True
+                reason = "early exit" if proc_exited else "slow startup"
+                self._avd_boot_status = "Retrying safe boot"
+                self._append_log(f"[EMULATOR] {reason} detected — retrying with safe software-GPU cold boot...")
+                self._launch_avd(auto=True, cold_fallback=True)
+                return
+
         if attempts > 75:
-            self._append_log("[EMULATOR] AVD launch wait timed out.")
+            self._avd_boot_status = ""
+            self._avd_launching = False
+            self._boot_anim_running = False
+            if hasattr(self, "launch_avd_btn"):
+                self.launch_avd_btn.configure(text="Launch AVD", state="normal")
+            self._append_log("[EMULATOR] AVD launch timed out. Check scratch/emu_launch.log for details.")
+            self._flash_c1_feedback("AVD boot timed out — check log", "#dc2626", "#fdf0f2")
             return
 
         def _poll_worker():
             adb_bin = get_adb_binary()
+            mgr = getattr(self, "_avd_manager", None)
             found_emu = None
             try:
                 res = subprocess.run([adb_bin, "devices"], capture_output=True, text=True, timeout=3)
                 for line in res.stdout.splitlines():
                     parts = line.split()
-                    if len(parts) >= 2 and parts[0].startswith("emulator-"):
+                    if len(parts) >= 2 and (parts[0].startswith("emulator-") or parts[0] in ("127.0.0.1:5555", "localhost:5555")):
                         if parts[1] == "offline":
-                            subprocess.run([adb_bin, "reconnect", "offline"], capture_output=True, timeout=2)
+                            if parts[0] in ("127.0.0.1:5555", "localhost:5555"):
+                                subprocess.run([adb_bin, "disconnect", parts[0]], capture_output=True, timeout=2)
+                            else:
+                                subprocess.run([adb_bin, "reconnect", "offline"], capture_output=True, timeout=2)
                         elif parts[1] == "device":
                             boot_res = subprocess.run([adb_bin, "-s", parts[0], "shell", "getprop", "sys.boot_completed"],
                                                       capture_output=True, text=True, timeout=2.5)
                             if boot_res.stdout.strip() == "1":
                                 found_emu = parts[0]
                                 break
+                # If emulator port 5555 is already listening but ADB missed it (TIME_WAIT), reset ADB server
+                if not found_emu and mgr is not None and attempts in (5, 10, 15, 20, 25, 30, 35):
+                    if mgr.is_port_listening(5555):
+                        found_emu = mgr.ensure_adb_sees_emulator(adb_bin, port=5555)
             except Exception:
                 pass
 
             if found_emu:
-                self._append_log(f"[EMULATOR] AVD online and ready ({found_emu}). Switching active mirror to AVD.")
-                self.after(0, lambda eid=found_emu: self._scan_device_and_apps(preferred_id=eid))
+                def _on_boot_ready():
+                    self._avd_boot_status = ""
+                    self._avd_launching = False
+                    self._boot_anim_running = False
+                    if hasattr(self, "launch_avd_btn"):
+                        self.launch_avd_btn.configure(text="Launch AVD", state="normal")
+                    self._flash_c1_feedback(f"✓ AVD Ready ({found_emu})", "#059669", "#ecfaf4")
+                    self._append_log(f"[EMULATOR] Headless AVD online and ready ({found_emu}). Streaming inside Studio viewport.")
+                    self._scan_device_and_apps(preferred_id=found_emu)
+                self._ui_call(_on_boot_ready)
             else:
-                self.after(2000, lambda: self._poll_for_emulator(attempts + 1))
+                self._ui_call(lambda: self.after(2000, lambda: self._poll_for_emulator(attempts + 1)))
 
         threading.Thread(target=_poll_worker, daemon=True).start()
 
     def _reset_all_stressors(self):
         self._stressors_active = False
+        self._dns_failed = False
+        self._doze_active = False
+        if hasattr(self, "dns_fail_btn"):
+            self.dns_fail_btn.configure(fg_color="#ffffff", text_color=THEME["text_body"], border_color=THEME["border"], text="DNS Failure")
+        if hasattr(self, "doze_btn"):
+            self.doze_btn.configure(fg_color=THEME["pastel_peach"], text_color="#c2410c", border_color="#fde2c8", text="Doze Mode")
+        if hasattr(self, "call_ring_btn"):
+            self.call_ring_btn.configure(fg_color="#fdf0f2", text_color="#e11d48", border_color="#f9d4d8", text="Ring Call")
+        if hasattr(self, "ram_lmk_btn"):
+            self.ram_lmk_btn.configure(fg_color=THEME["primary_light"], text_color=THEME["primary"], border_color=THEME["primary_border"], text="RAM 85% LMK")
+        if hasattr(self, "disk_io_btn"):
+            self.disk_io_btn.configure(fg_color=THEME["pastel_peach"], text_color="#c2410c", border_color="#fde2c8", text="Disk I/O Stall")
+        self._call_active = False
+        self._flash_c1_feedback("✓ Reset to Nominal", "#059669", "#ecfaf4")
         base = getattr(self, "_baseline_state", {})
         base_bat = int(base.get("battery", 100))
         self.cpu_slider.set(0)
@@ -6802,18 +8477,24 @@ class HeartSimpleApp(ctk.CTk):
         self._highlight_orientation_button(0)
         self._update_telemetry_diff()
         if hasattr(self, "env_profile_selector"):
-            nominal_key = "🔄 Nominal Baseline (Clean Reset)"
+            nominal_key = "Nominal Baseline (Clean Reset)"
             if nominal_key in self.ENV_PROFILES:
                 self.env_profile_selector.set(nominal_key)
                 self._update_profile_preview(nominal_key)
         if hasattr(self, "prof_status_lbl"):
             self.prof_status_lbl.configure(text="Baseline Nominal", text_color=THEME["success"])
+        if hasattr(self, "hero_status_lbl"):
+            self.hero_status_lbl.configure(text="Ready · Select a Chaos Scenario")
+        if hasattr(self, "hero_sub_lbl"):
+            self.hero_sub_lbl.configure(text="Real-time hardware, network & interruption injection engine")
+        if hasattr(self, "hero_index_lbl"):
+            self.hero_index_lbl.configure(text="CHAOS INDEX 0/100", fg_color="#1e1b4b")
         dev_id = getattr(self.adb, "device_id", None)
         tag = "AVD" if (dev_id and dev_id.startswith("emulator-")) else "USB"
         bat_str = base.get("battery_str", f"{base_bat}%")
         temp_str = base.get("thermal_str", "Nominal (32.0°C)")
         if hasattr(self, "dev_battery_lbl"):
-            self.dev_battery_lbl.configure(text=f"🔋 {bat_str} • 🌡️ {temp_str} • {tag}")
+            self.dev_battery_lbl.configure(text=f"{bat_str} · {temp_str} · {tag}")
         self._run_async_stressor("SYSTEM RESET", lambda: self.orchestrator.reset_all(),
                                  lambda: (self._append_log("[SYSTEM RESET] All stressors restored to baseline."), self.after(500, self._sample_live_hardware_baseline)))
 

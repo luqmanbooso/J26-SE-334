@@ -169,3 +169,190 @@ def test_corpus_findings_markdown_stays_synced(tmp_path):
     assert "2026-11-24T13:59:40Z" in text
     assert "org.fdroid.fdroid" in text
     assert "1_BASELINE_NOMINAL" in text
+
+
+def test_system_stressor_cpu_zero_clears_load(mock_context):
+    adb, logger = mock_context
+    stressor = SystemStressor(adb, logger)
+    stressor.set_cpu_load(target_pct=75)
+    assert stressor.is_active is True
+    assert stressor.current_state.get("cpu_pct") == 75
+    workers = list(stressor._cpu_worker_threads)
+    stressor.set_cpu_load(target_pct=0)
+    assert stressor.is_active is False
+    assert "cpu_pct" not in stressor.current_state
+    assert all(not w.is_alive() for w in workers)
+
+
+def test_network_handover_aliases(mock_context):
+    adb, logger = mock_context
+    stressor = NetworkStressor(adb, logger)
+    stressor.simulate_handover("wifi", "4g", transition_delay_sec=0.0)
+    assert stressor.current_state.get("mode") == "data_only"
+    stressor.revert()
+    assert stressor.is_active is False
+
+
+def test_local_chaos_proxy_dns_and_latency():
+    import socket, time
+    from core.chaos_proxy import LocalChaosProxy
+
+    proxy = LocalChaosProxy(host="127.0.0.1", port=0)
+    port = proxy.start()
+    try:
+        proxy.configure(latency_ms=80, dns_failure=True, loss_pct=0, bandwidth_kbps=0)
+        t0 = time.perf_counter()
+        with socket.create_connection(("127.0.0.1", port), timeout=3.0) as s:
+            s.sendall(b"GET http://example.com/ HTTP/1.1\r\nHost: example.com\r\n\r\n")
+            resp = s.recv(1024).decode("latin-1", errors="replace")
+        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        assert "502 Bad Gateway" in resp
+        assert elapsed_ms >= 65.0
+    finally:
+        proxy.stop()
+        assert not proxy.is_running
+
+
+def test_lightweight_avd_profile_and_cmd():
+    import sys
+    from core.avd_manager import LightweightAVDManager
+
+    mgr = LightweightAVDManager()
+    prof = mgr.compute_lightweight_profile(headless=True)
+    assert 1536 <= prof["ram_mb"] <= 2048
+    assert 2 <= prof["cores"] <= 4
+    assert prof["headless"] is True
+
+    expected_gpu = "auto-no-window"
+    cmd_fast = mgr.build_launch_cmd("emulator.exe", "Pixel_9_Pro", prof, cold_boot=False)
+    for flag in ("-no-window", "-no-audio", "-no-boot-anim", "-no-metrics", "-gpu", expected_gpu, "-memory", "-cores"):
+        assert flag in cmd_fast
+    assert "-no-snapshot-load" not in cmd_fast
+    assert mgr.pick_best_avd(["Pixel_9_Pro", "Medium_Phone"]) == "Medium_Phone"
+
+    cmd_cold = mgr.build_launch_cmd("emulator.exe", "Pixel_9_Pro", prof, cold_boot=True, gpu_override="swiftshader_indirect")
+    assert "-no-snapshot-load" in cmd_cold
+    assert "swiftshader_indirect" in cmd_cold
+
+
+def test_avd_lock_cleanup_preserves_snapshot_by_default(tmp_path):
+    from core.avd_manager import LightweightAVDManager
+
+    avd_dir = tmp_path / "Pixel_9_Pro.avd"
+    snap_dir = avd_dir / "snapshots" / "default_boot"
+    snap_dir.mkdir(parents=True)
+    lock_file = avd_dir / "hardware-qemu.ini.lock"
+    lock_file.write_text("locked", encoding="utf-8")
+    snap_file = snap_dir / "snap"
+    snap_file.write_text("state", encoding="utf-8")
+
+    mgr = LightweightAVDManager(avd_root=str(tmp_path))
+    mgr.clean_avd_locks("Pixel_9_Pro", purge_snapshot=False)
+    assert not lock_file.exists()
+    assert snap_file.exists()
+
+    lock_file.write_text("locked", encoding="utf-8")
+    mgr.clean_avd_locks("Pixel_9_Pro", purge_snapshot=True)
+    assert not lock_file.exists()
+    assert not snap_dir.exists()
+
+
+def test_mirror_touch_coordinate_mapping_dpi(monkeypatch):
+    import sys
+    import types
+    from pathlib import Path
+
+    root = str(Path(__file__).resolve().parents[2])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import heart_desktop_app as hda
+
+    class _FakeWidget:
+        def __init__(self, w, h):
+            self._w = w
+            self._h = h
+
+        def winfo_width(self):
+            return self._w
+
+        def winfo_height(self):
+            return self._h
+
+    class _FakeCTkLabel(_FakeWidget):
+        def __init__(self, w, h, inner):
+            super().__init__(w, h)
+            self._label = inner
+
+    # Test 150% DPI scaling on outer _canvas (target 232x462 -> 348x693 actual px, centered in 400x750 box)
+    monkeypatch.setattr(hda.ctk.ScalingTracker, "get_widget_scaling", staticmethod(lambda _w: 1.5))
+    dummy = types.SimpleNamespace(_orig_w=720, _orig_h=1600)
+    inner = _FakeWidget(348, 693)
+    outer = _FakeCTkLabel(400, 750, inner)
+
+    # Center of inner _label maps to exact center of 720x1600
+    assert hda.HeartSimpleApp._map_widget_point_to_device(dummy, inner, outer, 174, 346.5, 232, 462) == (360, 800)
+    # Center of outer canvas (with letterbox padding) also maps to exact center (360, 800)
+    assert hda.HeartSimpleApp._map_widget_point_to_device(dummy, outer, outer, 200, 375, 232, 462) == (360, 800)
+    # Top-left of scaled image inside outer canvas maps to (0, 0)
+    assert hda.HeartSimpleApp._map_widget_point_to_device(dummy, outer, outer, 26, 28.5, 232, 462) == (0, 0)
+    # Bottom-right clamps cleanly inside [0..orig-1]
+    assert hda.HeartSimpleApp._map_widget_point_to_device(dummy, outer, outer, 399, 749, 232, 462) == (719, 1599)
+
+    # Test 100% DPI scaling
+    monkeypatch.setattr(hda.ctk.ScalingTracker, "get_widget_scaling", staticmethod(lambda _w: 1.0))
+    canvas_100 = _FakeWidget(232, 462)
+    outer_100 = _FakeCTkLabel(232, 462, _FakeWidget(232, 462))
+    assert hda.HeartSimpleApp._map_widget_point_to_device(dummy, canvas_100, outer_100, 116, 231, 232, 462) == (360, 800)
+
+
+def test_avd_manager_hides_windows_console_no_detached():
+    from pathlib import Path
+
+    src = (Path(__file__).resolve().parents[1] / "core" / "avd_manager.py").read_text(encoding="utf-8")
+    assert "DETACHED_PROCESS" not in src
+    assert "CREATE_NO_WINDOW" in src
+    assert "STARTF_USESHOWWINDOW" in src
+    assert "wShowWindow = 0" in src
+    assert "netsimd.exe" in src
+
+
+def test_normalize_swipe_gesture_amplifies_short_mouse_swipes():
+    import sys
+    from pathlib import Path
+
+    root = str(Path(__file__).resolve().parents[2])
+    if root not in sys.path:
+        sys.path.insert(0, root)
+    import heart_desktop_app as hda
+
+    norm = hda.HeartSimpleApp._normalize_swipe_gesture
+
+    # User's exact short mid-screen upward drag (260, 602) -> (201, 429) on 720x1600
+    sx1, sy1, sx2, sy2, dur = norm(720, 1600, 260, 602, 201, 429, 0.2)
+    assert sx1 == sx2
+    assert sy1 >= 1200
+    assert sy2 <= 400
+    assert 240 <= dur <= 360
+
+    # Top-edge pull down -> notification shade
+    sx1, sy1, sx2, sy2, dur = norm(720, 1600, 360, 120, 360, 320, 0.2)
+    assert sx1 == sx2
+    assert sy1 <= 64
+    assert sy2 >= 1000
+    assert 240 <= dur <= 360
+
+    # Short horizontal swipe left -> >= 60% width
+    sx1, sy1, sx2, sy2, dur = norm(720, 1600, 420, 800, 320, 810, 0.2)
+    assert sy1 == sy2
+    assert (sx1 - sx2) >= 440
+    assert 240 <= dur <= 360
+
+
+def test_is_emulator_serial_handles_tcp_loopback():
+    from core.adb_client import ADBClient
+
+    assert ADBClient.is_emulator_serial("emulator-5554") is True
+    assert ADBClient.is_emulator_serial("127.0.0.1:5555") is True
+    assert ADBClient.is_emulator_serial("localhost:5555") is True
+    assert ADBClient.is_emulator_serial(None) is True
+    assert ADBClient.is_emulator_serial("R58M123456A") is False

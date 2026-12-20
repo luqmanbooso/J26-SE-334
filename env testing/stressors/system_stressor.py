@@ -34,8 +34,12 @@ class SystemStressor(BaseStressor):
         return True
 
     def set_cpu_load(self, target_pct: int = 85, duration_sec: Optional[float] = None) -> None:
-        """Induces high CPU load (up to 98%) via parallel background worker routines."""
+        """Induces high CPU load (up to 98%), or cleanly clears load when target_pct <= 0."""
         self.revert_cpu()
+        if target_pct <= 0:
+            self.is_active = bool(self.current_state)
+            self.logger.record("SYSTEM_CPU", "CPU_LOAD_CLEARED", {"target_cpu_pct": 0})
+            return
         target_pct = max(10, min(98, target_pct))
         self.current_state["cpu_pct"] = target_pct
         self.is_active = True
@@ -145,7 +149,7 @@ class SystemStressor(BaseStressor):
         self.current_state["battery_unplugged"] = unplugged
 
         if not self.adb.is_simulated:
-            is_emu = bool(self.adb.device_id and str(self.adb.device_id).startswith("emulator-"))
+            is_emu = bool(self.adb.device_id and ADBClient.is_emulator_serial(self.adb.device_id))
             safe_level = max(3, level) if not is_emu else max(2, level)
             if unplugged:
                 self.adb.run_shell(f"dumpsys battery unplug; dumpsys battery set status 3; dumpsys battery set level {safe_level}")
@@ -205,6 +209,9 @@ class SystemStressor(BaseStressor):
         """Restores device hardware to nominal operating conditions."""
         self.cpu_stress_pids.clear()
         self._stop_cpu_flag.set()
+        for t in self._cpu_worker_threads:
+            if t.is_alive():
+                t.join(timeout=0.5)
         self._cpu_worker_threads.clear()
         if not self.adb.is_simulated:
             self.adb.run_shell(
