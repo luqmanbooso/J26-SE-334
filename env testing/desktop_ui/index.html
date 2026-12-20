@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,51 +9,75 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg-canvas: #090b10;
-      --bg-sidebar: #0d1017;
-      --bg-surface: #121620;
-      --bg-elevated: #171c29;
-      --bg-input: #0b0e14;
-      --border-hairline: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --border-accent: rgba(99, 102, 241, 0.45);
-      --text-primary: #f1f5f9;
-      --text-secondary: #94a3b8;
-      --text-muted: #64748b;
-      --brand: #6366f1;
-      --brand-bright: #818cf8;
-      --brand-glow: rgba(99, 102, 241, 0.25);
-      --cyan: #06b6d4;
-      --emerald: #10b981;
-      --emerald-bg: rgba(16, 185, 129, 0.14);
-      --amber: #f59e0b;
-      --amber-bg: rgba(245, 158, 11, 0.14);
-      --rose: #f43f5e;
-      --rose-bg: rgba(244, 63, 94, 0.14);
-      --shadow-card: 0 4px 20px rgba(0, 0, 0, 0.28);
-      --radius-lg: 14px;
-      --radius-md: 10px;
-      --radius-sm: 7px;
+      /* Daylight Clinical Indigo Palette (GND Leads / Dr. Bliss / Smarthome) */
+      --bg-canvas: #f4f6fc;
+      --bg-sidebar: #ffffff;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f5f6fc;
+      --bg-input: #f2f4fa;
+      --border-hairline: #e6eaf5;
+      --border-strong: #d4daf0;
+      --border-accent: rgba(91, 92, 230, 0.35);
+      --text-primary: #181c32;
+      --text-secondary: #4e5670;
+      --text-muted: #848ca6;
+      --brand: #5b5ce6;
+      --brand-bright: #4a4ad8;
+      --brand-grad: linear-gradient(135deg, #6e62f5 0%, #4e5ce6 100%);
+      --brand-glow: rgba(91, 92, 230, 0.12);
+      --cyan: #0ea5e9;
+      --emerald: #0d9468;
+      --emerald-bg: #ecfaf4;
+      --amber: #d97706;
+      --amber-bg: #fff5ec;
+      --rose: #e11d48;
+      --rose-bg: #fdf0f2;
+      --pastel-mint: #ecfaf4;
+      --pastel-mint-bd: #c7f1dd;
+      --pastel-lavender: #f1eeff;
+      --pastel-lavender-bd: #ddd6fe;
+      --pastel-peach: #fff5ec;
+      --pastel-peach-bd: #fde2c8;
+      --pastel-rose: #fdf0f2;
+      --pastel-rose-bd: #f9d4d8;
+      --shadow-card: 0 8px 26px rgba(79, 70, 229, 0.055);
+      --shadow-hero: 0 14px 32px rgba(91, 92, 230, 0.24);
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
       --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       --mono: "JetBrains Mono", Consolas, monospace;
     }
 
-    html[data-theme="light"] {
-      --bg-canvas: #f3f6fb;
-      --bg-sidebar: #ffffff;
-      --bg-surface: #ffffff;
-      --bg-elevated: #f8fafc;
-      --bg-input: #f1f5f9;
-      --border-hairline: #e2e8f0;
-      --border-strong: #cbd5e1;
-      --border-accent: rgba(79, 70, 229, 0.4);
-      --text-primary: #0f172a;
-      --text-secondary: #475569;
-      --text-muted: #64748b;
-      --brand: #4f46e5;
-      --brand-bright: #4338ca;
-      --brand-glow: rgba(79, 70, 229, 0.14);
-      --shadow-card: 0 2px 12px rgba(15, 23, 42, 0.06);
+    html[data-theme="dark"] {
+      --bg-canvas: #0b0d17;
+      --bg-sidebar: #101322;
+      --bg-surface: #15192b;
+      --bg-elevated: #1c2138;
+      --bg-input: #0e1120;
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+      --border-accent: rgba(129, 140, 248, 0.45);
+      --text-primary: #f1f5f9;
+      --text-secondary: #a5b0c7;
+      --text-muted: #707b96;
+      --brand: #6c6ef0;
+      --brand-bright: #9094ff;
+      --brand-grad: linear-gradient(135deg, #7466f5 0%, #5360eb 100%);
+      --brand-glow: rgba(108, 110, 240, 0.20);
+      --emerald-bg: rgba(16, 185, 129, 0.16);
+      --amber-bg: rgba(245, 158, 11, 0.16);
+      --rose-bg: rgba(244, 63, 94, 0.16);
+      --pastel-mint: rgba(16, 185, 129, 0.14);
+      --pastel-mint-bd: rgba(16, 185, 129, 0.30);
+      --pastel-lavender: rgba(129, 140, 248, 0.16);
+      --pastel-lavender-bd: rgba(129, 140, 248, 0.32);
+      --pastel-peach: rgba(245, 158, 11, 0.14);
+      --pastel-peach-bd: rgba(245, 158, 11, 0.30);
+      --pastel-rose: rgba(244, 63, 94, 0.14);
+      --pastel-rose-bd: rgba(244, 63, 94, 0.30);
+      --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.32);
+      --shadow-hero: 0 12px 30px rgba(91, 92, 230, 0.32);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -144,105 +168,209 @@
       color: var(--text-muted); padding: 10px 10px 6px;
     }
     .nav-btn {
-      display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 11px;
-      border-radius: var(--radius-sm); background: transparent; border: 1px solid transparent;
+      position: relative;
+      display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px;
+      border-radius: 12px; background: transparent; border: 1px solid transparent;
       color: var(--text-secondary); font-size: 12.5px; font-weight: 600; cursor: pointer;
-      transition: all 0.14s ease; text-align: left; font-family: var(--sans);
+      transition: all 0.16s ease; text-align: left; font-family: var(--sans); margin-bottom: 2px;
     }
-    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.78; }
-    .nav-btn:hover { background: var(--bg-elevated); color: var(--text-primary); }
+    .nav-btn svg { width: 16px; height: 16px; flex-shrink: 0; opacity: 0.72; }
+    .nav-btn:hover { background: var(--bg-elevated); color: var(--brand); }
     .nav-btn.active {
-      background: var(--brand-glow); color: var(--brand-bright); border-color: var(--border-accent);
+      background: var(--pastel-lavender); color: var(--brand); border-color: var(--pastel-lavender-bd);
+    }
+    .nav-btn.active::before {
+      content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3.5px;
+      border-radius: 0 4px 4px 0; background: var(--brand-grad);
     }
     .nav-btn.active svg { opacity: 1; }
     .nav-pill {
-      margin-left: auto; font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 6px;
+      margin-left: auto; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 99px;
       background: var(--bg-surface); border: 1px solid var(--border-hairline); color: var(--text-muted);
       font-family: var(--mono);
     }
+    .rail-device {
+      margin-top: auto; margin-bottom: 10px; padding: 11px 12px; border-radius: var(--radius-md);
+      background: var(--bg-elevated); border: 1px solid var(--border-hairline);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .rail-device-icon {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--pastel-lavender);
+      color: var(--brand); display: grid; place-items: center; flex-shrink: 0;
+    }
     .rail-footer {
-      margin-top: auto; padding: 12px; border-radius: var(--radius-md);
+      padding: 11px 12px; border-radius: var(--radius-md);
       background: var(--bg-elevated); border: 1px solid var(--border-hairline);
       display: flex; align-items: center; gap: 10px;
     }
     .avatar-ring {
-      width: 32px; height: 32px; border-radius: 50%;
-      background: linear-gradient(135deg, var(--brand), var(--cyan));
+      width: 34px; height: 34px; border-radius: 12px;
+      background: var(--brand-grad);
       display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 11px;
+      box-shadow: 0 4px 12px var(--brand-glow);
     }
 
     /* Main Content Stage */
     main.stage {
       flex: 1; overflow-y: auto; padding: 22px 26px;
-      background: radial-gradient(900px 420px at 85% -5%, var(--brand-glow), transparent 65%);
+      background: var(--bg-canvas);
     }
     .tab-view { display: none; animation: slideFade 0.18s ease-out; }
     .tab-view.active { display: block; }
     @keyframes slideFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
     .page-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
-    .page-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
-    .page-sub { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+    .page-title { font-size: 20px; font-weight: 800; letter-spacing: -0.025em; color: var(--text-primary); }
+    .page-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    /* Smarthome Gradient Hero Banner */
+    .hero-banner {
+      background: linear-gradient(120deg, #7265f0 0%, #5b5ce6 55%, #4a68ee 100%);
+      border-radius: 20px; padding: 20px 24px; color: #fff;
+      display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap;
+      margin-bottom: 18px; box-shadow: var(--shadow-hero); position: relative; overflow: hidden;
+    }
+    .hero-banner::after {
+      content: ""; position: absolute; right: -45px; top: -55px; width: 220px; height: 220px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.10); pointer-events: none;
+    }
+    .hero-banner::before {
+      content: ""; position: absolute; right: 110px; bottom: -75px; width: 170px; height: 170px;
+      border-radius: 50%; background: rgba(255, 255, 255, 0.08); pointer-events: none;
+    }
+    .hero-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; position: relative; z-index: 1; }
+    .hero-sub { font-size: 12px; color: rgba(255, 255, 255, 0.85); margin-top: 4px; position: relative; z-index: 1; }
+    .hero-metrics { display: flex; align-items: center; gap: 22px; position: relative; z-index: 1; }
+    .hero-metric-box { display: flex; flex-direction: column; }
+    .hero-metric-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .hero-metric-lbl { font-size: 11px; color: rgba(255, 255, 255, 0.8); font-weight: 600; margin-top: 2px; }
+    .hero-divider { width: 1px; height: 34px; background: rgba(255, 255, 255, 0.28); }
+    .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+    .hero-btn {
+      background: rgba(255, 255, 255, 0.18); border: 1px solid rgba(255, 255, 255, 0.34);
+      color: #fff; border-radius: 10px; padding: 8px 14px; font-size: 12px; font-weight: 600;
+      cursor: pointer; backdrop-filter: blur(6px); transition: all 0.15s; font-family: var(--sans);
+    }
+    .hero-btn:hover { background: rgba(255, 255, 255, 0.30); transform: translateY(-1px); }
+    .hero-btn.solid { background: #fff; color: #4a4ad8; border-color: #fff; }
+    .hero-btn.solid:hover { background: #f2f1fe; }
 
     /* Bento Grids & Cards */
     .bento-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
     .bento-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
     .bento-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
-    @media (max-width: 1120px) { .bento-2, .bento-3, .bento-4 { grid-template-columns: 1fr; } }
+    .bento-ecg { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 1120px) { .bento-2, .bento-3, .bento-4, .bento-ecg { grid-template-columns: 1fr; } }
 
     .card {
       background: var(--bg-surface); border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-lg); padding: 18px; box-shadow: var(--shadow-card);
-      transition: border-color 0.16s ease;
+      border-radius: var(--radius-lg); padding: 18px 20px; box-shadow: var(--shadow-card);
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
     }
     .card:hover { border-color: var(--border-strong); }
     .card-head {
       display: flex; align-items: center; justify-content: space-between; gap: 12px;
       padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border-hairline);
     }
-    .card-title { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .card-title { font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
     .card-sub { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
 
+    /* Dr. Bliss Hero + GND Leads Pastel KPI Cards */
     .kpi-card {
       background: var(--bg-surface); border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-md); padding: 14px 16px; position: relative; overflow: hidden;
+      border-radius: 16px; padding: 16px 18px; position: relative; overflow: hidden;
+      box-shadow: var(--shadow-card);
     }
-    .kpi-card::before {
-      content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
-      background: linear-gradient(90deg, var(--brand), var(--cyan));
+    .kpi-card.kpi-hero {
+      background: linear-gradient(145deg, #625df5 0%, #4b47d6 100%);
+      border-color: transparent; color: #fff; box-shadow: var(--shadow-hero);
     }
+    .kpi-card.kpi-hero .kpi-lbl { color: rgba(255, 255, 255, 0.82); }
+    .kpi-card.kpi-hero .kpi-val { color: #fff; }
+    .kpi-card.kpi-hero .kpi-foot { color: rgba(255, 255, 255, 0.88); }
+    .kpi-card.kpi-mint { background: var(--pastel-mint); border-color: var(--pastel-mint-bd); }
+    .kpi-card.kpi-mint .kpi-foot { color: #057a55; }
+    .kpi-card.kpi-lavender { background: var(--pastel-lavender); border-color: var(--pastel-lavender-bd); }
+    .kpi-card.kpi-lavender .kpi-foot { color: #5b46d9; }
+    .kpi-card.kpi-peach { background: var(--pastel-peach); border-color: var(--pastel-peach-bd); }
+    .kpi-card.kpi-peach .kpi-foot { color: #b45309; }
     .kpi-lbl { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); font-weight: 700; }
-    .kpi-val { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 4px; letter-spacing: -0.02em; }
-    .kpi-foot { font-size: 11px; color: var(--emerald); margin-top: 2px; font-weight: 600; }
+    .kpi-val { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; margin-top: 6px; letter-spacing: -0.025em; color: var(--text-primary); }
+    .kpi-foot { font-size: 11px; color: var(--emerald); margin-top: 4px; font-weight: 600; }
+    .kpi-spark { width: 100%; height: 24px; margin-top: 6px; display: block; opacity: 0.9; }
+
+    /* Smarthome Pill Toggle Device Cards */
+    .toggle-list { display: flex; flex-direction: column; gap: 10px; }
+    .toggle-device-card {
+      background: var(--bg-elevated); border: 1px solid var(--border-hairline);
+      border-radius: 14px; padding: 11px 14px; display: flex; align-items: center; gap: 12px;
+      cursor: pointer; transition: all 0.2s ease; text-align: left; width: 100%; font-family: var(--sans);
+    }
+    .toggle-device-card:hover { border-color: var(--border-accent); }
+    .toggle-device-card .t-ico {
+      width: 34px; height: 34px; border-radius: 10px; background: var(--bg-surface);
+      border: 1px solid var(--border-hairline); color: var(--brand); display: grid; place-items: center;
+      font-size: 15px; flex-shrink: 0;
+    }
+    .toggle-device-card .t-meta { flex: 1; min-width: 0; }
+    .toggle-device-card .t-name { font-size: 12.5px; font-weight: 700; color: var(--text-primary); }
+    .toggle-device-card .t-sub { font-size: 10.5px; color: var(--text-muted); margin-top: 1px; }
+    .pill-switch {
+      width: 38px; height: 22px; border-radius: 99px; background: var(--border-strong);
+      position: relative; transition: background 0.2s ease; flex-shrink: 0;
+    }
+    .pill-switch::after {
+      content: ""; position: absolute; width: 16px; height: 16px; border-radius: 50%;
+      background: #fff; top: 3px; left: 3px; transition: transform 0.2s ease;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.16);
+    }
+    .toggle-device-card.engaged {
+      background: linear-gradient(120deg, #6c5ce7 0%, #4f6ef7 100%);
+      border-color: transparent; box-shadow: 0 8px 20px rgba(91, 92, 230, 0.26);
+    }
+    .toggle-device-card.engaged .t-ico {
+      background: rgba(255, 255, 255, 0.20); border-color: rgba(255, 255, 255, 0.28); color: #fff;
+    }
+    .toggle-device-card.engaged .t-name { color: #fff; }
+    .toggle-device-card.engaged .t-sub { color: rgba(255, 255, 255, 0.82); }
+    .toggle-device-card.engaged .pill-switch { background: rgba(255, 255, 255, 0.36); }
+    .toggle-device-card.engaged .pill-switch::after { transform: translateX(16px); }
+
+    /* Dr. Bliss Dark Value Badge */
+    .ecg-badge {
+      background: #1e2235; color: #fff; border-radius: 99px; padding: 4px 12px;
+      font-size: 11px; font-weight: 700; font-family: var(--mono);
+    }
 
     /* Form & Slider Controls */
     .ctrl-block { margin-bottom: 14px; }
     .ctrl-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--text-secondary); }
     .mono-val {
-      font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--brand-bright);
-      background: var(--brand-glow); padding: 2px 8px; border-radius: 6px;
+      font-family: var(--mono); font-size: 11.5px; font-weight: 700; color: var(--brand);
+      background: var(--pastel-lavender); padding: 2px 9px; border-radius: 99px;
     }
     input[type="range"] {
       -webkit-appearance: none; width: 100%; height: 6px; border-radius: 99px;
-      background: var(--bg-input); border: 1px solid var(--border-hairline); outline: none;
+      background: var(--pastel-lavender); border: 1px solid var(--pastel-lavender-bd); outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
-      -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%;
-      background: var(--brand-bright); cursor: pointer; border: 2px solid #fff;
-      box-shadow: 0 0 10px var(--brand-glow); transition: transform 0.1s;
+      -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+      background: var(--brand); cursor: pointer; border: 2.5px solid #fff;
+      box-shadow: 0 2px 8px rgba(91, 92, 230, 0.40); transition: transform 0.1s;
     }
-    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.18); }
+    input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.16); }
 
     .seg-group { display: flex; gap: 6px; flex-wrap: wrap; }
     .seg-btn {
-      flex: 1; padding: 7px 10px; border-radius: var(--radius-sm); font-size: 11px; font-weight: 600;
+      flex: 1; padding: 7px 10px; border-radius: 99px; font-size: 11px; font-weight: 600;
       background: var(--bg-elevated); border: 1px solid var(--border-hairline);
       color: var(--text-secondary); cursor: pointer; transition: all 0.14s; text-align: center;
       font-family: var(--sans);
     }
-    .seg-btn:hover { color: var(--text-primary); border-color: var(--border-strong); }
+    .seg-btn:hover { color: var(--brand); border-color: var(--border-accent); }
     .seg-btn.active {
-      background: var(--brand-glow); border-color: var(--border-accent); color: var(--brand-bright); font-weight: 700;
+      background: var(--brand-grad); border-color: transparent; color: #fff; font-weight: 700;
+      box-shadow: 0 4px 10px var(--brand-glow);
     }
 
     .input-field {
@@ -250,12 +378,12 @@
       border-radius: var(--radius-sm); padding: 8px 11px; color: var(--text-primary);
       font-family: var(--sans); font-size: 12px; outline: none; transition: border-color 0.15s;
     }
-    .input-field:focus { border-color: var(--brand-bright); }
+    .input-field:focus { border-color: var(--brand); background: var(--bg-surface); }
 
     /* Terminal & Code */
     .terminal {
-      background: #06080d; color: #cbd5e1; border: 1px solid var(--border-hairline);
-      border-radius: var(--radius-md); padding: 12px 14px; font-family: var(--mono);
+      background: #16192c; color: #d6ddf0; border: 1px solid #262b47;
+      border-radius: 14px; padding: 13px 15px; font-family: var(--mono);
       font-size: 11.5px; line-height: 1.55; max-height: 190px; overflow-y: auto;
     }
     .t-line { margin-bottom: 4px; word-break: break-word; }
@@ -344,7 +472,7 @@
       <div class="metric-chip ok" id="latencySlaChip">Latency: <strong id="meanLatencyBadge">-- ms</strong></div>
       <div class="metric-chip ok" id="overheadSlaChip">Overhead: <strong id="hostOverheadBadge">--%</strong></div>
       <button class="btn btn-icon" onclick="toggleTheme()" title="Toggle Daylight / Obsidian Theme">
-        <span id="themeIcon">☀️</span>
+        <span id="themeIcon">🌙</span>
       </button>
       <button class="btn btn-danger" onclick="triggerNominalReset()">Reset Baseline</button>
       <button class="btn btn-primary" onclick="openLiveSuiteModal()">Run Live Suite</button>
@@ -397,6 +525,19 @@
         <span class="nav-pill">p&lt;.05</span>
       </button>
 
+      <div class="rail-device">
+        <div class="rail-device-icon">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        </div>
+        <div style="min-width:0;">
+          <div id="railDeviceName" style="font-size:11.5px; font-weight:700; color:var(--text-primary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Scanning Target...</div>
+          <div style="font-size:10px; color:var(--text-muted); display:flex; align-items:center; gap:5px; margin-top:2px;">
+            <span class="dot warn" id="railDeviceDot" style="width:6px; height:6px;"></span>
+            <span>Active Device Bridge</span>
+          </div>
+        </div>
+      </div>
+
       <div class="rail-footer">
         <div class="avatar-ring">C1</div>
         <div>
@@ -420,26 +561,95 @@
           </div>
         </div>
 
+        <div class="hero-banner">
+          <div>
+            <div class="hero-title">HEART C1 · Live Chaos Laboratory</div>
+            <div class="hero-sub">Synchronized ADB shell &amp; persistent TCP console fault injection · Sub-100ms dispatch SLA</div>
+          </div>
+          <div class="hero-metrics">
+            <div class="hero-metric-box">
+              <div class="hero-metric-val" id="heroLatencyReadout">-- ms</div>
+              <div class="hero-metric-lbl">Mean Latency</div>
+            </div>
+            <div class="hero-divider"></div>
+            <div class="hero-metric-box">
+              <div class="hero-metric-val" id="heroEventReadout">0</div>
+              <div class="hero-metric-lbl">Logged Events</div>
+            </div>
+          </div>
+          <div class="hero-actions">
+            <button class="hero-btn solid" onclick="applyPreset('mid_transaction')">Mid-Transaction Chaos</button>
+            <button class="hero-btn" onclick="applyPreset('extreme_starvation')">Extreme Starvation</button>
+          </div>
+        </div>
+
         <div class="bento-4">
-          <div class="kpi-card">
+          <div class="kpi-card kpi-hero">
             <div class="kpi-lbl">Mean Injection Latency</div>
             <div class="kpi-val" id="kpiLatencyVal">-- ms</div>
             <div class="kpi-foot" id="kpiLatencySub">Target &lt; 100 ms</div>
+            <svg class="kpi-spark" viewBox="0 0 180 28" preserveAspectRatio="none">
+              <polyline fill="none" stroke="rgba(255,255,255,0.9)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="0,20 28,17 56,22 84,10 112,15 140,8 180,12"/>
+            </svg>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-mint">
             <div class="kpi-lbl">Recorded Events</div>
             <div class="kpi-val" id="kpiEventTotal">0</div>
             <div class="kpi-foot" id="kpiDbFoot">Persisted in Relational Store</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-lavender">
             <div class="kpi-lbl">Host Process Overhead</div>
             <div class="kpi-val" id="kpiOverheadVal">0.0%</div>
             <div class="kpi-foot">CPU &amp; Memory &lt; 15% SLA</div>
           </div>
-          <div class="kpi-card">
+          <div class="kpi-card kpi-peach">
             <div class="kpi-lbl">Corpus Readiness</div>
             <div class="kpi-val" id="kpiCorpusVal">25 / 52</div>
             <div class="kpi-foot">F-Droid Apps / Themis Bugs</div>
+          </div>
+        </div>
+
+        <div class="bento-ecg">
+          <div class="card">
+            <div class="card-head" style="margin-bottom:10px; padding-bottom:10px;">
+              <div>
+                <div class="card-title">HEART Injection Waveform (ECG)</div>
+                <div class="card-sub">Live perturbation dispatch cadence across recent logged events</div>
+              </div>
+              <span class="ecg-badge" id="ecgPeakBadge">0.0 ms peak</span>
+            </div>
+            <canvas id="consoleEcgCanvas" width="600" height="165" style="width:100%; height:165px;"></canvas>
+          </div>
+
+          <div class="card">
+            <div class="card-head" style="margin-bottom:10px; padding-bottom:10px;">
+              <div>
+                <div class="card-title">Quick Stressor Toggles</div>
+                <div class="card-sub">One-tap hardware &amp; context switches</div>
+              </div>
+            </div>
+            <div class="toggle-list">
+              <button class="toggle-device-card" id="qtDns" onclick="toggleDnsFail()">
+                <span class="t-ico">🌐</span>
+                <span class="t-meta"><span class="t-name">DNS Failure</span><br><span class="t-sub">Block resolver lookups</span></span>
+                <span class="pill-switch"></span>
+              </button>
+              <button class="toggle-device-card" id="qtDoze" onclick="toggleDoze()">
+                <span class="t-ico">💤</span>
+                <span class="t-meta"><span class="t-name">Doze Idle</span><br><span class="t-sub">Force deep sleep mode</span></span>
+                <span class="pill-switch"></span>
+              </button>
+              <button class="toggle-device-card engaged" id="qtDark" onclick="toggleQuickDark()">
+                <span class="t-ico">🌙</span>
+                <span class="t-meta"><span class="t-name">Device Dark Theme</span><br><span class="t-sub">Night mode rendering</span></span>
+                <span class="pill-switch"></span>
+              </button>
+              <button class="toggle-device-card engaged" id="qtEdge" onclick="toggleQuickEdge()">
+                <span class="t-ico">📶</span>
+                <span class="t-meta"><span class="t-name">2G EDGE Throttle</span><br><span class="t-sub">Constrained radio link</span></span>
+                <span class="pill-switch"></span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -903,6 +1113,7 @@
     let activeBandwidth = 'edge';
     let isDnsFailed = false;
     let isDozeActive = false;
+    let isDeviceDark = true;
     let eventsList = [];
     let themisItems = [];
     let showAll52 = false;
@@ -970,19 +1181,29 @@
       try {
         const [st, perf] = await Promise.all([apiCall('/api/status'), apiCall('/api/performance_metrics')]);
         const dev = st.device || {};
-        document.getElementById('targetModelLabel').textContent = `${st.target_model || 'Simulated'} (${dev.device_id || 'sim'})`;
+        const devLabel = `${st.target_model || 'Simulated'} (${dev.device_id || 'sim'})`;
+        document.getElementById('targetModelLabel').textContent = devLabel;
         document.getElementById('deviceDot').className = st.is_simulated ? 'dot warn' : 'dot';
+        const railDevName = document.getElementById('railDeviceName');
+        const railDevDot = document.getElementById('railDeviceDot');
+        if (railDevName) railDevName.textContent = devLabel;
+        if (railDevDot) railDevDot.className = st.is_simulated ? 'dot warn' : 'dot';
         document.getElementById('storageBadge').textContent = `DB: ${String(st.storage_backend || 'sqlite').toUpperCase()}`;
         document.getElementById('kpiDbFoot').textContent = `Backend: ${String(st.storage_backend || 'sqlite').toUpperCase()} WAL`;
 
         const lat = Number(perf.avg_injection_latency_ms || 0).toFixed(1);
         const cpu = Number(perf.avg_host_cpu_overhead || 0).toFixed(1);
         const mem = Number(perf.avg_host_mem_overhead || 0).toFixed(1);
+        const totalEvt = String(perf.total_events || 0);
         document.getElementById('meanLatencyBadge').textContent = `${lat} ms`;
         document.getElementById('kpiLatencyVal').textContent = `${lat} ms`;
+        const heroLat = document.getElementById('heroLatencyReadout');
+        const heroEvt = document.getElementById('heroEventReadout');
+        if (heroLat) heroLat.textContent = `${lat} ms`;
+        if (heroEvt) heroEvt.textContent = totalEvt;
         document.getElementById('hostOverheadBadge').textContent = `${cpu}% / ${mem}%`;
         document.getElementById('kpiOverheadVal').textContent = `${cpu}%`;
-        document.getElementById('kpiEventTotal').textContent = String(perf.total_events || 0);
+        document.getElementById('kpiEventTotal').textContent = totalEvt;
         document.getElementById('latencySlaChip').className = Number(lat) < 100 ? 'metric-chip ok' : 'metric-chip warn';
       } catch (e) {
         logTerminal('WARN', `Backend offline (${e.message})`, 't-warn');
@@ -1011,10 +1232,27 @@
       await apiCall('/api/stressor/hardware/thermal', 'POST', { state: activeThermal });
       logTerminal('THERMAL', `Thermal state ${activeThermal}`, 't-ok'); toast(`Thermal: ${activeThermal}`); fetchRecentEvents();
     }
+    function syncQuickToggles() {
+      const dnsCard = document.getElementById('qtDns');
+      const dozeCard = document.getElementById('qtDoze');
+      const darkCard = document.getElementById('qtDark');
+      const edgeCard = document.getElementById('qtEdge');
+      if (dnsCard) dnsCard.classList.toggle('engaged', isDnsFailed);
+      if (dozeCard) dozeCard.classList.toggle('engaged', isDozeActive);
+      if (darkCard) darkCard.classList.toggle('engaged', isDeviceDark);
+      if (edgeCard) edgeCard.classList.toggle('engaged', activeBandwidth === 'edge');
+    }
     async function setBandwidth(mode, btn) {
-      activeBandwidth = mode; activateSeg(btn);
+      activeBandwidth = mode; if (btn) activateSeg(btn);
+      syncQuickToggles();
       await apiCall('/api/stressor/network/profile', 'POST', { profile: mode });
       logTerminal('NET', `Bandwidth ${mode}`, 't-ok'); fetchRecentEvents();
+    }
+    async function toggleQuickEdge() {
+      await setBandwidth(activeBandwidth === 'edge' ? 'lte' : 'edge', null);
+    }
+    async function toggleQuickDark() {
+      await setDarkMode(!isDeviceDark, null);
     }
     async function injectLatency() {
       const latency_ms = parseInt(document.getElementById('latSlider').value);
@@ -1032,6 +1270,7 @@
     }
     async function toggleDnsFail() {
       isDnsFailed = !isDnsFailed;
+      syncQuickToggles();
       await apiCall('/api/stressor/network/dns_fail', 'POST', { enabled: isDnsFailed });
       document.getElementById('btnDnsToggle').textContent = isDnsFailed ? 'DNS Failure: ON' : 'Toggle DNS Failure';
       logTerminal('DNS', `DNS fail ${isDnsFailed ? 'ON' : 'OFF'}`, 't-ok'); fetchRecentEvents();
@@ -1054,6 +1293,7 @@
     }
     async function toggleDoze() {
       isDozeActive = !isDozeActive;
+      syncQuickToggles();
       await apiCall('/api/stressor/interruption/doze', 'POST', { enabled: isDozeActive });
       logTerminal('DOZE', `Doze ${isDozeActive ? 'ON' : 'OFF'}`, 't-ok'); fetchRecentEvents();
     }
@@ -1068,7 +1308,9 @@
       logTerminal('CTX', `Brightness=${d.brightness} (${d.latency_ms}ms)`, 't-ok'); toast(`Brightness ${d.brightness}`); fetchRecentEvents();
     }
     async function setDarkMode(enabled, btn) {
-      activateSeg(btn);
+      isDeviceDark = Boolean(enabled);
+      if (btn) activateSeg(btn);
+      syncQuickToggles();
       await apiCall('/api/stressor/context/dark_mode', 'POST', { enabled });
       logTerminal('CTX', `Dark mode=${enabled}`, 't-ok'); fetchRecentEvents();
     }
@@ -1249,38 +1491,79 @@
       const q = (document.getElementById('eventFilterInput').value || '').toLowerCase();
       renderEventsTable(eventsList.filter(e => JSON.stringify(e).toLowerCase().includes(q)));
     }
-    function drawSeries(canvasId, seriesA, seriesB, colA, colB, refLine) {
+    function drawSeries(canvasId, seriesA, seriesB, colA, colB, refLine, unit = '') {
       const cv = document.getElementById(canvasId); if (!cv) return;
       const ctx = cv.getContext('2d'); const w = cv.width, h = cv.height;
       ctx.clearRect(0, 0, w, h);
-      ctx.strokeStyle = 'rgba(148,163,184,0.14)'; ctx.lineWidth = 1;
-      for (let y = 30; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      const padL = 18, padR = 18, padT = 22, padB = 22;
+      const plotW = w - padL - padR, plotH = h - padT - padB;
+      ctx.strokeStyle = 'rgba(132,140,166,0.16)'; ctx.lineWidth = 1;
+      for (let i = 0; i <= 3; i++) {
+        const y = padT + (i / 3) * plotH;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+      }
       const pts = Math.max(2, seriesA.length);
       const maxVal = Math.max(refLine || 10, ...seriesA, ...seriesB, 1);
       if (refLine) {
-        const ry = h - 16 - (refLine / maxVal) * (h - 32);
-        ctx.strokeStyle = 'rgba(244,63,94,0.55)'; ctx.setLineDash([4, 4]);
-        ctx.beginPath(); ctx.moveTo(0, ry); ctx.lineTo(w, ry); ctx.stroke(); ctx.setLineDash([]);
+        const ry = padT + plotH - (refLine / maxVal) * plotH;
+        ctx.strokeStyle = 'rgba(225,29,72,0.42)'; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.moveTo(padL, ry); ctx.lineTo(w - padR, ry); ctx.stroke(); ctx.setLineDash([]);
       }
-      const plot = (arr, col) => {
+      const plot = (arr, col, withFill) => {
         if (!arr.length) return;
-        ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath();
-        arr.forEach((v, i) => {
-          const x = (i / Math.max(1, pts - 1)) * (w - 20) + 10;
-          const y = h - 16 - (v / maxVal) * (h - 32);
-          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-        });
+        const coords = arr.map((v, i) => ({
+          x: padL + (i / Math.max(1, pts - 1)) * plotW,
+          y: padT + plotH - (v / maxVal) * plotH,
+          v
+        }));
+        if (withFill && coords.length > 1) {
+          const grad = ctx.createLinearGradient(0, padT, 0, h - padB);
+          grad.addColorStop(0, 'rgba(91, 92, 230, 0.20)');
+          grad.addColorStop(1, 'rgba(91, 92, 230, 0.01)');
+          ctx.beginPath();
+          ctx.moveTo(coords[0].x, h - padB);
+          coords.forEach(c => ctx.lineTo(c.x, c.y));
+          ctx.lineTo(coords[coords.length - 1].x, h - padB);
+          ctx.closePath();
+          ctx.fillStyle = grad; ctx.fill();
+        }
+        ctx.strokeStyle = col; ctx.lineWidth = 2.4; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.beginPath();
+        coords.forEach((c, i) => { if (i === 0) ctx.moveTo(c.x, c.y); else ctx.lineTo(c.x, c.y); });
         ctx.stroke();
+        const last = coords[coords.length - 1];
+        if (withFill && last) {
+          ctx.beginPath(); ctx.arc(last.x, last.y, 7, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(91, 92, 230, 0.22)'; ctx.fill();
+          ctx.beginPath(); ctx.arc(last.x, last.y, 3.8, 0, Math.PI * 2);
+          ctx.fillStyle = col; ctx.fill();
+          ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke();
+          const pillTxt = `${last.v.toFixed(1)}${unit}`;
+          ctx.font = 'bold 10.5px "JetBrains Mono", monospace';
+          const tw = ctx.measureText(pillTxt).width + 14;
+          const bx = Math.min(w - padR - tw, Math.max(padL, last.x - tw / 2));
+          const by = Math.max(4, last.y - 26);
+          ctx.fillStyle = '#1e2235';
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(bx, by, tw, 18, 6); else ctx.rect(bx, by, tw, 18);
+          ctx.fill();
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(pillTxt, bx + tw / 2, by + 9.5);
+        }
       };
-      plot(seriesA, colA); plot(seriesB, colB);
+      plot(seriesA, colA, true); plot(seriesB, colB, false);
     }
     function drawTelemetryCharts(list) {
       const recent = (list || []).slice(-25);
       const lats = recent.map(e => Number(e.injection_latency_ms || 0));
       const cpus = recent.map(e => Number((e.host_overhead || {}).cpu_percent || 0));
       const mems = recent.map(e => Number((e.host_overhead || {}).process_mem_percent || 0));
-      drawSeries('telemetryCanvas1', lats, [], '#6366f1', '#06b6d4', 100);
-      drawSeries('telemetryCanvas2', cpus, mems, '#10b981', '#f59e0b', 15);
+      const peak = lats.length ? Math.max(...lats) : 0;
+      const peakBadge = document.getElementById('ecgPeakBadge');
+      if (peakBadge) peakBadge.textContent = `${peak.toFixed(1)} ms peak`;
+      drawSeries('consoleEcgCanvas', lats.length ? lats : [12, 18, 10, 24, 15, 20, 14], [], '#5b5ce6', '#0ea5e9', 100, ' ms');
+      drawSeries('telemetryCanvas1', lats, [], '#5b5ce6', '#0ea5e9', 100, ' ms');
+      drawSeries('telemetryCanvas2', cpus, mems, '#0d9468', '#d97706', 15, '%');
     }
     function exportAuditLogJson() {
       const blob = new Blob([JSON.stringify(eventsList, null, 2)], { type: 'application/json' });
@@ -1350,7 +1633,14 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       const savedTheme = localStorage.getItem('heart_theme');
-      if (savedTheme === 'light') { document.documentElement.setAttribute('data-theme', 'light'); document.getElementById('themeIcon').textContent = '🌙'; }
+      if (savedTheme === 'dark') {
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.getElementById('themeIcon').textContent = '☀️';
+      } else {
+        document.documentElement.setAttribute('data-theme', 'light');
+        document.getElementById('themeIcon').textContent = '🌙';
+      }
+      syncQuickToggles();
       loadSelectedTemplate();
       loadThemisCatalog();
       fetchRecentEvents();

@@ -157,29 +157,34 @@ ctk.set_appearance_mode("light")
 ctk.set_default_color_theme("blue")
 
 THEME = {
-    "bg_app": "#f1f5f9",           # Crisp Daylight Slate-100 canvas
+    "bg_app": "#f4f6fc",           # Cool Clinical Mist canvas (GND Leads / Dr. Bliss)
     "bg_card": "#ffffff",          # Pure white elevated surface card
-    "bg_card_hover": "#f8fafc",    # Subtle light hover surface
-    "bg_box": "#f8fafc",           # Clean inset Slate-50 pod
-    "border": "#cbd5e1",           # Architectural Slate-300 border
-    "border_subtle": "#e2e8f0",    # Crisp Slate-200 hairline divider
-    "border_focus": "#2563eb",     # Royal Blue focus ring
-    "text_heading": "#0f172a",     # High-contrast deep navy heading
-    "text_body": "#334155",        # Sharp readable Slate-700 body
-    "text_muted": "#64748b",       # Balanced Slate-500 secondary caption
-    "primary": "#2563eb",          # Enterprise Royal Blue
-    "primary_hover": "#1d4ed8",    # Deep Royal Blue hover
-    "primary_light": "#eff6ff",    # Soft Blue surface tint
-    "primary_border": "#bfdbfe",   # Soft Blue border
-    "secondary": "#4f46e5",        # Indigo accent
-    "secondary_hover": "#4338ca",
+    "bg_card_hover": "#f7f8fe",    # Subtle lavender-white hover surface
+    "bg_box": "#f3f4fb",           # Clean inset lavender-slate pod
+    "border": "#e2e6f3",           # Soft hairline architectural border
+    "border_subtle": "#eef0f8",    # Crisp hairline divider
+    "border_focus": "#5b5ce6",     # Clinical Indigo focus ring
+    "text_heading": "#181c32",     # High-contrast deep indigo-navy heading
+    "text_body": "#3f465e",        # Sharp readable body slate
+    "text_muted": "#7e869e",       # Balanced secondary caption
+    "primary": "#5b5ce6",          # Clinical Indigo-Violet accent
+    "primary_hover": "#4a4ad8",    # Deep Indigo hover
+    "primary_light": "#efefff",    # Soft Lavender surface tint
+    "primary_border": "#d6d4fc",   # Soft Lavender border
+    "secondary": "#7265f0",        # Smarthome Violet accent
+    "secondary_hover": "#5e50df",
     "success": "#059669",          # Emerald 600
-    "success_bg": "#ecfdf5",       # Soft Emerald pill tint
+    "success_bg": "#ecfaf4",       # Soft Mint pill tint
     "danger": "#dc2626",           # Crimson 600
     "danger_hover": "#b91c1c",
-    "danger_light": "#fef2f2",     # Soft Crimson pill tint
+    "danger_light": "#fdf0f2",     # Soft Blush pill tint
     "warning": "#d97706",          # Amber 600
-    "warning_bg": "#fffbeb",       # Soft Amber pill tint
+    "warning_bg": "#fff5ec",       # Soft Peach pill tint
+    "pastel_lavender": "#f1eeff",  # GND Leads Lavender KPI tile
+    "pastel_mint": "#ecfaf4",      # GND Leads Mint KPI tile
+    "pastel_peach": "#fff5ec",     # GND Leads Peach KPI tile
+    "pastel_rose": "#fdf0f2",      # GND Leads Blush KPI tile
+    "hero_indigo": "#5b5ce6",      # Smarthome / Dr. Bliss Hero accent
     "phone_frame": "#334155",      # Brushed Silver-Slate Titanium bezel
     "phone_screen_bg": "#000000"   # OLED True Black screen display surface
 }
@@ -528,7 +533,7 @@ class HeartSimpleApp(ctk.CTk):
         ).pack(anchor="w")
 
         # Real Connected Device Capsule & Switcher
-        self.dev_badge = ctk.CTkFrame(head, fg_color=THEME["bg_box"], corner_radius=8, border_width=1, border_color=THEME["border"])
+        self.dev_badge = ctk.CTkFrame(head, fg_color=THEME["bg_box"], corner_radius=12, border_width=1, border_color=THEME["border"])
         self.dev_badge.pack(side="left", padx=10, pady=12)
 
         self.dev_status_icon = ctk.CTkLabel(self.dev_badge, text="●", font=ctk.CTkFont(size=14), text_color=THEME["warning"])
@@ -548,7 +553,7 @@ class HeartSimpleApp(ctk.CTk):
             dropdown_hover_color=THEME["primary_light"],
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
             dropdown_font=ctk.CTkFont(size=10),
-            corner_radius=6,
+            corner_radius=8,
             command=self._on_device_dropdown_change
         )
         self.device_selector.pack(side="left", padx=(0, 8), pady=4)
@@ -566,10 +571,10 @@ class HeartSimpleApp(ctk.CTk):
             self.dev_badge,
             text=f"DB: {store_backend}",
             font=ctk.CTkFont(family="Consolas", size=9, weight="bold"),
-            text_color="#059669" if store_backend == "POSTGRESQL" else "#2563eb",
-            fg_color=THEME["bg_card"],
-            corner_radius=5,
-            padx=7,
+            text_color="#059669" if store_backend == "POSTGRESQL" else THEME["primary"],
+            fg_color=THEME["primary_light"] if store_backend != "POSTGRESQL" else THEME["pastel_mint"],
+            corner_radius=8,
+            padx=8,
             pady=2
         )
         self.db_backend_badge.pack(side="left", padx=(0, 10))
@@ -584,12 +589,12 @@ class HeartSimpleApp(ctk.CTk):
             width=88,
             height=32,
             fg_color=THEME["bg_box"],
-            hover_color="#e2e8f0",
+            hover_color="#e8eaf6",
             text_color=THEME["text_heading"],
             border_width=1,
             border_color=THEME["border"],
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            corner_radius=7,
+            corner_radius=10,
             command=self._scan_device_and_apps
         ).pack(side="left", padx=3)
 
@@ -599,12 +604,12 @@ class HeartSimpleApp(ctk.CTk):
             width=106,
             height=32,
             fg_color=THEME["primary_light"],
-            hover_color="#dbeafe",
+            hover_color="#e1e0ff",
             text_color=THEME["primary"],
             border_width=1,
             border_color=THEME["primary_border"],
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            corner_radius=7,
+            corner_radius=10,
             command=self._launch_avd
         ).pack(side="left", padx=3)
 
@@ -613,11 +618,11 @@ class HeartSimpleApp(ctk.CTk):
             text="📊 Export Report",
             width=116,
             height=32,
-            fg_color="#059669",
-            hover_color="#047857",
+            fg_color=THEME["primary"],
+            hover_color=THEME["primary_hover"],
             text_color="#ffffff",
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            corner_radius=7,
+            corner_radius=10,
             command=self._export_findings_report
         ).pack(side="left", padx=3)
 
@@ -627,12 +632,12 @@ class HeartSimpleApp(ctk.CTk):
             width=96,
             height=32,
             fg_color=THEME["danger_light"],
-            hover_color="#fee2e2",
+            hover_color="#fce4e8",
             text_color=THEME["danger"],
             border_width=1,
-            border_color="#fecaca",
+            border_color="#f9d4d8",
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
-            corner_radius=7,
+            corner_radius=10,
             command=self._reset_all_stressors
         ).pack(side="left", padx=3)
 
@@ -644,29 +649,29 @@ class HeartSimpleApp(ctk.CTk):
         ribbon = ctk.CTkFrame(parent, fg_color="transparent")
         ribbon.grid(row=0, column=0, sticky="ew", pady=(0, 8))
         specs = [
-            ("cpu", "⚡ CPU LOAD", "0%", "IDLE", "#10b981", 0.04),
-            ("battery", "🔋 BATTERY", "100%", "CHARGING", "#10b981", 1.0),
-            ("thermal", "🌡️ THERMAL", "32.0°C", "OPTIMAL", "#0ea5e9", 0.25),
-            ("network", "📶 NETWORK", "0 ms", "NOMINAL", "#10b981", 0.05),
+            ("cpu", "⚡ CPU LOAD", "0%", "IDLE", "#5b5ce6", 0.04, THEME["pastel_lavender"], "#ddd6fe"),
+            ("battery", "🔋 BATTERY", "100%", "CHARGING", "#059669", 1.0, THEME["pastel_mint"], "#c7f1dd"),
+            ("thermal", "🌡️ THERMAL", "32.0°C", "OPTIMAL", "#d97706", 0.25, THEME["pastel_peach"], "#fde2c8"),
+            ("network", "📶 NETWORK", "0 ms", "NOMINAL", "#e11d48", 0.05, THEME["pastel_rose"], "#f9d4d8"),
         ]
         self.hud_gauges = {}
-        for col, (key, title, def_val, def_tag, color, prog) in enumerate(specs):
+        for col, (key, title, def_val, def_tag, color, prog, bg_tint, bd_tint) in enumerate(specs):
             ribbon.columnconfigure(col, weight=1)
             card = ctk.CTkFrame(
                 ribbon,
-                fg_color=THEME["bg_card"],
-                corner_radius=10,
+                fg_color=bg_tint,
+                corner_radius=14,
                 border_width=1,
-                border_color=THEME["border"],
+                border_color=bd_tint,
             )
             card.grid(row=0, column=col, sticky="ew", padx=(0 if col == 0 else 4, 0 if col == 3 else 4))
 
             top_row = ctk.CTkFrame(card, fg_color="transparent")
-            top_row.pack(fill="x", padx=10, pady=(7, 2))
+            top_row.pack(fill="x", padx=12, pady=(8, 2))
             ctk.CTkLabel(
                 top_row, text=title,
                 font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"),
-                text_color=THEME["text_muted"],
+                text_color=THEME["text_body"],
             ).pack(side="left")
             tag_lbl = ctk.CTkLabel(
                 top_row, text=def_tag,
@@ -677,19 +682,19 @@ class HeartSimpleApp(ctk.CTk):
 
             val_lbl = ctk.CTkLabel(
                 card, text=def_val,
-                font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
+                font=ctk.CTkFont(family="Segoe UI", size=15, weight="bold"),
                 text_color=THEME["text_heading"],
                 anchor="w",
             )
-            val_lbl.pack(fill="x", padx=10, pady=(0, 4))
+            val_lbl.pack(fill="x", padx=12, pady=(0, 5))
 
             bar = ctk.CTkProgressBar(
                 card, height=5, corner_radius=3,
-                fg_color=THEME["border_subtle"],
+                fg_color="#ffffff",
                 progress_color=color,
             )
             bar.set(prog)
-            bar.pack(fill="x", padx=10, pady=(0, 8))
+            bar.pack(fill="x", padx=12, pady=(0, 9))
             self.hud_gauges[key] = {"val": val_lbl, "tag": tag_lbl, "bar": bar}
 
     def _build_workspace(self):
@@ -710,7 +715,7 @@ class HeartSimpleApp(ctk.CTk):
         self._build_live_telemetry_ribbon(left_col)
 
         # Row 1: Tab Navigation Strip
-        nav_box = ctk.CTkFrame(left_col, fg_color=THEME["bg_card"], height=44, corner_radius=10, border_width=1, border_color=THEME["border"])
+        nav_box = ctk.CTkFrame(left_col, fg_color=THEME["bg_card"], height=46, corner_radius=14, border_width=1, border_color=THEME["border"])
         nav_box.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         nav_box.pack_propagate(False)
 
@@ -724,13 +729,13 @@ class HeartSimpleApp(ctk.CTk):
                 "📊 Empirical KPI & Findings"
             ],
             command=self._on_nav_tab_changed,
-            height=32,
-            corner_radius=7,
+            height=34,
+            corner_radius=10,
             font=ctk.CTkFont(family="Segoe UI", size=10, weight="bold"),
             selected_color=THEME["primary"],
             selected_hover_color=THEME["primary_hover"],
-            unselected_color="#f8fafc",
-            unselected_hover_color="#e2e8f0",
+            unselected_color="#f5f6fc",
+            unselected_hover_color="#efefff",
             text_color=THEME["text_heading"]
         )
         self.nav_tabs.set("⚡ C1 · Environmental Stressors")
@@ -809,6 +814,26 @@ class HeartSimpleApp(ctk.CTk):
     # Card 0: Environmental Stress Profiles & Scenarios
     # -------------------------------------------------------------------------
     def _build_card_env_profiles(self, parent):
+        # Compact Smarthome-style Indigo Hero Banner
+        hero = ctk.CTkFrame(parent, fg_color=THEME["hero_indigo"], corner_radius=14, border_width=0)
+        hero.pack(fill="x", pady=(0, 10))
+        hero_inner = ctk.CTkFrame(hero, fg_color="transparent")
+        hero_inner.pack(fill="x", padx=16, pady=12)
+        ctk.CTkLabel(
+            hero_inner,
+            text="⚡ C1 Environmental Perturbation Laboratory",
+            font=ctk.CTkFont(family="Segoe UI", size=14, weight="bold"),
+            text_color="#ffffff",
+            anchor="w",
+        ).pack(anchor="w")
+        ctk.CTkLabel(
+            hero_inner,
+            text="Deterministic Multi-Vector Chaos • Persistent TCP Console & ADB Bridge",
+            font=ctk.CTkFont(family="Segoe UI", size=10),
+            text_color="#e6e5ff",
+            anchor="w",
+        ).pack(anchor="w", pady=(2, 0))
+
         card = self._create_card(parent, "Compound Environmental Profiles", subtitle="Standardized Multi-Factor Chaos Presets")
 
         # Top Control Row: Dropdown Selector + Apply + Blast + Reset
@@ -1997,16 +2022,16 @@ class HeartSimpleApp(ctk.CTk):
             ).pack(side="left", padx=2)
 
     def _create_card(self, parent, title, subtitle=None):
-        card = ctk.CTkFrame(parent, fg_color=THEME["bg_card"], corner_radius=10, border_width=1, border_color=THEME["border"])
+        card = ctk.CTkFrame(parent, fg_color=THEME["bg_card"], corner_radius=14, border_width=1, border_color=THEME["border"])
         card.pack(fill="x", pady=(0, 10))
 
-        head = ctk.CTkFrame(card, fg_color=THEME["bg_box"], height=34, corner_radius=8, border_width=1, border_color=THEME["border_subtle"])
-        head.pack(fill="x", padx=8, pady=(8, 8))
+        head = ctk.CTkFrame(card, fg_color="transparent", height=36, corner_radius=0)
+        head.pack(fill="x", padx=10, pady=(8, 4))
         head.pack_propagate(False)
 
-        # Left Brand Accent Pill inside Card Header
+        # Left Brand Accent Pill inside Card Header (Dr. Bliss style)
         accent_pill = ctk.CTkFrame(head, fg_color=THEME["primary"], width=4, height=16, corner_radius=2)
-        accent_pill.pack(side="left", padx=(8, 6), pady=8)
+        accent_pill.pack(side="left", padx=(6, 8), pady=8)
 
         ctk.CTkLabel(
             head,
@@ -2020,12 +2045,14 @@ class HeartSimpleApp(ctk.CTk):
                 head,
                 text=subtitle,
                 font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"),
-                fg_color="#ffffff",
-                text_color=THEME["text_muted"],
-                corner_radius=4,
-                padx=8,
+                fg_color=THEME["primary_light"],
+                text_color=THEME["primary"],
+                corner_radius=8,
+                padx=9,
                 pady=2
-            ).pack(side="right", padx=8)
+            ).pack(side="right", padx=6)
+
+        ctk.CTkFrame(card, fg_color=THEME["border_subtle"], height=1, corner_radius=0).pack(fill="x", padx=14, pady=(0, 6))
 
         return card
 
@@ -3774,23 +3801,21 @@ class HeartSimpleApp(ctk.CTk):
         self.kpi_dash_sublabels = []
         self.kpi_dash_titles = []
         kpi_defs = [
-            ("Stress Metric", "0.00", "Baseline Noise Floor", THEME["primary"]),
-            ("Miss Rate", "0.0%", "Zero Misses", THEME["success"]),
-            ("Rage Bursts", "1 Burst", "Noise Floor", THEME["text_muted"]),
-            ("Coupling Mode", "Decoupled", "Open-Loop Floor", THEME["text_muted"])
+            ("Stress Metric", "0.00", "Baseline Noise Floor", THEME["primary"], THEME["pastel_lavender"], "#ddd6fe"),
+            ("Miss Rate", "0.0%", "Zero Misses", THEME["success"], THEME["pastel_mint"], "#c7f1dd"),
+            ("Rage Bursts", "1 Burst", "Noise Floor", THEME["warning"], THEME["pastel_peach"], "#fde2c8"),
+            ("Coupling Mode", "Decoupled", "Open-Loop Floor", "#e11d48", THEME["pastel_rose"], "#f9d4d8")
         ]
-        for idx, (title, val, sub, col) in enumerate(kpi_defs):
-            card = ctk.CTkFrame(kpi_row, fg_color=THEME["bg_card"], corner_radius=10, border_width=1, border_color=THEME["border"])
+        for idx, (title, val, sub, col, bg_tint, bd_tint) in enumerate(kpi_defs):
+            card = ctk.CTkFrame(kpi_row, fg_color=bg_tint, corner_radius=14, border_width=1, border_color=bd_tint)
             card.grid(row=0, column=idx, padx=4, sticky="nsew")
-            
-            ctk.CTkFrame(card, fg_color=col, height=3, corner_radius=1).pack(fill="x", side="top")
-            
-            lbl_title = ctk.CTkLabel(card, text=title, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_muted"])
-            lbl_title.pack(anchor="w", padx=12, pady=(8, 2))
-            lbl_val = ctk.CTkLabel(card, text=val, font=ctk.CTkFont(family="Segoe UI", size=15, weight="bold"), text_color=THEME["text_heading"])
-            lbl_val.pack(anchor="w", padx=12)
+
+            lbl_title = ctk.CTkLabel(card, text=title, font=ctk.CTkFont(family="Segoe UI", size=9, weight="bold"), text_color=THEME["text_body"])
+            lbl_title.pack(anchor="w", padx=14, pady=(10, 2))
+            lbl_val = ctk.CTkLabel(card, text=val, font=ctk.CTkFont(family="Segoe UI", size=16, weight="bold"), text_color=THEME["text_heading"])
+            lbl_val.pack(anchor="w", padx=14)
             lbl_sub = ctk.CTkLabel(card, text=sub, font=ctk.CTkFont(family="Segoe UI", size=8, weight="bold"), text_color=col)
-            lbl_sub.pack(anchor="w", padx=12, pady=(2, 8))
+            lbl_sub.pack(anchor="w", padx=14, pady=(2, 10))
             self.kpi_dash_titles.append(lbl_title)
             self.kpi_dash_cards.append(lbl_val)
             self.kpi_dash_sublabels.append(lbl_sub)
