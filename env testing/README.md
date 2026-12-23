@@ -46,14 +46,17 @@ env testing/
 ├── attribution_engine.py               # Environment-induced failure attribution & correlation engine
 ├── run_live_suite.py                   # 7-stage live execution test suite
 ├── experiment_perturbation_impact.py   # Empirical evaluation benchmark across 5 stress regimes
-├── test_themis_app_chaos.py            # Targeted test runner against Themis benchmark app scenarios
+├── test_themis_app_chaos.py            # Live-device Themis demo script (run directly; holds no pytest tests)
 ├── generate_research_charts.py         # Publication chart generator (Figures 1, 2, 3)
 ├── server.py                           # FastAPI REST server bridging engine to React dashboard
 ├── start_c1_demo.bat                   # One-click presentation launcher
-├── tests/                              # Automated Pytest suite (100% green pass)
-│   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors
-│   ├── test_scheduler.py               # Unit tests for semantic hooks & adaptive signals
-│   └── test_attribution.py             # Unit tests for failure attribution engine
+├── conftest.py                         # Puts C1 first on sys.path (vision_oracle also ships a `core` package)
+├── tests/                              # Automated Pytest suite (77 tests)
+│   ├── test_api_server.py              # FastAPI route tests (51)
+│   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors (16)
+│   ├── test_profile_parser.py          # YAML/JSON schema validation and timeline compilation (6)
+│   ├── test_scheduler.py               # Unit tests for semantic hooks & adaptive signals (3)
+│   └── test_attribution.py             # Unit tests for failure attribution engine (1)
 ├── perturbation_event_log.json         # Timestamped perturbation audit log
 ├── results/
 │   ├── experiment_results.json         # Empirical benchmark evaluation metrics
@@ -100,7 +103,7 @@ Full empirical metrics saved in `results/experiment_results.json`.
 ```bash
 cd "env testing"
 pytest tests/ -v
-# Output: 68 passed (100% pass)
+# Output: 77 passed (also works from the repo root: pytest "env testing")
 ```
 
 ### 2. Run Multi-App Empirical Corpus Benchmark (Live AVD)
