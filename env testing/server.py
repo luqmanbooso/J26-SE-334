@@ -754,6 +754,10 @@ class DarkModePayload(BaseModel):
 class FontScalePayload(BaseModel):
     scale: float = 1.3
 
+class LocalePayload(BaseModel):
+    locale: str = "ar-EG"
+    package_name: Optional[str] = None
+
 class BrightnessPayload(BaseModel):
     level: int = 20
 
@@ -782,9 +786,17 @@ def set_cpu_stressor(payload: CpuStressorPayload):
 @app.post("/api/stressor/hardware/ram")
 def set_ram_stressor(payload: RamStressorPayload):
     t0 = time.time()
-    orchestrator.system.set_ram_pressure(payload.ram_pct, payload.package)
+    orchestrator.system.set_ram_pressure(payload.ram_pct, payload.package, trim_level=payload.trim_level)
     elapsed = round((time.time() - t0) * 1000, 2)
-    return {"status": "APPLIED", "ram_pct": payload.ram_pct, "trim_level": payload.trim_level, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+    applied_level = orchestrator.system.normalize_trim_level(payload.trim_level)
+    return {
+        "status": "APPLIED",
+        "ram_pct": payload.ram_pct,
+        "trim_level": applied_level or payload.trim_level,
+        "allocated_mb": orchestrator.system.current_state.get("ram_held_mb"),
+        "latency_ms": elapsed,
+        "rq1_pass": elapsed < 100.0,
+    }
 
 @app.post("/api/stressor/hardware/thermal")
 def set_thermal_stressor(payload: ThermalStressorPayload):
@@ -912,6 +924,19 @@ def set_context_brightness(payload: BrightnessPayload):
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "brightness": max(0, min(255, int(payload.level))), "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
+@app.post("/api/stressor/context/locale")
+def set_context_locale(payload: LocalePayload):
+    """Switches device locale (Android 16+) or one app's locale (package_name, Android 13+)."""
+    t0 = time.time()
+    ok = orchestrator.context.set_locale(payload.locale, payload.package_name)
+    elapsed = round((time.time() - t0) * 1000, 2)
+    if not ok:
+        raise HTTPException(status_code=422, detail=(
+            f"Locale '{payload.locale}' was not applied. Use a BCP 47 tag; device-wide changes need "
+            "Android 16+, otherwise pass package_name (Android 13+)."))
+    return {"status": "APPLIED", "locale": payload.locale, "package_name": payload.package_name,
+            "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+
 @app.post("/api/stressor/context/gps")
 def set_context_gps(payload: GpsPayload):
     t0 = time.time()
@@ -977,20 +1002,17 @@ def get_app_runtime_telemetry(package: Optional[str] = None):
 
 @app.get("/api/research/benchmark_data")
 def get_research_benchmark_data():
+    # Only measured data is served: no placeholder numbers that could be mistaken for results.
     res_path = os.path.join(RESULTS_DIR, "experiment_results.json")
-    if os.path.exists(res_path):
-        try:
-            with open(res_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {
-        "1_baseline_nominal": {"mean_latency_ms": 66.3, "p95_latency_ms": 91.3, "mean_fps": 58.5, "jank_frame_drop_pct": 2.5, "failure_rate_pct": 0.0},
-        "2_network_degradation": {"mean_latency_ms": 1334.4, "p95_latency_ms": 1715.8, "mean_fps": 53.4, "jank_frame_drop_pct": 11.0, "failure_rate_pct": 13.3},
-        "3_hardware_starvation": {"mean_latency_ms": 178.7, "p95_latency_ms": 225.3, "mean_fps": 31.7, "jank_frame_drop_pct": 47.2, "failure_rate_pct": 16.7},
-        "4_interruption_burst": {"mean_latency_ms": 112.8, "p95_latency_ms": 144.8, "mean_fps": 46.1, "jank_frame_drop_pct": 23.2, "failure_rate_pct": 20.0},
-        "5_compound_multi_factor": {"mean_latency_ms": 1816.8, "p95_latency_ms": 2400.0, "mean_fps": 23.0, "jank_frame_drop_pct": 61.7, "failure_rate_pct": 53.3}
-    }
+    if not os.path.exists(res_path):
+        raise HTTPException(status_code=404, detail=(
+            "No benchmark results yet. Run run_corpus_benchmark.py or "
+            "experiment_perturbation_impact.py to generate results/experiment_results.json."))
+    try:
+        with open(res_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=f"experiment_results.json is unreadable: {exc}")
 
 if __name__ == "__main__":
     import uvicorn

@@ -85,10 +85,11 @@ Traditional mobile test suites only detect fatal binary crashes (`SIGSEGV`, unca
 ## ⚙️ Component Deep-Dive
 
 ### 1. Component 1: Context-Aware Environmental Perturbation Engine (`C1`)
-- **Direct Hardware & Kernel Stressors**:
-  - **Network Chaos**: Traffic Control (`tc-netem`) latency emulation (100 ms – 10,000 ms), packet loss (0% – 50%), jitter, bandwidth constraints (Edge 2G, Flaky 3G, LTE throttled), and DNS failure injection.
-  - **CPU & Memory Throttling**: Multi-threaded CPU starvation loops up to 98% utilization and Linux Low-Memory-Killer (LMK) memory pressure simulation.
-  - **System Events & Interruptions**: Incoming phone calls, SMS broadcasts, low battery warnings (1% – 100%), and thermal throttling states (`Normal`, `Warning`, `Critical`).
+- **Device & Network Stressors** (no root needed; every item verified on a Pixel 9 Pro AVD, Android 16):
+  - **Network Chaos**: emulator-console latency (`network delay`, 0 – 10,000 ms; +1200 ms measured as +1200 ms TCP connect time) and bandwidth (`network speed`: EDGE, UMTS, HSDPA, LTE), airplane / Wi-Fi-only / mobile-only modes and Wi-Fi→mobile handover. Packet loss and DNS failure go through C1's local chaos proxy (`adb reverse` + `http_proxy`): lost requests get HTTP 503 and DNS failures 502, so they affect proxy-aware HTTP(S) traffic, not raw sockets. On USB phones the proxy also applies latency and bandwidth.
+  - **CPU & Memory Pressure**: whole-device CPU held at the target (10 – 98%) by nice-19 workers sized to the core count, until cleared; memory really allocated on the device (incompressible 64 MiB holders) until `MemAvailable` reaches the target, never below a 200 MB floor, plus `am send-trim-memory`.
+  - **System Events & Interruptions**: incoming calls, SMS, app backgrounding, Doze, battery level and unplugged state, thermal status (`Normal` … `Critical`), background disk I/O.
+  - **Context**: orientation, dark theme, font scale, brightness, GPS fix, and locale (device-wide on Android 16+, per-app on Android 13+).
 - **High-Speed Screen Mirror & Interactive Fullscreen Engine**:
   - Direct TCP connection to emulator console socket (`127.0.0.1:5554`) delivering sub-100ms screencaps with zero subprocess spawning overhead.
   - Dedicated worker thread streaming at 25 FPS without UI freeze.
@@ -230,44 +231,45 @@ The C1 microservice exposes clean REST endpoints for remote test automation, CI/
 ### 1. System Status
 - **Method**: `GET`
 - **Endpoint**: `/api/status` (or `//api/status` via normalization middleware)
-- **Response**:
+- **Response** (live device; `device.state` is read from the device, in simulation it is the simulator's state):
 ```json
 {
   "status": "READY",
-  "device_connected": true,
-  "device_id": "emulator-5554",
-  "active_perturbations": [],
-  "timestamp": 1729851600.0
+  "device": {
+    "device_id": "emulator-5554",
+    "is_simulated": false,
+    "target_model": "Google sdk_gphone64_x86_64 (Android 16)",
+    "state": {"source": "device", "battery_level": 100, "battery_temp": 250, "battery_unplugged": false,
+              "network_mode": "online", "dark_mode": false, "orientation": 0, "locale": "en-US", "font_scale": 1.0}
+  },
+  "is_simulated": false,
+  "target_model": "Google sdk_gphone64_x86_64 (Android 16)",
+  "storage_backend": "sqlite",
+  "active_events_count": 0
 }
 ```
 
-### 2. Apply Perturbation
+### 2. Apply a Compound Profile
 - **Method**: `POST`
 - **Endpoint**: `/api/perturbation/apply`
-- **Request Body**:
+- **Request Body** (any profile field; omitted fields take the defaults in `StressConfigPayload`):
 ```json
 {
-  "stressor_type": "network",
-  "parameters": {
-    "latency_ms": 1200,
-    "packet_loss_pct": 5.0,
-    "bandwidth_profile": "flaky_3g"
-  }
+  "name": "Checkout under 3G",
+  "cpuStress": 85,
+  "ramStress": 75,
+  "latency": 1200,
+  "packetLoss": 5,
+  "dnsFailure": false,
+  "thermalState": "Warn",
+  "networkProfile": "2G / EDGE",
+  "interruptionType": "Incoming Call",
+  "locale": "ar-EG"
 }
 ```
-- **Response**:
-```json
-{
-  "status": "SUCCESS",
-  "applied": "network",
-  "parameters": {
-    "latency_ms": 1200,
-    "packet_loss_pct": 5.0,
-    "bandwidth_profile": "flaky_3g"
-  },
-  "timestamp": 1729851605.12
-}
-```
+- **Response**: `{"status": "APPLIED", "profile_name": "...", "chaos_score": 53, "telemetry": {...}}`. Profile fields the engine cannot inject (e.g. `interruptionFreq`) are listed in the `PROFILE_APPLIED` event's `unapplied_fields`.
+
+Single stressors have their own routes under `/api/stressor/` (`hardware/cpu`, `hardware/ram`, `network/latency`, `interruption/call`, `context/locale`, ...); see `/docs`.
 
 ### 3. Reset Perturbations
 - **Method**: `POST`
@@ -275,22 +277,26 @@ The C1 microservice exposes clean REST endpoints for remote test automation, CI/
 - **Response**:
 ```json
 {
-  "status": "SUCCESS",
-  "message": "All active hardware and network perturbations cleared."
+  "status": "RESET_NOMINAL",
+  "message": "All device hardware, network, and interruption stressors reverted to nominal baseline."
 }
 ```
 
 ### 4. Causal Failure Attribution
 - **Method**: `POST`
 - **Endpoint**: `/api/perturbation/attribution` (and `/api/attribution/export_c4_seed` for C4 handover seeds)
-- **Request Body**:
+- **Request Body**: failure time as `epoch_ms`, `failure_timestamp` (epoch seconds) or `timestamp` (ISO / `YYYY-MM-DD HH:MM:SS`, local time):
 ```json
 {
-  "failure_timestamp": 1729851604.5,
-  "failure_type": "ANR_OR_CRASH",
-  "causality_window_sec": 3.5
+  "failures": [
+    {"id": "F1", "type": "TIMEOUT", "description": "SocketTimeoutException", "failure_timestamp": 1729851604.5}
+  ]
 }
 ```
+- **Response**: one attribution per failure with `primary_trigger`, `confidence`, `compound_stress_factors` and `attribution_basis`:
+  - `causality_window`: a matching stressor was injected in the 3.5 s before the failure.
+  - `active_stressor`: a matching stressor injected earlier was still switched on (confidence × 0.9).
+  - `session_fallback`: no temporal evidence; the most relevant stressor in the session (post-hoc exports with unaligned clocks).
 
 ---
 
@@ -298,7 +304,7 @@ The C1 microservice exposes clean REST endpoints for remote test automation, CI/
 
 The project enforces quality and test validation through GitHub Actions:
 - **Linting & Syntax**: `flake8` audit and `py_compile` across all Python entry points.
-- **Unit & Integration Tests**: 77 automated C1 tests (`env testing/tests/`) covering the FastAPI routes, network chaos injection, asyncio timeline scheduling, brightness/context stressors, relational telemetry persistence, and failure attribution algorithms, plus 18 shared ADB unit tests (`tests/test_common_adb.py`).
+- **Unit & Integration Tests**: 109 automated C1 tests (`env testing/tests/`) covering the FastAPI routes, network chaos injection, asyncio timeline scheduling, brightness/context stressors, relational telemetry persistence, and failure attribution algorithms, plus 18 shared ADB unit tests (`tests/test_common_adb.py`).
 - **RQ1 Empirical Verification**: Validates statistical significance of non-crash defect discovery under compound environmental chaos.
 
 Run tests locally:

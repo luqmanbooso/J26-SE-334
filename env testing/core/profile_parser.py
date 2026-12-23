@@ -14,6 +14,11 @@ class ProfileParser:
     """
 
     ALLOWED_THERMAL_STATES = {"None", "Normal", "Warn", "Critical"}
+    KNOWN_FIELDS = {
+        "name", "description", "targetModule", "cpuStress", "ramStress", "diskIo", "latency",
+        "packetLoss", "dnsFailure", "thermalState", "networkProfile", "interruptionType",
+        "interruptionFreq", "locale", "localePackage", "timeline",
+    }
     ALLOWED_BANDWIDTH_PROFILES = {"nominal", "lte", "3g", "edge", "offline", "unthrottled"}
 
     @classmethod
@@ -75,7 +80,9 @@ class ProfileParser:
             "thermalState": str(raw.get("thermalState", "None")),
             "networkProfile": str(raw.get("networkProfile", "Nominal")),
             "interruptionType": str(raw.get("interruptionType", "None")),
-            "interruptionFreq": int(raw.get("interruptionFreq", 0))
+            "interruptionFreq": int(raw.get("interruptionFreq", 0)),
+            "locale": str(raw.get("locale") or ""),
+            "localePackage": str(raw.get("localePackage") or ""),
         }
 
         # Range checks
@@ -157,6 +164,15 @@ class ProfileParser:
             timeline.append({"offset_ms": 200, "step": "PRE_INPUT", "action": "battery", "params": {"level": 3, "unplugged": True}})
         if "LMK" in itype:
             timeline.append({"offset_ms": 250, "step": "ASYNC_WAIT", "action": "ram", "params": {"pressure_pct": 95}})
+        if "SMS" in itype or "Notification" in itype:
+            timeline.append({"offset_ms": 200, "step": "ASYNC_WAIT", "action": "sms", "params": {"message": "One-Time Passcode: 882910"}})
+        if "Airplane" in itype:
+            timeline.append({"offset_ms": 300, "step": "MID_TRANSACTION", "action": "network_mode", "params": {"mode": "offline"}})
+        if validated["locale"]:
+            loc_params = {"locale": validated["locale"]}
+            if validated["localePackage"]:
+                loc_params["package_name"] = validated["localePackage"]
+            timeline.append({"offset_ms": 0, "step": "PRE_INPUT", "action": "locale", "params": loc_params})
         return timeline
 
     @classmethod

@@ -5,8 +5,66 @@ from typing import List, Dict, Any, Optional
 class EnvironmentAttributionEngine:
     """Correlates perturbation event logs with application failures (crashes, ANRs, visual defects) to produce root-cause attribution reports."""
 
+    UNCLASSIFIED = "UNCLASSIFIED_ENVIRONMENTAL_VARIATION"
+    POST_FAILURE_TOLERANCE_MS = 500
+    ACTIVE_STRESSOR_DISCOUNT = 0.9
+    # Parameters meaning "this stressor was switched off" rather than applied.
+    _OFF_PARAMS = (("latency_ms", 0), ("loss_pct", 0), ("active", False), ("target_cpu_pct", 0),
+                   ("ram_pct", 0), ("force_idle", False), ("dark_mode", False),
+                   ("mode", "normal"), ("enabled", False))
+
     def __init__(self, perturbation_log_path: str = "perturbation_event_log.json"):
         self.perturbation_log_path = perturbation_log_path
+
+    @staticmethod
+    def _failure_epoch_ms(failure: Dict[str, Any]) -> int:
+        """Failure time from epoch_ms, failure_timestamp (epoch s) or a 'YYYY-MM-DD HH:MM:SS' / ISO
+        timestamp (local time); falls back to now only when none is given or parseable."""
+        if failure.get("epoch_ms") is not None:
+            return int(failure["epoch_ms"])
+        if failure.get("failure_timestamp") is not None:
+            try:
+                return int(float(failure["failure_timestamp"]) * 1000)
+            except (TypeError, ValueError):
+                pass
+        ts = failure.get("timestamp")
+        if isinstance(ts, (int, float)):
+            return int(ts * 1000) if ts < 1e11 else int(ts)
+        if isinstance(ts, str) and ts.strip():
+            from datetime import datetime
+            raw = ts.strip().replace("Z", "+00:00")
+            for parse in (datetime.fromisoformat, lambda s: datetime.strptime(s, "%Y-%m-%d %H:%M:%S")):
+                try:
+                    return int(parse(raw).timestamp() * 1000)
+                except ValueError:
+                    continue
+        return int(time.time() * 1000)
+
+    @classmethod
+    def _active_stressor_events(cls, events: List[Dict[str, Any]], fail_epoch: int) -> List[Dict[str, Any]]:
+        """Replays the log up to the failure and returns the injection events still in effect."""
+        active: Dict[str, Dict[str, Any]] = {}
+        for e in sorted(events, key=lambda ev: ev.get("epoch_ms", 0)):
+            if e.get("epoch_ms", 0) > fail_epoch:
+                break
+            cat = str(e.get("category", "")).upper()
+            act = str(e.get("action", "")).upper()
+            params = e.get("parameters") or {}
+            if cat in ("CORPUS_EVAL", "ORCHESTRATOR", "SCHEDULER") or e.get("status") == "FAILED":
+                continue
+            if "FULL_RESET" in act:
+                active.clear()
+                continue
+            if any(k in act for k in ("RESET", "CLEARED", "TERMINATED", "EXPIRED")):
+                family = cat.split("_")[0]
+                for key in [k for k in active if k.split("_")[0] == family]:
+                    del active[key]
+                continue
+            if any(params.get(k, object()) == v for k, v in cls._OFF_PARAMS):
+                active.pop(cat, None)
+                continue
+            active[cat] = e
+        return list(active.values())
 
     def correlate(
         self,
@@ -21,22 +79,37 @@ class EnvironmentAttributionEngine:
         window_ms = time_window_sec * 1000
 
         for failure in failures:
-            fail_epoch = failure.get("epoch_ms", int(time.time() * 1000))
+            fail_epoch = self._failure_epoch_ms(failure)
             fail_type = failure.get("type", "UNKNOWN_DEFECT")
             fail_desc = failure.get("description", "")
 
-            # Identify perturbations within temporal causality window [fail_epoch - window_ms, fail_epoch + 500ms]
+            # Causality window [fail_epoch - window_ms, fail_epoch + 500 ms]: a stressor injected
+            # after the failure cannot have caused it (500 ms tolerates logging/clock skew).
             correlated_events = [
                 e for e in events
-                if abs(fail_epoch - e.get("epoch_ms", fail_epoch)) <= window_ms
+                if -self.POST_FAILURE_TOLERANCE_MS <= fail_epoch - e.get("epoch_ms", fail_epoch) <= window_ms
             ]
-
-            # Intelligent causal fallback: If clock drift or post-test export leaves strict window empty,
-            # correlate with the most relevant active causal stressors from the test session
-            if not correlated_events and events:
-                correlated_events = self._find_causal_matches(failure, events)
-
             attribution = self._analyze_causality(failure, correlated_events)
+
+            # A stressor injected earlier but still switched on at failure time is a cause too,
+            # even if unrelated events happened inside the window. Confidence is discounted
+            # because the injection is not temporally proximate.
+            if attribution["primary_trigger"] == self.UNCLASSIFIED and events:
+                active = self._active_stressor_events(events, fail_epoch)
+                if active:
+                    candidate = self._analyze_causality(failure, active)
+                    if candidate["primary_trigger"] != self.UNCLASSIFIED:
+                        candidate["confidence"] = round(candidate["confidence"] * self.ACTIVE_STRESSOR_DISCOUNT, 2)
+                        candidate["root_cause_explanation"] += " (stressor still active at failure time, injected outside the causality window)"
+                        candidate["attribution_basis"] = "active_stressor"
+                        attribution = candidate
+
+            # Last resort for post-hoc exports where failure clocks do not line up with the log.
+            if attribution["primary_trigger"] == self.UNCLASSIFIED and not correlated_events and events:
+                attribution = self._analyze_causality(failure, self._find_causal_matches(failure, events))
+                attribution.setdefault("attribution_basis", "session_fallback")
+
+            attribution.setdefault("attribution_basis", "causality_window")
             attributions.append(attribution)
 
         report = {
@@ -51,7 +124,7 @@ class EnvironmentAttributionEngine:
         fail_type = failure.get("type", "").upper()
         fail_desc = failure.get("description", "").lower()
 
-        primary_trigger = "UNCLASSIFIED_ENVIRONMENTAL_VARIATION"
+        primary_trigger = self.UNCLASSIFIED
         confidence = 0.35
         factors = []
         explanation = "Failure occurred near recorded test steps, but no single dominant stressor was identified."
