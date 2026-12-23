@@ -45,19 +45,22 @@ env testing/
 ├── orchestrator.py                     # Central coordinator uniting all stressors, scheduling & attribution
 ├── attribution_engine.py               # Environment-induced failure attribution & correlation engine
 ├── run_live_suite.py                   # 7-stage live execution test suite
+├── verify_live_device.py               # 45 live-device checks with independent adb readback
+├── measure_overhead.py                 # FR-C1-08: C1's own overhead on a live device
 ├── experiment_perturbation_impact.py   # Empirical evaluation benchmark across 5 stress regimes
 ├── test_themis_app_chaos.py            # Live-device Themis demo script (run directly; holds no pytest tests)
 ├── generate_research_charts.py         # Publication chart generator (Figures 1, 2, 3)
 ├── server.py                           # FastAPI REST server bridging engine to React dashboard
 ├── start_c1_demo.bat                   # One-click presentation launcher
 ├── conftest.py                         # Puts C1 first on sys.path (vision_oracle also ships a `core` package)
-├── tests/                              # Automated Pytest suite (109 tests)
+├── tests/                              # Automated Pytest suite (128 tests)
 │   ├── test_api_server.py              # FastAPI route tests (52)
 │   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors (16)
 │   ├── test_profile_parser.py          # YAML/JSON schema validation and timeline compilation (6)
 │   ├── test_scheduler.py               # Unit tests for semantic hooks & adaptive signals (3)
 │   ├── test_attribution.py             # Unit tests for failure attribution engine (1)
-│   └── test_live_verification_fixes.py # Regressions for defects found on a live AVD (31)
+│   ├── test_live_verification_fixes.py # Regressions for defects found on a live AVD (33)
+│   └── test_steps_and_monitor.py       # Named-step arming, app monitor, overhead guard (17)
 ├── perturbation_event_log.json         # Timestamped perturbation audit log
 ├── results/
 │   ├── experiment_results.json         # Empirical benchmark evaluation metrics
@@ -77,7 +80,8 @@ env testing/
 | **Network Chaos** | 2G/EDGE/LTE bandwidth throttling, latency (0 - 10,000 ms), packet loss and DNS failure (HTTP 503 / 502 via chaos proxy), WiFi $\leftrightarrow$ Cellular handovers | `network speed`, `network delay`, `LocalChaosProxy` + `adb reverse`, `cmd connectivity airplane-mode`, `svc wifi/data` |
 | **Interruptions** | Ringing/accepting/declining incoming calls, SMS heads-up notifications, App backgrounding & resume, Doze mode & App Standby | `gsm call/cancel`, `sms send`, `input keyevent 3/5/6`, `dumpsys deviceidle force-idle` |
 | **Context Fuzzing** | Portrait/Landscape/Reverse rotation, system dark mode, locale / RTL (device-wide Android 16+, per-app Android 13+), font scaling, brightness, GPS location shifts (recorded while an app requests location) | `settings put user_rotation`, `cmd uimode night`, `cmd locale set-device-locale` / `set-app-locales`, `settings put font_scale`, `geo fix` |
-| **Dynamic Scheduler** | Hooks perturbations to semantic steps (`MID_TRANSACTION`, `ASYNC_WAIT`) and escalates stress on FPS drop | `PerturbationScheduler` with runtime signal thresholds |
+| **Dynamic Scheduler** | Arms a profile's step-tagged actions (`step: MID_TRANSACTION`) so they fire only when the test reaches that step (`trigger_step`); `IMMEDIATE` actions run at once; escalates stress on FPS drop | `arm_profile` / `trigger_step`, `POST /api/scheduler/arm` + `/api/scheduler/trigger_step` |
+| **App Response Monitor** | Background sampling of the app under test every ≥2 s: frames, jank %, p50/p95 frame time per window (counter/histogram deltas, no resets), process alive, new ANR/fatal logcat lines; each sample lands in the perturbation timeline and failures feed attribution | `start_app_monitor`, `POST /api/telemetry/monitor/start`, `GET /api/telemetry/monitor`, `POST /api/attribution/from_monitor` |
 | **Failure Attribution** | Blames stressors injected in the 3.5 s before a failure, else stressors still switched on at failure time (x0.9 confidence); reports `attribution_basis` | `EnvironmentAttributionEngine` |
 
 ---
@@ -104,15 +108,26 @@ Full empirical metrics saved in `results/experiment_results.json`.
 ```bash
 cd "env testing"
 pytest tests/ -v
-# Output: 109 passed (also works from the repo root: pytest "env testing")
+# Output: 128 passed (also works from the repo root: pytest "env testing")
 ```
 
 ### 2. Verify Every C1 Feature on a Live Device (~4 min)
 ```bash
 python verify_live_device.py            # optional: serial, e.g. emulator-5554
-# 40 checks across FR-C1-01..07 + reset; each reads the device state back with a separate adb call.
+# 45 checks across FR-C1-01..07 + reset; each reads the device state back with a separate adb call.
 # Report: results/live_verification_report.json
 ```
+
+### 2b. Measure C1's Own Overhead (FR-C1-08, ~8 min)
+```bash
+python measure_overhead.py 8           # rounds per condition
+# Same scroll workload with C1 idle vs. the app monitor running (alternating rounds), plus
+# per-stressor injection dispatch time. Report: results/overhead_report.json
+```
+Measured on a Pixel 9 Pro AVD (8 rounds each): app p95 frame time 114 → 110 ms (p = 0.71), jank 78.6 → 74.8 % (p = 0.13),
+device CPU busy 48.4 → 51.9 % (+3.6 points, p = 0.04). Sampling occupied at most 9.7 % of wall time: the monitor never samples
+faster than every 2 s and stretches its interval when a sample gets slow, so sampling stays under 10 %. Injection dispatch:
+median 57-131 ms for network/battery/thermal/context, 254 ms for RAM, 477 ms for CPU.
 
 ### 3. Run Multi-App Empirical Corpus Benchmark (Live AVD)
 ```bash

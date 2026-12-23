@@ -167,7 +167,10 @@ class InterruptionStressor(BaseStressor):
         if enabled:
             self.adb.run_shell("dumpsys deviceidle force-idle")
         else:
-            self.adb.run_shell("dumpsys deviceidle unforce")
+            # unforce alone leaves the device parked in deep IDLE until the next motion/screen
+            # event; disable+enable resets the Doze state machine so reset_all really exits Doze.
+            self.adb.run_shell("dumpsys deviceidle unforce; dumpsys deviceidle disable >/dev/null; "
+                               "dumpsys deviceidle enable >/dev/null")
         self.logger.record("INTERRUPTION_DOZE", "SYSTEM_DOZE_TRANSITION", {"force_idle": enabled})
 
     def trigger_app_standby(self, package_name: str, bucket: str = "rare") -> None:

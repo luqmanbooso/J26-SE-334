@@ -6,6 +6,8 @@ class EnvironmentAttributionEngine:
     """Correlates perturbation event logs with application failures (crashes, ANRs, visual defects) to produce root-cause attribution reports."""
 
     UNCLASSIFIED = "UNCLASSIFIED_ENVIRONMENTAL_VARIATION"
+    # Bookkeeping and observations of the app, never causes of a failure.
+    NON_CAUSAL_CATEGORIES = ("CORPUS_EVAL", "ORCHESTRATOR", "SCHEDULER", "APP_TELEMETRY")
     POST_FAILURE_TOLERANCE_MS = 500
     ACTIVE_STRESSOR_DISCOUNT = 0.9
     # Parameters meaning "this stressor was switched off" rather than applied.
@@ -50,7 +52,7 @@ class EnvironmentAttributionEngine:
             cat = str(e.get("category", "")).upper()
             act = str(e.get("action", "")).upper()
             params = e.get("parameters") or {}
-            if cat in ("CORPUS_EVAL", "ORCHESTRATOR", "SCHEDULER") or e.get("status") == "FAILED":
+            if cat in cls.NON_CAUSAL_CATEGORIES or e.get("status") == "FAILED":
                 continue
             if "FULL_RESET" in act:
                 active.clear()
@@ -134,7 +136,7 @@ class EnvironmentAttributionEngine:
             action = e.get("action", "")
             params = e.get("parameters", {})
             # Never blame cleanup/teardown/meta records for causing a failure
-            if any(skip in action.upper() for skip in ("RESET", "CLEARED")) or category in ("CORPUS_EVAL", "ORCHESTRATOR"):
+            if any(skip in action.upper() for skip in ("RESET", "CLEARED")) or category in self.NON_CAUSAL_CATEGORIES:
                 continue
             factors.append(f"{category}:{action}")
 
@@ -196,7 +198,7 @@ class EnvironmentAttributionEngine:
         for e in reversed(events):
             cat = e.get("category", "").upper()
             act = e.get("action", "").upper()
-            if any(skip in act for skip in ("RESET", "CLEARED")) or cat in ("CORPUS_EVAL", "ORCHESTRATOR"):
+            if any(skip in act for skip in ("RESET", "CLEARED")) or cat in self.NON_CAUSAL_CATEGORIES:
                 continue
 
             if any(term in fail_type or term in fail_desc for term in ["TIMEOUT", "SOCKET", "NETWORK", "OFFLINE", "PAYMENT_DROP"]):

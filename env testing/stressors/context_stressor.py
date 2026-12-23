@@ -1,4 +1,5 @@
 import re
+import time
 from typing import Dict, Any, Optional, Set
 from core.base import BaseStressor
 from core.adb_client import ADBClient
@@ -94,8 +95,10 @@ class ContextStressor(BaseStressor):
                 current = self.adb.run_shell("cmd locale get-device-locale").strip()
                 if self._LOCALE_TAG.match(current):
                     self._original_device_locale = current
+            font_before = self.adb.run_shell("settings get system font_scale").strip()
             self.adb.run_shell(f"cmd locale set-device-locale {tag}")
             readback = self.adb.run_shell("cmd locale get-device-locale").strip()
+            self._ensure_font_scale(font_before)
             ok = readback.lower() == tag.lower()
             if not ok:
                 params["hint"] = "device-wide locale needs Android 16+; pass package_name to set one app's locale (Android 13+)"
@@ -105,6 +108,18 @@ class ContextStressor(BaseStressor):
             self.is_active = True
         self.logger.record("CONTEXT_LOCALE", "LOCALE_CHANGED", params, status="APPLIED" if ok else "FAILED")
         return ok
+
+    def _ensure_font_scale(self, value: str, attempts: int = 3) -> None:
+        """A device-locale change pushes the whole cached Configuration, so a font_scale written
+        just before it can be overwritten with the stale value (seen on Android 16). Re-apply
+        until the setting reads back as intended."""
+        if not value or value == "null" or getattr(self.adb, "is_simulated", True):
+            return
+        for _ in range(attempts):
+            time.sleep(0.4)
+            if self.adb.run_shell("settings get system font_scale").strip() == value:
+                return
+            self.adb.run_shell(f"settings put system font_scale {value}")
 
     def revert_locale(self) -> None:
         """Restores the original device locale and clears per-app locale overrides set by C1."""
@@ -142,13 +157,15 @@ class ContextStressor(BaseStressor):
     def revert(self) -> bool:
         """Restores context settings back to standard system defaults."""
         self.adb.run_shell("appops set com.android.shell WRITE_SETTINGS allow")
+        # Locale first: changing it rewrites the configuration and could undo the font reset below.
+        self.revert_locale()
         self.adb.run_shell("settings put system user_rotation 0")
         self.adb.run_shell("settings put system accelerometer_rotation 1")
         self.adb.run_shell("cmd uimode night no")
         self.adb.run_shell("settings put system font_scale 1.0")
         self.adb.run_shell("settings put system screen_brightness_mode 1")
         self.adb.run_shell("settings put system screen_brightness 128")
-        self.revert_locale()
+        self._ensure_font_scale("1.0")
         self.is_active = False
         self.current_state.clear()
         self.logger.record("CONTEXT", "CONTEXT_RESET_DEFAULTS", {})
