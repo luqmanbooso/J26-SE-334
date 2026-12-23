@@ -298,13 +298,27 @@ Single stressors have their own routes under `/api/stressor/` (`hardware/cpu`, `
   - `active_stressor`: a matching stressor injected earlier was still switched on (confidence × 0.9).
   - `session_fallback`: no temporal evidence; the most relevant stressor in the session (post-hoc exports with unaligned clocks).
 
+### 5. Named Test Steps (for the C2/C4 test runner)
+- `POST /api/scheduler/arm` with `{"profile": {...}}`: timeline entries tagged `step: IMMEDIATE` run now; every other step waits.
+- `POST /api/scheduler/trigger_step` with `{"step": "MID_TRANSACTION", "context": {...}}`: fires that step's armed actions
+  (`source: armed_profile`); unarmed steps fall back to the built-in demo presets (`source: builtin_preset`).
+- `GET /api/scheduler/armed` lists armed steps. `POST /api/perturbation/reset` disarms them.
+
+### 6. App Response Monitor
+- `POST /api/telemetry/monitor/start` with `{"package": "com.example.app", "interval_sec": 2}` (minimum 2 s; the interval
+  stretches automatically so sampling never takes more than 10 % of wall time).
+- `GET /api/telemetry/monitor?limit=60`: latest window and history (frames, `jank_pct`, `ui_delay_ms` = p95 frame time,
+  `app_alive`, `anr_flag`, `error_count`). Each sample is also an `APP_TELEMETRY` event in the perturbation timeline.
+- `POST /api/telemetry/monitor/stop`; `POST /api/attribution/from_monitor` attributes the dead-process / ANR / fatal-error
+  windows the monitor saw to the stressors that caused them.
+
 ---
 
 ## 🧪 Testing & CI/CD Pipeline
 
 The project enforces quality and test validation through GitHub Actions:
 - **Linting & Syntax**: `flake8` audit and `py_compile` across all Python entry points.
-- **Unit & Integration Tests**: 109 automated C1 tests (`env testing/tests/`) covering the FastAPI routes, network chaos injection, asyncio timeline scheduling, brightness/context stressors, relational telemetry persistence, and failure attribution algorithms, plus 18 shared ADB unit tests (`tests/test_common_adb.py`).
+- **Unit & Integration Tests**: 128 automated C1 tests (`env testing/tests/`) covering the FastAPI routes, network chaos injection, asyncio timeline scheduling, brightness/context stressors, relational telemetry persistence, and failure attribution algorithms, plus 18 shared ADB unit tests (`tests/test_common_adb.py`).
 - **RQ1 Empirical Verification**: Validates statistical significance of non-crash defect discovery under compound environmental chaos.
 
 Run tests locally:

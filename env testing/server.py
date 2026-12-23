@@ -770,6 +770,14 @@ class TimelinePayload(BaseModel):
 
 class StepPayload(BaseModel):
     step: str = "MID_TRANSACTION"
+    context: Optional[Dict[str, Any]] = None
+
+class ArmProfilePayload(BaseModel):
+    profile: Dict[str, Any]
+
+class MonitorStartPayload(BaseModel):
+    package: str
+    interval_sec: float = 2.0
 
 class SignalsPayload(BaseModel):
     fps: float = 24.0
@@ -961,11 +969,29 @@ async def run_scheduler_timeline(payload: TimelinePayload):
         "dispatched": dispatched,
     }
 
+@app.post("/api/scheduler/arm")
+def arm_scheduler_profile(payload: ArmProfilePayload):
+    """FR-C1-05: binds a profile's step-tagged actions to named test steps (fired by trigger_step)."""
+    try:
+        result = orchestrator.arm_profile(payload.profile)
+    except ProfileValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"status": "ARMED", **result}
+
+@app.get("/api/scheduler/armed")
+def get_armed_steps():
+    return {"armed_steps": orchestrator.scheduler.armed_steps()}
+
 @app.post("/api/scheduler/trigger_step")
 def trigger_scheduler_step(payload: StepPayload):
     t0 = time.time()
-    # Trigger compound perturbation corresponding to step
     step_key = payload.step.upper()
+    # Steps armed from a profile (POST /api/scheduler/arm) take precedence over the built-in demo presets.
+    if step_key in orchestrator.scheduler.stage_hooks:
+        fired = orchestrator.trigger_step(step_key, payload.context)
+        elapsed = round((time.time() - t0) * 1000, 2)
+        return {"status": "STEP_FIRED", "step": step_key, "source": "armed_profile", "fired": fired["fired"],
+                "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
     if step_key == "MID_TRANSACTION":
         orchestrator.system.set_cpu_load(85)
         orchestrator.network.inject_latency(1250)
@@ -981,8 +1007,8 @@ def trigger_scheduler_step(payload: StepPayload):
         orchestrator.system.set_battery(3, unplugged=True)
 
     elapsed = round((time.time() - t0) * 1000, 2)
-    orchestrator.logger.record("SCHEDULER", "STEP_HOOK_FIRED", {"step": step_key, "elapsed_ms": elapsed})
-    return {"status": "STEP_FIRED", "step": step_key, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+    orchestrator.logger.record("SCHEDULER", "STEP_HOOK_FIRED", {"step": step_key, "elapsed_ms": elapsed, "source": "builtin_preset"})
+    return {"status": "STEP_FIRED", "step": step_key, "source": "builtin_preset", "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/scheduler/evaluate_signals")
 def evaluate_runtime_signals(payload: SignalsPayload):
@@ -999,6 +1025,28 @@ def evaluate_runtime_signals(payload: SignalsPayload):
 def get_app_runtime_telemetry(package: Optional[str] = None):
     """Samples live Android app responsiveness telemetry (FR-C1-07): gfxinfo FPS, jank, p95 UI delay & logcat errors."""
     return orchestrator.sample_app_telemetry(package_name=package)
+
+@app.post("/api/telemetry/monitor/start")
+def start_app_monitor(payload: MonitorStartPayload):
+    """FR-C1-07: samples the app every interval (min 2 s, FR-C1-08) into the environment timeline for C2/C3."""
+    return orchestrator.start_app_monitor(payload.package, payload.interval_sec)
+
+@app.post("/api/telemetry/monitor/stop")
+def stop_app_monitor():
+    return orchestrator.stop_app_monitor()
+
+@app.get("/api/telemetry/monitor")
+def get_app_monitor(limit: int = 60):
+    """Latest windowed app-response sample plus recent history (poll this from C2/C3)."""
+    return orchestrator.get_app_monitor(limit=limit)
+
+@app.post("/api/attribution/from_monitor")
+def attribute_monitor_failures():
+    """Attributes failures the app monitor observed (ANR, dead process, fatal errors) to stressors."""
+    failures = orchestrator.failures_from_monitor()
+    if not failures:
+        return {"total_failures_analyzed": 0, "attributed_failures_count": 0, "attributions": []}
+    return orchestrator.correlate_failures(failures)
 
 @app.get("/api/research/benchmark_data")
 def get_research_benchmark_data():

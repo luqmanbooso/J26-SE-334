@@ -34,6 +34,7 @@ class SystemStressor(BaseStressor):
         self._cached_cores: Optional[int] = None
         self.io_stress_file = "/data/local/tmp/heart_io_stress"
         self._scripts_installed = False
+        self._ram_generation = 0  # bumped on every RAM change; a stale top-up thread stops
 
     def apply(self, **kwargs) -> bool:
         """Applies compound system stress from parameters."""
@@ -237,13 +238,49 @@ class SystemStressor(BaseStressor):
 
     def revert_ram(self) -> None:
         """Releases memory held by RAM pressure holders."""
+        self._ram_generation += 1
         if not self.adb.is_simulated:
             try:
                 self.adb.run_shell(self._KILL_RAM)
             except Exception:
                 pass
-        for key in ("ram_pct", "ram_held_mb", "ram_expires_at"):
+        for key in ("ram_pct", "ram_held_mb", "ram_expires_at", "ram_used_pct_reached"):
             self.current_state.pop(key, None)
+
+    RAM_TOPUP_ROUNDS = 5
+    RAM_TOPUP_SETTLE_SEC = 2.0
+
+    def _launch_ram_holders(self, chunks: int) -> None:
+        if chunks > 0:
+            self.adb.run_shell(" ".join(
+                f"(sh {self.RAM_HOLDER} {self.RAM_CHUNK_MB} >/dev/null 2>&1 </dev/null &);" for _ in range(chunks)))
+
+    def _ram_deficit_chunks(self, mem: Dict[str, int], pressure_pct: int) -> int:
+        target_avail_kb = mem["MemTotal"] * (100 - pressure_pct) / 100.0
+        floor_kb = self.RAM_SAFETY_FLOOR_MB * 1024
+        alloc_kb = max(0.0, min(mem["MemAvailable"] - target_avail_kb, mem["MemAvailable"] - floor_kb))
+        return int(alloc_kb // (self.RAM_CHUNK_MB * 1024))
+
+    def _ram_topup(self, generation: int, pressure_pct: int) -> None:
+        """Closed loop: the kernel answers the first allocation partly by swapping other memory out,
+        so MemAvailable falls less than C1 allocated. Re-read and top up until the target (or the
+        safety floor) is reached. Stops as soon as the RAM stress is changed or cleared."""
+        for _ in range(self.RAM_TOPUP_ROUNDS):
+            time.sleep(self.RAM_TOPUP_SETTLE_SEC)
+            if generation != self._ram_generation:
+                return
+            mem = self._read_meminfo_kb()
+            if "MemTotal" not in mem or "MemAvailable" not in mem:
+                return
+            chunks = self._ram_deficit_chunks(mem, pressure_pct)
+            if chunks <= 0 or generation != self._ram_generation:
+                break
+            self._launch_ram_holders(chunks)
+            self.current_state["ram_held_mb"] = self.current_state.get("ram_held_mb", 0) + chunks * self.RAM_CHUNK_MB
+        else:
+            mem = self._read_meminfo_kb()
+        if generation == self._ram_generation and "MemTotal" in mem:
+            self.current_state["ram_used_pct_reached"] = round(100.0 * (1 - mem["MemAvailable"] / mem["MemTotal"]), 1)
 
     def set_ram_pressure(self, pressure_pct: int = 80, target_package: Optional[str] = None,
                          trim_level: Optional[str] = None, duration_sec: Optional[float] = None) -> None:
@@ -281,17 +318,11 @@ class SystemStressor(BaseStressor):
             mem = self._read_meminfo_kb()
             held_mb = 0
             if "MemTotal" in mem and "MemAvailable" in mem:
-                target_avail_kb = mem["MemTotal"] * (100 - pressure_pct) / 100.0
-                floor_kb = self.RAM_SAFETY_FLOOR_MB * 1024
-                alloc_kb = max(0.0, min(mem["MemAvailable"] - target_avail_kb, mem["MemAvailable"] - floor_kb))
-                chunks = int(alloc_kb // (self.RAM_CHUNK_MB * 1024))
-                if chunks > 0:
-                    launch = " ".join(
-                        f"(sh {self.RAM_HOLDER} {self.RAM_CHUNK_MB} >/dev/null 2>&1 </dev/null &);"
-                        for _ in range(chunks)
-                    )
-                    self.adb.run_shell(launch)
+                chunks = self._ram_deficit_chunks(mem, pressure_pct)
+                self._launch_ram_holders(chunks)
                 held_mb = chunks * self.RAM_CHUNK_MB
+                threading.Thread(target=self._ram_topup, args=(self._ram_generation, pressure_pct),
+                                 daemon=True, name="c1-ram-topup").start()
                 params.update({
                     "mem_total_mb": mem["MemTotal"] // 1024,
                     "mem_available_before_mb": mem["MemAvailable"] // 1024,

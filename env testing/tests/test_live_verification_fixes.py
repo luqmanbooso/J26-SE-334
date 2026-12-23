@@ -247,3 +247,43 @@ def test_reset_clears_active_stressors():
         _ev(now - 500, "CONTEXT_DISPLAY", "BRIGHTNESS_CHANGED", brightness=40),
     ]
     assert EnvironmentAttributionEngine._active_stressor_events(events, now) == [events[2]]
+
+
+class _SwappingFakeAdb(_FakeLiveAdb):
+    """Each 64 MB holder only lowers MemAvailable by 32 MB: the kernel swaps other pages out."""
+
+    def __init__(self):
+        super().__init__()
+        self.avail_kb = 1466984
+
+    def run_shell(self, cmd):
+        self.cmds.append(cmd)
+        if "meminfo" in cmd:
+            return f"MemTotal:        3042740 kB\nMemAvailable:    {self.avail_kb} kB"
+        n = cmd.count("heart_ram_holder.sh 64")
+        self.avail_kb -= n * 32 * 1024
+        return ""
+
+
+def test_ram_pressure_tops_up_until_target_reached(monkeypatch, tmp_path):
+    monkeypatch.setattr(SystemStressor, "RAM_TOPUP_SETTLE_SEC", 0.01)
+    adb = _SwappingFakeAdb()
+    s = SystemStressor(adb, EventLogger(output_path=str(tmp_path / "e.json")))
+    s.set_ram_pressure(70)
+    deadline = time.time() + 3
+    while "ram_used_pct_reached" not in s.current_state and time.time() < deadline:
+        time.sleep(0.02)
+    # one-shot sizing would stop at 8 chunks (~56% used); the loop keeps going toward 70%
+    assert s.current_state["ram_held_mb"] > 8 * 64
+    assert s.current_state["ram_used_pct_reached"] >= 67.0
+
+
+def test_ram_topup_stops_after_clear(monkeypatch, tmp_path):
+    monkeypatch.setattr(SystemStressor, "RAM_TOPUP_SETTLE_SEC", 0.2)
+    adb = _SwappingFakeAdb()
+    s = SystemStressor(adb, EventLogger(output_path=str(tmp_path / "e.json")))
+    s.set_ram_pressure(70)
+    s.revert_ram()
+    launched = sum(c.count("heart_ram_holder.sh 64") for c in adb.cmds)
+    time.sleep(0.6)
+    assert sum(c.count("heart_ram_holder.sh 64") for c in adb.cmds) == launched
