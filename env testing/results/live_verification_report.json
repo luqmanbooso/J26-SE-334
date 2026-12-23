@@ -1,0 +1,249 @@
+{
+  "device": "emulator-5554",
+  "model": "Google sdk_gphone64_x86_64 (Android 16)",
+  "timestamp": "2026-12-23T16:21:21Z",
+  "passed": 40,
+  "total": 40,
+  "checks": [
+    {
+      "req": "SETUP",
+      "feature": "ADBClient attaches to real device",
+      "ok": true,
+      "evidence": "simulated=False device=emulator-5554"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "offline (airplane on)",
+      "ok": true,
+      "evidence": "airplane_mode_on"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "wifi_only",
+      "ok": true,
+      "evidence": "wifi_on=1 mobile_data=0"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "wifi->mobile handover",
+      "ok": true,
+      "evidence": "wifi_on=0 mobile_data=1"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "latency +1200 ms (TCP connect time)",
+      "ok": true,
+      "evidence": "baseline=104.5ms stressed=1306.5ms"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "latency cleared",
+      "ok": true,
+      "evidence": "after=96.0ms"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "bandwidth EDGE = 473.6 kbit/s",
+      "ok": true,
+      "evidence": "download speed:     473600 bits/s (57.8 KB/s)"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "bandwidth restored to full",
+      "ok": true,
+      "evidence": "download speed:          0 bits/s (0.0 KB/s)"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "packet loss 50% via proxy (some fail, some pass)",
+      "ok": true,
+      "evidence": "http_proxy=127.0.0.1:8899 codes=['204', '503', '204', '204', '503', '503', '204', '503', '503', '204', '204', '204']"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "DNS failure -> 502 on every request",
+      "ok": true,
+      "evidence": "['502', '502', '502']"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "proxy detached when cleared",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU 85% target reached on device",
+      "ok": true,
+      "evidence": "baseline=1.9% stressed=91.3% plan={'full_workers': 3, 'duty_fraction': 0.4, 'cores': 4}"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU load still held after 65 s",
+      "ok": true,
+      "evidence": "busy=90.3% state=85"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU 40% target tracks (35-60% incl. baseline)",
+      "ok": true,
+      "evidence": "busy=45.4%"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU cleared, no workers left",
+      "ok": true,
+      "evidence": "busy=1.6% workers=0"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "RAM 85% really allocated on device",
+      "ok": true,
+      "evidence": "MemAvailable 1278->629 MB of 2971 MB (used 78.8%), C1 allocated=768 MB, dd holders=12"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "RAM released on clear",
+      "ok": true,
+      "evidence": "MemAvailable back to 1399 MB"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "trim level TRIM_MEMORY_RUNNING_LOW accepted",
+      "ok": true,
+      "evidence": "sent=RUNNING_LOW direct am check=\"Exception occurred while executing 'send-trim-memory':\\njava.lang.IllegalArgumentException: Unable to set a higher trim level than current level\\n\\tat com.android.server.am.ActivityManagerService.setProcessMemoryTrimLevel(ActivityManagerService.java:3198)\\n\\tat com."
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "battery 5% unplugged",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "thermal Critical (status 4)",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "disk I/O runs in background (non-blocking)",
+      "ok": true,
+      "evidence": "call=9ms dd_seen=1"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "incoming call ringing",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "call dismissed",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "SMS delivered to inbox",
+      "ok": true,
+      "evidence": "matches=4"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "app switch background/resume",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "Doze force-idle",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "orientation landscape",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "dark theme",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "font scale 1.3",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "brightness 20",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "device locale ar-EG (RTL)",
+      "ok": true,
+      "evidence": "device_locale=ar-EG"
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "per-app locale de-DE",
+      "ok": true,
+      "evidence": "Locales for com.android.settings for user 0 are [de-DE]"
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "GPS fix observed on device (Kandy)",
+      "ok": true,
+      "evidence": "last location=Location[fused 7.290600,80.633700 hAcc=100.0 et=+46m17s969ms alt=0.0 vAcc=85.837 mslAlt=92.61836328512145 "
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "named-step hook fires",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "timeline dispatches font/battery/locale",
+      "ok": true,
+      "evidence": "steps=3"
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "compound YAML profile: CPU+RAM+thermal+latency+loss/DNS on device",
+      "ok": true,
+      "evidence": "cpu=99.0% mem_used=85.8% latency=True proxy=127.0.0.1:8899 unapplied=['interruptionFreq']"
+    },
+    {
+      "req": "FR-C1-06",
+      "feature": "timestamped timeline",
+      "ok": true,
+      "evidence": "68 events"
+    },
+    {
+      "req": "FR-C1-06",
+      "feature": "attribution finds still-active network stressor",
+      "ok": true,
+      "evidence": "trigger=BANDWIDTH_PROFILE_SET conf=0.85 basis=active_stressor"
+    },
+    {
+      "req": "FR-C1-07",
+      "feature": "app telemetry fps/jank/p95/ANR/errors",
+      "ok": true,
+      "evidence": "{'app_alive': True, 'fps': 15.73, 'jank_pct': 73.79, 'ui_delay_ms': 800.0, 'anr_flag': False, 'error_count': 0}"
+    },
+    {
+      "req": "RESET",
+      "feature": "reset_all restores nominal device",
+      "ok": true,
+      "evidence": "{'airplane': '0', 'rotation': '0', 'night': 'Night mode: no', 'font': '1.0', 'proxy': 'null', 'thermal4': False, 'locale': 'en-US', 'app_locale': 'Locales for com.android.settings for user 0 are []', 'cpu_workers': '0', 'ram_holders': '0', 'mem_avail_mb': 1140, 'doze': 'ACTIVE', 'latency': True}"
+    }
+  ]
+}

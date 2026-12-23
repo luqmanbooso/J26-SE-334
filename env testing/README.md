@@ -37,11 +37,11 @@ env testing/
 │   ├── aggressive_multitasking_backgrounding.yaml # OS interruptions & call bursts
 │   └── compound_multi_factor_chaos.yaml # Compound multi-vector chaos scenario
 ├── stressors/
-│   ├── system_stressor.py              # CPU load (up to 98%), RAM/LMK trim pressure, disk I/O, battery & thermal
+│   ├── system_stressor.py              # CPU load held at 10-98%, real RAM allocation + trim signal, disk I/O, battery & thermal
 │   ├── device_stressor.py              # Backward-compatible alias for system_stressor
 │   ├── network_stressor.py             # Bandwidth throttle, latency (Netem), packet loss, DNS fail & handovers
 │   ├── interruption_stressor.py        # GSM calls, SMS push banners, app backgrounding, Doze & Standby
-│   └── context_stressor.py             # Display orientation, dark theme, accessibility font scale, GPS
+│   └── context_stressor.py             # Orientation, dark theme, locale (device/app), font scale, brightness, GPS
 ├── orchestrator.py                     # Central coordinator uniting all stressors, scheduling & attribution
 ├── attribution_engine.py               # Environment-induced failure attribution & correlation engine
 ├── run_live_suite.py                   # 7-stage live execution test suite
@@ -51,12 +51,13 @@ env testing/
 ├── server.py                           # FastAPI REST server bridging engine to React dashboard
 ├── start_c1_demo.bat                   # One-click presentation launcher
 ├── conftest.py                         # Puts C1 first on sys.path (vision_oracle also ships a `core` package)
-├── tests/                              # Automated Pytest suite (77 tests)
-│   ├── test_api_server.py              # FastAPI route tests (51)
+├── tests/                              # Automated Pytest suite (109 tests)
+│   ├── test_api_server.py              # FastAPI route tests (52)
 │   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors (16)
 │   ├── test_profile_parser.py          # YAML/JSON schema validation and timeline compilation (6)
 │   ├── test_scheduler.py               # Unit tests for semantic hooks & adaptive signals (3)
-│   └── test_attribution.py             # Unit tests for failure attribution engine (1)
+│   ├── test_attribution.py             # Unit tests for failure attribution engine (1)
+│   └── test_live_verification_fixes.py # Regressions for defects found on a live AVD (31)
 ├── perturbation_event_log.json         # Timestamped perturbation audit log
 ├── results/
 │   ├── experiment_results.json         # Empirical benchmark evaluation metrics
@@ -72,12 +73,12 @@ env testing/
 
 | Module | Perturbation Capabilities | Mechanism / Commands |
 |---|---|---|
-| **Hardware Starvation** | CPU load spikes (10% - 98%), RAM pressure / LMK, Disk I/O saturation, Battery level & thermal throttling | `sh stress loops`, `am send-trim-memory`, `dd bs=1M`, `dumpsys battery` |
-| **Network Chaos** | 2G/EDGE/LTE bandwidth throttling, RTT latency (100ms - 10,000ms), packet loss (0% - 25%), DNS failure, WiFi $\leftrightarrow$ Cellular handovers | `network speed`, `network delay`, `cmd connectivity airplane-mode`, `svc wifi/data` |
+| **Hardware Starvation** | Whole-device CPU held at 10% - 98% until cleared, RAM really allocated to a target % of MemTotal (200 MB floor), background disk I/O, battery level & thermal status | nice-19 sentinel workers (`/data/local/tmp/heart_cpu_worker.sh`), `dd if=/dev/urandom` holders + `am send-trim-memory`, `dd conv=fsync`, `dumpsys battery`, `cmd thermalservice` |
+| **Network Chaos** | 2G/EDGE/LTE bandwidth throttling, latency (0 - 10,000 ms), packet loss and DNS failure (HTTP 503 / 502 via chaos proxy), WiFi $\leftrightarrow$ Cellular handovers | `network speed`, `network delay`, `LocalChaosProxy` + `adb reverse`, `cmd connectivity airplane-mode`, `svc wifi/data` |
 | **Interruptions** | Ringing/accepting/declining incoming calls, SMS heads-up notifications, App backgrounding & resume, Doze mode & App Standby | `gsm call/cancel`, `sms send`, `input keyevent 3/5/6`, `dumpsys deviceidle force-idle` |
-| **Context Fuzzing** | Portrait/Landscape/Reverse rotation, System dark mode, Accessibility font scaling (1.0x - 1.35x), GPS location shifts | `settings put user_rotation`, `cmd uimode night`, `settings put font_scale`, `geo fix` |
+| **Context Fuzzing** | Portrait/Landscape/Reverse rotation, system dark mode, locale / RTL (device-wide Android 16+, per-app Android 13+), font scaling, brightness, GPS location shifts (recorded while an app requests location) | `settings put user_rotation`, `cmd uimode night`, `cmd locale set-device-locale` / `set-app-locales`, `settings put font_scale`, `geo fix` |
 | **Dynamic Scheduler** | Hooks perturbations to semantic steps (`MID_TRANSACTION`, `ASYNC_WAIT`) and escalates stress on FPS drop | `PerturbationScheduler` with runtime signal thresholds |
-| **Failure Attribution** | Correlates failure occurrences with proximate stressors within causal time windows | `EnvironmentAttributionEngine` generating confidence scores |
+| **Failure Attribution** | Blames stressors injected in the 3.5 s before a failure, else stressors still switched on at failure time (x0.9 confidence); reports `attribution_basis` | `EnvironmentAttributionEngine` |
 
 ---
 
@@ -103,10 +104,17 @@ Full empirical metrics saved in `results/experiment_results.json`.
 ```bash
 cd "env testing"
 pytest tests/ -v
-# Output: 77 passed (also works from the repo root: pytest "env testing")
+# Output: 109 passed (also works from the repo root: pytest "env testing")
 ```
 
-### 2. Run Multi-App Empirical Corpus Benchmark (Live AVD)
+### 2. Verify Every C1 Feature on a Live Device (~4 min)
+```bash
+python verify_live_device.py            # optional: serial, e.g. emulator-5554
+# 40 checks across FR-C1-01..07 + reset; each reads the device state back with a separate adb call.
+# Report: results/live_verification_report.json
+```
+
+### 3. Run Multi-App Empirical Corpus Benchmark (Live AVD)
 ```bash
 python run_corpus_benchmark.py
 # Exports results/corpus_benchmark_results.json, test_findings_report.json, and test_findings_report.md

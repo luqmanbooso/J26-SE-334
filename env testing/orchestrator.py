@@ -47,6 +47,8 @@ class PerturbationOrchestrator:
             self.system.set_cpu_load(int(validated["cpuStress"]))
         if "ramStress" in validated:
             self.system.set_ram_pressure(int(validated["ramStress"]))
+        if int(validated.get("diskIo", 0) or 0) > 0:
+            self.system.inject_disk_io_bottleneck(max(10, int(validated["diskIo"]) // 2))
         if "thermalState" in validated and validated["thermalState"] != "None":
             self.system.set_thermal_state(validated["thermalState"])
 
@@ -70,15 +72,29 @@ class PerturbationOrchestrator:
         itype = validated.get("interruptionType", "")
         if "Call" in itype:
             self.interruption.trigger_incoming_call("15555215554")
+        if "SMS" in itype or "Notification" in itype:
+            self.interruption.send_sms_banner("One-Time Passcode: 882910")
         if "Low Battery" in itype:
             self.system.set_battery(level=3, unplugged=True)
         if "LMK" in itype:
             self.system.set_ram_pressure(95)
+        if "Airplane" in itype:
+            self.network.set_mode("offline")
+
+        # 4. Context Knobs
+        if validated.get("locale"):
+            self.context.set_locale(validated["locale"], validated.get("localePackage") or None)
+
+        # Fields the engine validates but has no injector for are reported, never silently dropped.
+        unapplied = sorted(k for k in profile if k not in ProfileParser.KNOWN_FIELDS)
+        if int(validated.get("interruptionFreq", 0) or 0) > 0:
+            unapplied.append("interruptionFreq")
 
         injection_ms = round((time.time() - start_t) * 1000, 2)
         self.logger.record("ORCHESTRATOR", "PROFILE_APPLIED", {
             "profile_name": profile_name,
-            "chaos_score": self.calculate_chaos_score(validated)
+            "chaos_score": self.calculate_chaos_score(validated),
+            **({"unapplied_fields": unapplied} if unapplied else {}),
         }, injection_latency_ms=injection_ms)
         return self.get_telemetry_snapshot()
 
@@ -141,6 +157,7 @@ class PerturbationOrchestrator:
                 "available": False,
                 "mode": "simulated",
                 "package_name": package_name,
+                "app_alive": None,
                 "fps": None,
                 "jank_pct": None,
                 "ui_delay_ms": None,
@@ -157,8 +174,14 @@ class PerturbationOrchestrator:
         ui_delay_ms: Optional[float] = None
 
         t0 = time.perf_counter()
+        app_alive: Optional[bool] = None
         if pkg:
-            gfx_out = self.adb.run_shell(f"dumpsys gfxinfo {pkg}")
+            app_alive = bool(self.adb.run_shell(f"pidof {pkg}").strip())
+            gfx_out = self.adb.run_shell(f"dumpsys gfxinfo {pkg}") if app_alive else ""
+            if app_alive and "Janky frames" not in gfx_out:
+                # Under heavy stress the app may not have rendered yet; give it one more chance.
+                time.sleep(1.0)
+                gfx_out = self.adb.run_shell(f"dumpsys gfxinfo {pkg}")
             m_total = re.search(r"Total frames rendered:\s+(\d+)", gfx_out)
             m_jank = re.search(r"Janky frames:\s+(\d+)\s+\(([\d\.]+)%\)", gfx_out)
             m_p95 = re.search(r"95th percentile:\s+(\d+)ms", gfx_out)
@@ -171,7 +194,7 @@ class PerturbationOrchestrator:
             if m_p95:
                 ui_delay_ms = float(m_p95.group(1))
 
-        if ui_delay_ms is None:
+        if ui_delay_ms is None and app_alive is not False:
             ui_delay_ms = round((time.perf_counter() - t0) * 1000.0, 2)
 
         log_out = self.adb.run_shell("logcat -d -t 50 *:E")
@@ -187,6 +210,9 @@ class PerturbationOrchestrator:
             "available": True,
             "mode": "live_device",
             "package_name": pkg or None,
+            # False = the app process is gone (e.g. killed by LMK under memory pressure):
+            # a failure in itself, reported instead of silently returning no frame stats.
+            "app_alive": app_alive,
             "fps": fps,
             "jank_pct": jank_pct,
             "ui_delay_ms": ui_delay_ms,
@@ -229,6 +255,10 @@ class PerturbationOrchestrator:
             "dark_mode": self.context.set_dark_mode,
             "font_scale": self.context.set_font_scale,
             "brightness": self.context.set_brightness,
+            "locale": self.context.set_locale,
+            "gps": self.context.set_gps_location,
+            "background": self.interruption.background_app,
+            "doze": self.interruption.trigger_doze_mode,
         }
 
     def run_profile_timeline(self, profile: Dict[str, Any]) -> Dict[str, Any]:
