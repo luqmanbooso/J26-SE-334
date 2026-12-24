@@ -1,7 +1,10 @@
 import os
+import random
+import re
 import socket
+import threading
 import time
-from typing import Optional, Dict, Any
+from typing import Callable, Optional, Dict, Any, List
 from core.base import BaseStressor
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
@@ -14,6 +17,13 @@ class InterruptionStressor(BaseStressor):
         self.port = port
         self.auth_token = self._get_auth_token()
         self.active_call_number: Optional[str] = None
+        # interruptionFreq: repeating interruption schedule (see start_interruption_schedule)
+        self._sched_thread: Optional[threading.Thread] = None
+        self._sched_stop = threading.Event()
+        self._sched_state: Dict[str, Any] = {}
+        # Pulses that need another stressor are registered by the orchestrator:
+        # "trim" (memory), "battery" (low-battery dip), "airplane" (connectivity drop).
+        self.pulse_handlers: Dict[str, Callable[[float], None]] = {}
 
     def apply(self, **kwargs) -> bool:
         """Applies configured interruption."""
@@ -26,7 +36,157 @@ class InterruptionStressor(BaseStressor):
             self.background_app(kwargs.get("duration_sec", 3.0), kwargs.get("package_name"))
         elif itype == "doze":
             self.trigger_doze_mode(True)
+        elif itype == "schedule":
+            self.start_interruption_schedule(kwargs.get("kinds", "call"), kwargs.get("per_minute", 2),
+                                             kwargs.get("package_name"), kwargs.get("pattern", "uniform"),
+                                             kwargs.get("seed"), kwargs.get("duration_sec"))
         return True
+
+    # ------------------------------------------------------------------ interruptionFreq
+    SCHEDULE_MAX_PER_MINUTE = 30       # at most one interruption every 2 s
+    SCHEDULE_MIN_GAP_SEC = 2.0
+    SCHEDULE_DEFAULT_TTL_SEC = 3600    # same safety TTL as CPU/RAM stress
+    _KIND_KEYWORDS = (
+        ("call", ("call",)),
+        ("sms", ("sms", "notification", "message")),
+        ("background", ("background", "app switch", "multitask", "home")),
+        ("trim", ("lmk", "memory", "trim")),
+        ("battery", ("battery",)),
+        ("airplane", ("airplane", "offline", "connectivity")),
+    )
+
+    @classmethod
+    def schedule_kinds(cls, interruption_type: Any) -> List[str]:
+        """Maps a profile's interruptionType ("Incoming Call, Low Battery", "LMK Memory Pressure",
+        "SMS/Notification", ...) to the pulse kinds the schedule rotates through, in that order."""
+        text = str(interruption_type or "").lower()
+        if not text or text == "none":
+            return []
+        hits = []
+        for kind, words in cls._KIND_KEYWORDS:
+            pos = [text.find(w) for w in words if w in text]
+            if pos:
+                hits.append((min(pos), kind))
+        return [k for _, k in sorted(hits)]
+
+    def _foreground_package(self) -> Optional[str]:
+        if self.adb.is_simulated:
+            return None
+        out = self.adb.run_shell("dumpsys activity activities | grep -m1 topResumedActivity")
+        m = re.search(r"u\d+ ([\w.]+)/", out or "")
+        return m.group(1) if m else None
+
+    def _pulse(self, kind: str, hold_sec: float, package_name: Optional[str]) -> None:
+        """One complete interruption: it starts and ends inside hold_sec, so the next one finds a clean device."""
+        if kind == "call":
+            self.trigger_incoming_call("15555215554")
+            self._sched_stop.wait(hold_sec)
+            self.dismiss_call()          # always hang up, also when the schedule is being stopped
+        elif kind == "sms":
+            self._sched_state["sms_seq"] = self._sched_state.get("sms_seq", 0) + 1
+            self.send_sms_banner(f"HEART scheduled interruption {self._sched_state['sms_seq']}")
+        elif kind == "background":
+            pkg = package_name or self._foreground_package()
+            self.background_app(hold_sec, pkg)
+        elif kind in self.pulse_handlers:
+            self.pulse_handlers[kind](hold_sec)
+        else:
+            raise ValueError(f"no handler for interruption kind '{kind}'")
+
+    def start_interruption_schedule(self, kinds: Any = "call", per_minute: float = 2.0,
+                                    package_name: Optional[str] = None, pattern: str = "uniform",
+                                    seed: Optional[int] = None, duration_sec: Optional[float] = None,
+                                    first_delay_sec: float = 1.0) -> Dict[str, Any]:
+        """Fires interruptions repeatedly: per_minute of them, rotating through kinds.
+
+        pattern "uniform" spaces them evenly (60/per_minute s); "poisson" draws exponential gaps with
+        that mean from a seeded RNG, so a run can be repeated exactly. Each interruption ends before
+        the next starts (a call rings for at most half the gap, then is hung up). The schedule stops
+        on stop_interruption_schedule(), revert(), after duration_sec, or after a 1 h safety TTL.
+        """
+        if isinstance(kinds, str):
+            kinds = self.schedule_kinds(kinds) or [kinds.strip().lower()]
+        kinds = [str(k).strip().lower() for k in kinds if str(k).strip()]
+        known = {k for k, _ in self._KIND_KEYWORDS}
+        bad = [k for k in kinds if k not in known or (k in ("trim", "battery", "airplane") and k not in self.pulse_handlers)]
+        per_minute = float(per_minute)
+        if not kinds or bad or per_minute <= 0 or pattern not in ("uniform", "poisson"):
+            self.logger.record("INTERRUPTION_SCHEDULE", "INTERRUPTION_SCHEDULE_START", {
+                "kinds": kinds, "per_minute": per_minute, "pattern": pattern,
+                "error": f"unsupported kinds {bad}" if bad else "kinds, per_minute > 0 and pattern uniform|poisson required",
+            }, status="FAILED")
+            return self.get_interruption_schedule()
+
+        self.stop_interruption_schedule()
+        per_minute = min(per_minute, float(self.SCHEDULE_MAX_PER_MINUTE))
+        mean_gap = 60.0 / per_minute
+        ttl = float(duration_sec) if duration_sec else float(self.SCHEDULE_DEFAULT_TTL_SEC)
+        if seed is None:
+            seed = int(time.time())
+        rng = random.Random(seed)
+        self._sched_stop.clear()
+        self._sched_state = {
+            "kinds": kinds, "per_minute": per_minute, "mean_gap_sec": round(mean_gap, 3), "pattern": pattern,
+            "seed": seed, "package_name": package_name, "started_epoch": time.time(), "ends_epoch": time.time() + ttl,
+            "fired": 0, "last": None, "errors": 0,
+        }
+
+        def _loop():
+            wait = max(0.0, float(first_delay_sec))
+            n = 0
+            while not self._sched_stop.wait(wait):
+                if time.time() >= self._sched_state["ends_epoch"]:
+                    self.logger.record("INTERRUPTION_SCHEDULE", "INTERRUPTION_SCHEDULE_EXPIRED",
+                                       {"fired": self._sched_state["fired"]})
+                    self._sched_state["running"] = False
+                    return
+                gap = mean_gap if pattern == "uniform" else rng.expovariate(1.0 / mean_gap)
+                gap = max(self.SCHEDULE_MIN_GAP_SEC, gap)
+                kind = kinds[n % len(kinds)]
+                hold = min(4.0, gap / 2.0)
+                t0 = time.time()
+                try:
+                    self._pulse(kind, hold, package_name)
+                    self._sched_state["fired"] += 1
+                    self._sched_state["last"] = {"kind": kind, "epoch": t0, "seq": n + 1}
+                    self.logger.record("INTERRUPTION_SCHEDULE", "SCHEDULED_INTERRUPTION_FIRED",
+                                       {"kind": kind, "seq": n + 1, "next_gap_sec": round(gap, 2)})
+                except Exception as exc:  # keep the schedule alive through one failed pulse
+                    self._sched_state["errors"] += 1
+                    self.logger.record("INTERRUPTION_SCHEDULE", "SCHEDULED_INTERRUPTION_FIRED",
+                                       {"kind": kind, "seq": n + 1, "error": str(exc)}, status="FAILED")
+                n += 1
+                wait = max(0.0, gap - (time.time() - t0))
+
+        self._sched_state["running"] = True
+        self.is_active = True
+        self.current_state["interruption_schedule"] = {k: self._sched_state[k] for k in ("kinds", "per_minute", "pattern", "seed")}
+        self.logger.record("INTERRUPTION_SCHEDULE", "INTERRUPTION_SCHEDULE_STARTED", {
+            "kinds": kinds, "per_minute": per_minute, "mean_gap_sec": round(mean_gap, 3),
+            "pattern": pattern, "seed": seed, "duration_sec": ttl,
+        })
+        self._sched_thread = threading.Thread(target=_loop, daemon=True, name="c1-interruption-schedule")
+        self._sched_thread.start()
+        return self.get_interruption_schedule()
+
+    def stop_interruption_schedule(self) -> Dict[str, Any]:
+        thread = self._sched_thread
+        running = thread is not None and thread.is_alive()
+        self._sched_stop.set()
+        if thread is not None:
+            thread.join(timeout=15)   # a pulse in progress finishes (e.g. the call is hung up)
+        self._sched_thread = None
+        if self._sched_state:
+            self._sched_state["running"] = False
+        self.current_state.pop("interruption_schedule", None)
+        if running:
+            self.logger.record("INTERRUPTION_SCHEDULE", "INTERRUPTION_SCHEDULE_CLEARED",
+                               {"fired": self._sched_state.get("fired", 0)})
+        return self.get_interruption_schedule()
+
+    def get_interruption_schedule(self) -> Dict[str, Any]:
+        running = self._sched_thread is not None and self._sched_thread.is_alive()
+        return {**self._sched_state, "running": running}
 
     def _get_auth_token(self) -> str:
         token_path = os.path.expanduser("~/.emulator_console_auth_token")
@@ -182,7 +342,8 @@ class InterruptionStressor(BaseStressor):
         })
 
     def revert(self) -> bool:
-        """Restores interruption state (dismisses active calls, restores Doze)."""
+        """Restores interruption state (stops the schedule, dismisses active calls, restores Doze)."""
+        self.stop_interruption_schedule()
         if self.active_call_number:
             self.dismiss_call()
         self.trigger_doze_mode(False)

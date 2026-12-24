@@ -754,6 +754,15 @@ class DarkModePayload(BaseModel):
 class FontScalePayload(BaseModel):
     scale: float = 1.3
 
+class InterruptionSchedulePayload(BaseModel):
+    kinds: Optional[List[str]] = None          # call, sms, background, trim, battery, airplane
+    interruption_type: Optional[str] = None    # or a profile-style type, e.g. "Incoming Call, Low Battery"
+    per_minute: float = 2.0
+    package_name: Optional[str] = None
+    pattern: str = "uniform"                   # uniform | poisson
+    seed: Optional[int] = None
+    duration_sec: Optional[float] = None
+
 class LocalePayload(BaseModel):
     locale: str = "ar-EG"
     package_name: Optional[str] = None
@@ -861,6 +870,25 @@ def set_network_handoff(payload: HandoverPayload):
         orchestrator.network.simulate_handover("data_only", "wifi_only", 0.5)
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "handoff": payload.handoff_type, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+
+@app.post("/api/stressor/interruption/schedule")
+def start_interruption_schedule(payload: InterruptionSchedulePayload):
+    """interruptionFreq: fires per_minute interruptions repeatedly until stopped, reset or duration_sec."""
+    kinds = payload.kinds or payload.interruption_type or "call"
+    state = orchestrator.interruption.start_interruption_schedule(
+        kinds, payload.per_minute, payload.package_name, payload.pattern, payload.seed, payload.duration_sec)
+    if not state.get("running"):
+        last = orchestrator.logger.events[-1] if orchestrator.logger.events else {}
+        raise HTTPException(status_code=422, detail=(last.get("parameters") or {}).get("error", "schedule not started"))
+    return {"status": "SCHEDULED", **state}
+
+@app.post("/api/stressor/interruption/schedule/stop")
+def stop_interruption_schedule():
+    return {"status": "STOPPED", **orchestrator.interruption.stop_interruption_schedule()}
+
+@app.get("/api/stressor/interruption/schedule")
+def get_interruption_schedule():
+    return orchestrator.interruption.get_interruption_schedule()
 
 @app.post("/api/stressor/interruption/call")
 def set_interruption_call(payload: CallPayload):

@@ -59,8 +59,16 @@ class EnvironmentAttributionEngine:
                 continue
             if any(k in act for k in ("RESET", "CLEARED", "TERMINATED", "EXPIRED")):
                 family = cat.split("_")[0]
-                for key in [k for k in active if k.split("_")[0] == family]:
-                    del active[key]
+                expired = str(params.get("expired", "")).upper()
+                if expired:                      # SYSTEM / STRESS_TTL_EXPIRED {"expired": "cpu"}
+                    active.pop(f"{family}_{expired}", None)
+                elif "_" in cat and not any(w in act for w in ("NOMINAL", "DEFAULTS")):
+                    # One stressor ended (SYSTEM_CPU / CPU_LOAD_CLEARED, INTERRUPTION_CALL /
+                    # CALL_TERMINATED): RAM pressure or an interruption schedule stays active.
+                    active.pop(cat, None)
+                else:                            # a stressor-wide revert (NETWORK_RESET_NOMINAL, ...)
+                    for key in [k for k in active if k.split("_")[0] == family]:
+                        del active[key]
                 continue
             if any(params.get(k, object()) == v for k, v in cls._OFF_PARAMS):
                 active.pop(cat, None)
@@ -186,7 +194,7 @@ class EnvironmentAttributionEngine:
             return "Release large bitmap allocations on onTrimMemory() and avoid holding singleton references across lifecycles."
         elif "ORIENTATION" in trigger or "FONT_SCALE" in trigger:
             return "Utilize flexible ConstraintLayout dimensions with wrap_content and avoid hardcoded pixel heights."
-        elif "APP_BACKGROUNDED" in trigger or "INCOMING_CALL" in trigger:
+        elif "APP_BACKGROUNDED" in trigger or "INCOMING_CALL" in trigger or "INTERRUPTION" in trigger:
             return "Persist transient state inside onSaveInstanceState() / ViewModel SavedStateHandle."
         return "Audit error boundaries and add fallback UI indicators during environmental fluctuations."
 

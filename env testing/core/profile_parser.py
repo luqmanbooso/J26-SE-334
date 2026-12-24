@@ -98,6 +98,10 @@ class ProfileParser:
         if not (0 <= profile["packetLoss"] <= 100):
             raise ProfileValidationError(f"packetLoss must be between 0 and 100 %, got {profile['packetLoss']}")
 
+        if not (0 <= profile["interruptionFreq"] <= 30):
+            raise ProfileValidationError(
+                f"interruptionFreq is interruptions per minute, 0-30 (one every 2 s at most), got {profile['interruptionFreq']}")
+
         if profile["thermalState"] not in cls.ALLOWED_THERMAL_STATES:
             raise ProfileValidationError(
                 f"thermalState '{profile['thermalState']}' invalid. Allowed: {cls.ALLOWED_THERMAL_STATES}"
@@ -158,6 +162,14 @@ class ProfileParser:
         elif "4g" in net_prof:
             timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "bandwidth", "params": {"profile": "lte"}})
         itype = validated["interruptionType"]
+        sched_kinds = []
+        if validated["interruptionFreq"] > 0:
+            from stressors.interruption_stressor import InterruptionStressor
+            sched_kinds = InterruptionStressor.schedule_kinds(itype)
+        if sched_kinds:  # interruptionFreq: a repeating schedule replaces the one-shot interruptions
+            timeline.append({"offset_ms": 200, "step": "ASYNC_WAIT", "action": "interruption_schedule",
+                             "params": {"kinds": sched_kinds, "per_minute": validated["interruptionFreq"]}})
+            itype = ""
         if "Call" in itype:
             timeline.append({"offset_ms": 200, "step": "ASYNC_WAIT", "action": "call", "params": {"phone_number": "15555215554"}})
         if "Low Battery" in itype:
