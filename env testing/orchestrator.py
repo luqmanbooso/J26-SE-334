@@ -47,6 +47,9 @@ class PerturbationOrchestrator:
         self.network = NetworkStressor(self.adb, self.logger)
         self.interruption = InterruptionStressor(self.adb, self.logger)
         self.context = ContextStressor(self.adb, self.logger)
+        self.interruption.pulse_handlers.update({
+            "trim": self._pulse_trim, "battery": self._pulse_low_battery, "airplane": self._pulse_airplane,
+        })
         self.attribution_engine = EnvironmentAttributionEngine(perturbation_log_path=log_path)
         self.profiles_dir = os.path.join(os.path.dirname(__file__), "profiles")
         self._monitor_thread: Optional[threading.Thread] = None
@@ -55,6 +58,24 @@ class PerturbationOrchestrator:
         self._monitor_cfg: Dict[str, Any] = {}
         self._logcat_since: Optional[str] = None
         self._gfx_prev: Dict[str, Dict[str, Any]] = {}
+
+    # Pulses for the interruption schedule (interruptionFreq) that need the other stressors.
+    def _pulse_trim(self, hold_sec: float) -> None:
+        """LMK-style pressure spike: a critical trim-memory signal to the app in the foreground."""
+        self.system.inject_memory_pressure("RUNNING_CRITICAL", self.interruption._foreground_package())
+
+    def _pulse_low_battery(self, hold_sec: float) -> None:
+        """Drops the battery from 20% to 4%, crossing Android's low-battery warning threshold."""
+        self.system.set_battery(level=20, unplugged=True)
+        time.sleep(min(1.0, hold_sec))
+        self.system.set_battery(level=4, unplugged=True)
+
+    def _pulse_airplane(self, hold_sec: float) -> None:
+        """Connectivity drop for hold_sec, then back to the network mode that was active before."""
+        previous = self.network.current_state.get("mode", "normal")
+        self.network.set_mode("offline")
+        time.sleep(hold_sec)
+        self.network.set_mode(previous if previous != "offline" else "normal")
 
     def apply_profile(self, profile: Dict[str, Any]) -> Dict[str, Any]:
         """Applies compound stress profile from frontend or test suite config."""
@@ -91,16 +112,23 @@ class PerturbationOrchestrator:
 
         # 3. Interruption Triggers
         itype = validated.get("interruptionType", "")
-        if "Call" in itype:
+        freq = int(validated.get("interruptionFreq", 0) or 0)
+        sched_kinds = InterruptionStressor.schedule_kinds(itype) if freq > 0 else []
+        if sched_kinds:
+            # interruptionFreq = interruptions per minute; the schedule fires them repeatedly in
+            # place of the one-shot triggers below.
+            self.interruption.start_interruption_schedule(sched_kinds, per_minute=freq)
+        elif "Call" in itype:
             self.interruption.trigger_incoming_call("15555215554")
-        if "SMS" in itype or "Notification" in itype:
-            self.interruption.send_sms_banner("One-Time Passcode: 882910")
-        if "Low Battery" in itype:
-            self.system.set_battery(level=3, unplugged=True)
-        if "LMK" in itype:
-            self.system.set_ram_pressure(95)
-        if "Airplane" in itype:
-            self.network.set_mode("offline")
+        if not sched_kinds:
+            if "SMS" in itype or "Notification" in itype:
+                self.interruption.send_sms_banner("One-Time Passcode: 882910")
+            if "Low Battery" in itype:
+                self.system.set_battery(level=3, unplugged=True)
+            if "LMK" in itype:
+                self.system.set_ram_pressure(95)
+            if "Airplane" in itype:
+                self.network.set_mode("offline")
 
         # 4. Context Knobs
         if validated.get("locale"):
@@ -108,7 +136,7 @@ class PerturbationOrchestrator:
 
         # Fields the engine validates but has no injector for are reported, never silently dropped.
         unapplied = sorted(k for k in profile if k not in ProfileParser.KNOWN_FIELDS)
-        if int(validated.get("interruptionFreq", 0) or 0) > 0:
+        if freq > 0 and not sched_kinds:   # e.g. interruptionType "None": nothing to repeat
             unapplied.append("interruptionFreq")
 
         injection_ms = round((time.time() - start_t) * 1000, 2)
@@ -499,6 +527,7 @@ class PerturbationOrchestrator:
             "gps": self.context.set_gps_location,
             "background": self.interruption.background_app,
             "doze": self.interruption.trigger_doze_mode,
+            "interruption_schedule": self.interruption.start_interruption_schedule,
         }
 
     def run_profile_timeline(self, profile: Dict[str, Any]) -> Dict[str, Any]:

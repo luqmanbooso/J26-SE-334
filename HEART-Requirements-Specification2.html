@@ -403,10 +403,10 @@ to an optional secondary input.
 <tr><td>FR-C1-02</td><td>Inject device stress: battery level and unplugged state, thermal throttling, memory and CPU pressure</td><td class="c">M</td><td class="ok">Implemented</td></tr>
 <tr><td>FR-C1-03</td><td>Inject interruptions: incoming call, notification, app switch</td><td class="c">M</td><td class="ok">Implemented</td></tr>
 <tr><td>FR-C1-04</td><td>Inject context changes: orientation, dark/light theme, locale, font scale</td><td class="c">S</td><td class="ok">Implemented</td></tr>
-<tr><td>FR-C1-05</td><td>Schedule perturbations against named test steps rather than wall-clock only</td><td class="c">M</td><td class="warn">Partial — orchestrator present</td></tr>
+<tr><td>FR-C1-05</td><td>Schedule perturbations against named test steps rather than wall-clock only</td><td class="c">M</td><td class="ok">Implemented — <code>arm_profile()</code> + <code>trigger_step()</code>; verified live 24 Dec 2026</td></tr>
 <tr><td>FR-C1-06</td><td>Write a timestamped environment timeline for failure attribution</td><td class="c">M</td><td class="ok">Implemented (<code>EventLogger</code>)</td></tr>
-<tr><td>FR-C1-07</td><td><b>Measure and emit app-response telemetry</b> — UI latency, frame drops, ANR flag, error count — for consumption by C2 and C3</td><td class="c">M</td><td class="bad">NOT IMPLEMENTED — see §11.1</td></tr>
-<tr><td>FR-C1-08</td><td>Constrain perturbation overhead so injection does not itself dominate measured latency</td><td class="c">S</td><td class="warn">Asserted in commit; unverified</td></tr>
+<tr><td>FR-C1-07</td><td><b>Measure and emit app-response telemetry</b> — UI latency, frame drops, ANR flag, error count — for consumption by C2 and C3</td><td class="c">M</td><td class="ok">Implemented — App State Monitor (gfxinfo + logcat); verified live 24 Dec 2026</td></tr>
+<tr><td>FR-C1-08</td><td>Constrain perturbation overhead so injection does not itself dominate measured latency</td><td class="c">S</td><td class="ok">Measured — <code>measure_overhead.py</code>, sampling ≤ 10% of wall time</td></tr>
 </table>
 
 <h3><span class="pill p-c2">C2</span> Stress-Aware Interaction Engine <span class="muted">— owner IT23156760</span></h3>
