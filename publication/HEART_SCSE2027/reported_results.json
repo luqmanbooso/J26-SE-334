@@ -1,0 +1,43 @@
+{
+  "_note": "Numbers transcribed from teammates' own records because their raw result files are not in this repository. Each block names its source. Each component lead must confirm their block before submission.",
+  "C3": {
+    "source": "vision_oracle/notebooks/C3_v3_measured_results.ipynb (saved outputs; reads evidence/15_model_v3/ on the C3 lead's machine)",
+    "confirmed_by_lead": false,
+    "base_model": "Qwen2-VL-2B-Instruct, 4-bit NF4, QLoRA rank 16, 18,464,768 trainable params (0.83%)",
+    "training_examples": 3466,
+    "val_screens": 424,
+    "test_screens": 425,
+    "test_by_source": {"OwlEye": 165, "Rico": 260},
+    "models": {
+      "base_screenshot_only": {"thr": 0.50, "auc": 0.594, "ci": [0.54, 0.65], "f1": 0.235, "precision": 0.67, "recall": 0.14, "false_alarm": 0.08},
+      "v1_shipped":           {"thr": 0.54, "auc": 0.735, "ci": [0.69, 0.78], "f1": 0.707, "precision": 0.65, "recall": 0.78, "false_alarm": 0.51},
+      "v3_vision":            {"thr": 0.30, "auc": 0.814, "ci": [0.77, 0.85], "f1": 0.775, "precision": 0.68, "recall": 0.90, "false_alarm": 0.50},
+      "v3_fusion":            {"thr": 0.32, "auc": 0.753, "ci": [0.71, 0.80], "f1": 0.737, "precision": 0.65, "recall": 0.84, "false_alarm": 0.54}
+    },
+    "v3_vision_thr_0_40": {"precision": 0.81, "recall": 0.69, "false_alarm": 0.19},
+    "mcnemar_p": {"v3_vs_v1": 0.0073, "v3_vs_base": 0.0000, "fusion_vs_v3": 0.0564},
+    "leakage": {"train_auc_200": 0.774, "test_auc_without_near_duplicates": 0.810, "shared_images": 0},
+    "type_correct_v3": {"component_overlap": "25/40", "data_binding_null": "31/32", "missing_component": "21/36", "text_truncation": "2/14"},
+    "localisation_v3": {"iou_ge_0_5": 0.066, "median_vertical_centre_error_per_1000": {"OwlEye": 49, "Rico": 43}},
+    "efficiency_v3": {"decision_median_s": 0.58, "type_box_median_s": 5.0, "type_box_p95_s": 5.7, "peak_gpu_gb": 1.72, "gpu": "RTX 3050 Laptop 4 GB"}
+  },
+  "C4": {
+    "source": "component4/docs/experiment-log.md (experiments 1-7, 2026-11-01 to 2026-11-07)",
+    "confirmed_by_lead": false,
+    "dataset": "AndroR2: 21 crash reports converted, 188 steps",
+    "llm": "qwen3:8b via Ollama 0.40.13 on a 2 GB MX330 (88% CPU)",
+    "synthesis_before": {"generated": "21/21", "steps_kept": "43/188", "steps_kept_pct": 23, "complete_journeys": "8/21", "median_s": 56, "p95_s": 139},
+    "synthesis_after": {"generated": "21/21", "first_attempt_pct": 100, "steps_kept": "188/188", "complete_journeys": "21/21", "median_s": 45, "p95_s": 242},
+    "replay": {"passed": "1/6", "install_or_launch_failures": 4, "locator_not_found": 1},
+    "healing_scenarios": {"total": 76, "in_scope": 68, "out_of_scope_removed": 8, "screens": 4},
+    "healing_sbert": {
+      "B1_structure_only": {"accuracy": 100.0, "false_repair": 0.0, "missed": 0.0},
+      "B2_semantic_only": {"accuracy": 83.8, "false_repair": 5.3, "missed": 10.3},
+      "B3_proposed": {"accuracy": 95.6, "false_repair": 0.0, "missed": 4.4},
+      "B4_proposed_telemetry_only": {"accuracy": 89.7, "false_repair": 0.0, "missed": 10.3}
+    },
+    "removed_elements_refused": "8/8",
+    "real_replay_heal": "refused correctly: the screen was a system dialog",
+    "release_pairs": {"pairs": 11, "apps": 6, "locator_breaks": 0, "healed": 0, "passes_unchanged": 5, "apks_surveyed": 61, "apks_runnable": 36}
+  }
+}
