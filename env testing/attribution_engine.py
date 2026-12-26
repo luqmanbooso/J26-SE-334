@@ -76,105 +76,128 @@ class EnvironmentAttributionEngine:
             active[cat] = e
         return list(active.values())
 
+    # Failure classes, tried in this order. Each lists the stressor families that can cause it,
+    # most specific first, and the confidence when the cause sits in the causality window.
+    # Terms are matched case-insensitively against the failure's type and description.
+    FAILURE_CLASSES = (
+        ("network", ("TIMEOUT", "SOCKET", "NETWORK", "OFFLINE", "PAYMENT_DROP", "UNKNOWNHOST",
+                     "UNREACHABLE", "CONNECTEXCEPTION", "SSLEXCEPTION", "HTTP"),
+         ("NETWORK",), 0.94),
+        ("layout", ("OVERFLOW", "COLLISION", "TRUNCATION", "VISUAL_BUG", "CLIPPED"),
+         ("CONTEXT",), 0.93),
+        ("state", ("NULLPOINTER", "STATE_LOSS", "ILLEGAL_STATE", "ILLEGALSTATE", "RESTORE_FAIL",
+                   "DATABASE_EXCEPTION", "ILLEGALARGUMENT", "SQLITE", "ONSAVEINSTANCESTATE"),
+         ("INTERRUPTION", "CONTEXT", "SYSTEM"), 0.89),
+        ("resource", ("ANR", "FREEZE", "OOM", "CRASH_LMK", "FRAME_DROP", "CRASH_RUNTIME",
+                      "OUTOFMEMORY", "NOT RESPONDING", "KILLED"),
+         ("SYSTEM",), 0.91),
+    )
+    SECONDARY_FAMILY_DISCOUNT = 0.9
+
+    @classmethod
+    def classify_failure(cls, failure: Dict[str, Any]) -> Optional[tuple]:
+        """The failure class (name, families, confidence) for a failure, or None."""
+        text = f"{failure.get('type', '')} {failure.get('description', '')}".upper()
+        for name, terms, families, conf in cls.FAILURE_CLASSES:
+            if any(t in text for t in terms):
+                return name, families, conf
+        return None
+
     def correlate(
         self,
         failures: List[Dict[str, Any]],
         perturbation_events: Optional[List[Dict[str, Any]]] = None,
         time_window_sec: float = 3.5
     ) -> Dict[str, Any]:
-        """Correlates failure occurrences with temporally proximate environmental stressors."""
+        """Correlates failure occurrences with temporally proximate environmental stressors.
+
+        Candidates are the stressors injected in the causality window
+        [failure - window, failure + 500 ms] together with the stressors still switched on at
+        failure time (replayed from the log, so clears and resets are honoured). Among the
+        candidates whose family can cause the failure's class, the engine prefers, in order:
+        the more specific family, a stressor still in effect, one inside the window, and the most
+        recent injection.
+        """
         events = perturbation_events or self._load_events()
         attributions = []
-
         window_ms = time_window_sec * 1000
+        times = [e.get("epoch_ms") for e in events if e.get("epoch_ms") is not None]
+        log_start, log_end = (min(times), max(times)) if times else (None, None)
 
         for failure in failures:
             fail_epoch = self._failure_epoch_ms(failure)
-            fail_type = failure.get("type", "UNKNOWN_DEFECT")
-            fail_desc = failure.get("description", "")
-
-            # Causality window [fail_epoch - window_ms, fail_epoch + 500 ms]: a stressor injected
-            # after the failure cannot have caused it (500 ms tolerates logging/clock skew).
-            correlated_events = [
+            in_window = [
                 e for e in events
                 if -self.POST_FAILURE_TOLERANCE_MS <= fail_epoch - e.get("epoch_ms", fail_epoch) <= window_ms
             ]
-            attribution = self._analyze_causality(failure, correlated_events)
+            active = self._active_stressor_events(events, fail_epoch) if events else []
+            attribution = self._analyze_causality(failure, in_window, active)
 
-            # A stressor injected earlier but still switched on at failure time is a cause too,
-            # even if unrelated events happened inside the window. Confidence is discounted
-            # because the injection is not temporally proximate.
-            if attribution["primary_trigger"] == self.UNCLASSIFIED and events:
-                active = self._active_stressor_events(events, fail_epoch)
-                if active:
-                    candidate = self._analyze_causality(failure, active)
-                    if candidate["primary_trigger"] != self.UNCLASSIFIED:
-                        candidate["confidence"] = round(candidate["confidence"] * self.ACTIVE_STRESSOR_DISCOUNT, 2)
-                        candidate["root_cause_explanation"] += " (stressor still active at failure time, injected outside the causality window)"
-                        candidate["attribution_basis"] = "active_stressor"
-                        attribution = candidate
-
-            # Last resort for post-hoc exports where failure clocks do not line up with the log.
-            if attribution["primary_trigger"] == self.UNCLASSIFIED and not correlated_events and events:
-                attribution = self._analyze_causality(failure, self._find_causal_matches(failure, events))
-                attribution.setdefault("attribution_basis", "session_fallback")
-
-            attribution.setdefault("attribution_basis", "causality_window")
+            # Last resort, for post-hoc exports whose failure clock does not line up with the log
+            # at all (the failure lies outside the logged session).
+            outside_log = log_start is not None and not (
+                log_start - window_ms <= fail_epoch <= log_end + window_ms)
+            if attribution["primary_trigger"] == self.UNCLASSIFIED and outside_log:
+                attribution = self._analyze_causality(failure, self._find_causal_matches(failure, events), [])
+                attribution["attribution_basis"] = "session_fallback"
             attributions.append(attribution)
 
-        report = {
+        return {
             "analysis_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "total_failures_analyzed": len(failures),
             "attributed_failures_count": sum(1 for a in attributions if a["confidence"] > 0.5),
             "attributions": attributions
         }
-        return report
 
-    def _analyze_causality(self, failure: Dict[str, Any], candidate_events: List[Dict[str, Any]]) -> Dict[str, Any]:
-        fail_type = failure.get("type", "").upper()
-        fail_desc = failure.get("description", "").lower()
+    def _is_injection(self, e: Dict[str, Any]) -> bool:
+        act = str(e.get("action", "")).upper()
+        if str(e.get("category", "")).upper() in self.NON_CAUSAL_CATEGORIES or e.get("status") == "FAILED":
+            return False
+        if any(w in act for w in ("RESET", "CLEARED", "TERMINATED", "EXPIRED")):
+            return False
+        params = e.get("parameters") or {}
+        return not any(params.get(k, object()) == v for k, v in self._OFF_PARAMS)
 
-        primary_trigger = self.UNCLASSIFIED
-        confidence = 0.35
-        factors = []
+    def _analyze_causality(self, failure: Dict[str, Any], window_events: List[Dict[str, Any]],
+                           active_events: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+        active_events = active_events or []
+        active_ids = {id(e) for e in active_events}
+        window_ids = {id(e) for e in window_events}
+        candidates = {id(e): e for e in list(window_events) + list(active_events) if self._is_injection(e)}
+        factors = [f"{e.get('category', '')}:{e.get('action', '')}" for e in window_events if self._is_injection(e)]
+        factors += [f for f in (f"{e.get('category', '')}:{e.get('action', '')}" for e in active_events)
+                    if f not in factors]
+
+        primary_trigger, confidence, basis = self.UNCLASSIFIED, 0.35, "causality_window"
         explanation = "Failure occurred near recorded test steps, but no single dominant stressor was identified."
+        cls_info = self.classify_failure(failure)
+        if cls_info:
+            cls_name, families, base_conf = cls_info
 
-        for e in candidate_events:
-            category = e.get("category", "")
-            action = e.get("action", "")
-            params = e.get("parameters", {})
-            # Never blame cleanup/teardown/meta records for causing a failure
-            if any(skip in action.upper() for skip in ("RESET", "CLEARED")) or category in self.NON_CAUSAL_CATEGORIES:
-                continue
-            factors.append(f"{category}:{action}")
+            def rank(e: Dict[str, Any]):
+                fam = str(e.get("category", "")).upper().split("_")[0]
+                return (families.index(fam), 0 if id(e) in active_ids else 1,
+                        0 if id(e) in window_ids else 1, -int(e.get("epoch_ms", 0)))
 
-            # Network causality
-            if any(term in fail_type or term in fail_desc for term in ["TIMEOUT", "SOCKET", "NETWORK", "OFFLINE", "PAYMENT_DROP"]):
-                if "NETWORK" in category:
-                    primary_trigger = action
-                    confidence = 0.94
-                    explanation = f"Network failure directly triggered by {action} (params: {params}). App failed to recover gracefully."
-
-            # Memory / ANR / CPU / Runtime crash causality
-            elif any(term in fail_type or term in fail_desc for term in ["ANR", "FREEZE", "OOM", "CRASH_LMK", "FRAME_DROP", "CRASH_RUNTIME", "OUTOFMEMORY"]):
-                if any(k in category for k in ["SYSTEM_CPU", "SYSTEM_RAM", "SYSTEM_IO", "SYSTEM_THERMAL", "SYSTEM_POWER", "SYSTEM"]):
-                    primary_trigger = action
-                    confidence = 0.91
-                    explanation = f"App freeze or resource termination attributed to {action} under heavy device starvation."
-
-            # Layout / Visual Collision causality
-            elif any(term in fail_type or term in fail_desc for term in ["OVERFLOW", "COLLISION", "TRUNCATION", "VISUAL_BUG"]):
-                if "ORIENTATION" in category or "FONT_SCALE" in category or "CONTEXT" in category:
-                    primary_trigger = action
-                    confidence = 0.93
-                    explanation = f"GUI layout defect induced by dynamic {action} (params: {params}). Layout constraints broke."
-
-            # Interruption / State restoration / Database causality
-            elif any(term in fail_type or term in fail_desc for term in ["NULLPOINTER", "STATE_LOSS", "ILLEGAL_STATE", "RESTORE_FAIL", "DATABASE_EXCEPTION", "ILLEGALARGUMENT", "SQLITE"]):
-                if any(k in category for k in ["INTERRUPTION", "CONTEXT", "SYSTEM"]):
-                    primary_trigger = action
-                    confidence = 0.89
-                    explanation = f"Activity lifecycle or data storage state corruption induced by {action} under environmental perturbation."
+            admissible = [e for e in candidates.values()
+                          if str(e.get("category", "")).upper().split("_")[0] in families]
+            if admissible:
+                best = min(admissible, key=rank)
+                fam_rank, _, outside_window, _ = rank(best)
+                primary_trigger = best.get("action", self.UNCLASSIFIED)
+                confidence = base_conf * (self.SECONDARY_FAMILY_DISCOUNT ** fam_rank)
+                params = best.get("parameters", {})
+                explanation = {
+                    "network": f"Network failure directly triggered by {primary_trigger} (params: {params}). App failed to recover gracefully.",
+                    "resource": f"App freeze or resource termination attributed to {primary_trigger} under heavy device starvation.",
+                    "layout": f"GUI layout defect induced by dynamic {primary_trigger} (params: {params}). Layout constraints broke.",
+                    "state": f"Activity lifecycle or data storage state corruption induced by {primary_trigger} under environmental perturbation.",
+                }[cls_name]
+                if outside_window:
+                    confidence *= self.ACTIVE_STRESSOR_DISCOUNT
+                    explanation += " (stressor still active at failure time, injected outside the causality window)"
+                    basis = "active_stressor"
+                confidence = round(confidence, 2)
 
         return {
             "failure_id": failure.get("id", f"FAIL_{int(time.time()*1000)}"),
@@ -184,7 +207,8 @@ class EnvironmentAttributionEngine:
             "confidence": confidence,
             "compound_stress_factors": factors,
             "root_cause_explanation": explanation,
-            "recommended_mitigation": self._get_recommendation(primary_trigger)
+            "recommended_mitigation": self._get_recommendation(primary_trigger),
+            "attribution_basis": basis,
         }
 
     def _get_recommendation(self, trigger: str) -> str:
@@ -199,34 +223,11 @@ class EnvironmentAttributionEngine:
         return "Audit error boundaries and add fallback UI indicators during environmental fluctuations."
 
     def _find_causal_matches(self, failure: Dict[str, Any], events: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
-        fail_type = failure.get("type", "").upper()
-        fail_desc = failure.get("description", "").lower()
-
-        matches = []
-        for e in reversed(events):
-            cat = e.get("category", "").upper()
-            act = e.get("action", "").upper()
-            if any(skip in act for skip in ("RESET", "CLEARED")) or cat in self.NON_CAUSAL_CATEGORIES:
-                continue
-
-            if any(term in fail_type or term in fail_desc for term in ["TIMEOUT", "SOCKET", "NETWORK", "OFFLINE", "PAYMENT_DROP"]):
-                if "NETWORK" in cat:
-                    matches.append(e)
-            elif any(term in fail_type or term in fail_desc for term in ["ANR", "FREEZE", "OOM", "CRASH_LMK", "FRAME_DROP", "CRASH_RUNTIME"]):
-                if "SYSTEM_CPU" in cat or "SYSTEM_RAM" in cat or "SYSTEM_IO" in cat or "SYSTEM_THERMAL" in cat:
-                    matches.append(e)
-            elif any(term in fail_type or term in fail_desc for term in ["OVERFLOW", "COLLISION", "TRUNCATION", "VISUAL_BUG"]):
-                if "ORIENTATION" in cat or "FONT_SCALE" in cat or "CONTEXT" in cat:
-                    matches.append(e)
-            elif any(term in fail_type or term in fail_desc for term in ["NULLPOINTER", "STATE_LOSS", "ILLEGAL_STATE", "RESTORE_FAIL", "DATABASE_EXCEPTION"]):
-                if "INTERRUPTION" in cat or "CONTEXT" in cat or "SYSTEM" in cat:
-                    matches.append(e)
-
-            if len(matches) >= 3:
-                break
-
-        if not matches and events:
-            matches.append(events[-1])
+        """Up to three most recent injections whose family can cause the failure's class."""
+        cls_info = self.classify_failure(failure)
+        families = cls_info[1] if cls_info else ()
+        matches = [e for e in reversed(events) if self._is_injection(e)
+                   and str(e.get("category", "")).upper().split("_")[0] in families][:3]
         return matches
 
     def _load_events(self) -> List[Dict[str, Any]]:

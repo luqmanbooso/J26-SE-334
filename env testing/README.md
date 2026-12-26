@@ -53,7 +53,8 @@ env testing/
 ├── server.py                           # FastAPI REST server bridging engine to React dashboard
 ├── start_c1_demo.bat                   # One-click presentation launcher
 ├── conftest.py                         # Puts C1 first on sys.path (vision_oracle also ships a `core` package)
-├── tests/                              # Automated Pytest suite (128 tests)
+├── evaluation/                         # SCSE 2027 experiments (RQ2 step sync, RQ3 defect exposure, RQ4 attribution)
+├── tests/                              # Automated Pytest suite
 │   ├── test_api_server.py              # FastAPI route tests (52)
 │   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors (16)
 │   ├── test_profile_parser.py          # YAML/JSON schema validation and timeline compilation (6)
@@ -86,19 +87,27 @@ env testing/
 
 ---
 
-## Empirical Evaluation Benchmark Results
+## Empirical Evaluation (SCSE 2027 paper)
 
-Tested across 5 environmental regimes ($N = 30$ trials per condition):
+All numbers below are measured on a live Android 16 AVD (Pixel 9 Pro image, unrooted) and are read
+by `publication/C1_SCSE2027/build_paper.js` straight from the JSON files, so the paper and these files cannot drift.
 
-| Condition | Mean RTT Latency | P95 Latency | Mean FPS | Jank / Frame Drop % | Failure Rate % |
-|---|---|---|---|---|---|
-| **1. Baseline Nominal** | 66.3 ms | 91.3 ms | 58.5 FPS | 2.5% | **0.0%** |
-| **2. Network Degradation** | 1,334.4 ms | 1,715.8 ms | 53.4 FPS | 11.0% | **13.3%** |
-| **3. Hardware Starvation** | 178.7 ms | 225.3 ms | 31.7 FPS | 47.2% | **16.7%** |
-| **4. Interruption Burst** | 112.8 ms | 144.8 ms | 46.1 FPS | 23.2% | **20.0%** |
-| **5. Compound Multi-Factor (C1 Novelty)** | **1,816.8 ms** | **2,400.0 ms** | **23.0 FPS** | **61.7%** | **53.3%** |
+| RQ | Question | Script | Result file |
+|---|---|---|---|
+| RQ1 | Do perturbations take effect, and what do they cost? | `verify_live_device.py`, `measure_overhead.py` | `results/live_verification_report.json`, `results/overhead_report.json` |
+| RQ2 | Does step-armed injection hit the intended test step better than wall-clock schedules? | `evaluation/step_sync_experiment.py` | `results/step_sync_experiment.json` |
+| RQ3 | Does C1 expose failures that identical Monkey exploration misses? (18 F-Droid apps, replay-validated) | `evaluation/defect_exposure_experiment.py` | `results/defect_exposure_experiment.json` |
+| RQ4 | How accurate is failure attribution against ground truth and baselines? | `evaluation/attribution_benchmark.py` | `results/attribution_benchmark_<engine>_seed<seed>.json` |
 
-Full empirical metrics saved in `results/experiment_results.json`.
+RQ4 found two defects in the first attribution design (case-sensitive message matching; "last matching event
+wins" ranking); `results/attribution_benchmark_v1_engine_*` keeps the scores from before the fix and
+`*_v2_engine_*` the scores after it (seed 7 = development, seed 2027 = held out).
+
+> **Note on the older regime table.** `experiment_perturbation_impact.py` without a device runs a *simulated
+> model* (`evaluation_mode: SIMULATED_MODEL`); its numbers are illustrations, not measurements, and are not used
+> in the paper. `run_corpus_benchmark.py` is the live 5-regime sweep (`results/corpus_benchmark_results.json`);
+> its latency metric saturates at gfxinfo's 4950 ms overflow bucket and its nominal baseline is already above the
+> "UI degradation" threshold on the emulator, so the paper does not rely on it either.
 
 ---
 
@@ -108,7 +117,7 @@ Full empirical metrics saved in `results/experiment_results.json`.
 ```bash
 cd "env testing"
 pytest tests/ -v
-# Output: 128 passed (also works from the repo root: pytest "env testing")
+# 5 API tests skip while a physical device/emulator is attached (they depend on live device state)
 ```
 
 ### 2. Verify Every C1 Feature on a Live Device (~4 min)

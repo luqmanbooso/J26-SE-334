@@ -383,10 +383,15 @@ class PerturbationOrchestrator:
         self._logcat_since = None
         self._gfx_prev.pop(package_name, None)
         self._monitor_stop.clear()
-        self.sample_app_telemetry(package_name, window=True)  # prime the window (discard)
+        prime = self.sample_app_telemetry(package_name, window=True)  # prime the window (discard)
+        # The priming sample's cost is known before the loop starts, so the first wait already
+        # honours the duty cap; otherwise one slow first sample on a loaded host breaks it.
+        prime_cost_s = (prime.get("sample_cost_ms") or 0.0) / 1000.0
+        self._monitor_cfg["prime_cost_ms"] = round(prime_cost_s * 1000.0, 1)
+        first_wait = max(interval, prime_cost_s / self.MAX_MONITOR_DUTY - prime_cost_s)
 
         def _loop():
-            wait = interval
+            wait = first_wait
             while not self._monitor_stop.wait(wait):
                 try:
                     s = self.sample_app_telemetry(package_name, window=True)
