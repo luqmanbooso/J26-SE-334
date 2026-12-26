@@ -18,7 +18,13 @@ C1 and C2. The complete JSON schema is available with
   Each target has its original step index, action, label, locator, and screen.
 - `seed.failing_step_index` is the last actionable step before the failure.
 - `seed.perturbation_hints` contains optional `{stressor, step_index, reason,
-  basis}` suggestions. `basis` is always `heuristic`.
+  basis}` suggestions. C4-generated hints use `heuristic`; imported hints retain
+  their supplied basis.
+
+When C4 imports and re-exports a journey document, it preserves the imported
+seed targets, failure-step context, and perturbation hints (including their
+`basis`, such as `c1_attribution`). Seeds created directly from telemetry use
+C4's configured heuristic hint rules.
 
 ## Example
 
