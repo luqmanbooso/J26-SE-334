@@ -1,0 +1,123 @@
+{
+  "partial": true,
+  "apps": {
+    "codes.swistak.batterymonitor": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798279878.898   760  5002 E ActivityManager: ANR in codes.swistak.batterymonitor (codes.swistak.batterymonitor/.app.BatteryInfoActivity)",
+            "frame": "",
+            "epoch_ms": 1798279878898,
+            "signature": "ANR @ codes.swistak.batterymonitor",
+            "segment": 0,
+            "episode": null
+          }
+        ],
+        "seconds": 89.4
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 157.9
+      },
+      "control_signatures": [
+        "ANR @ codes.swistak.batterymonitor"
+      ],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "com.amaze.filemanager": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 27.5
+      },
+      "treatment": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798280144.557   760  6730 E ActivityManager: ANR in com.amaze.filemanager (com.amaze.filemanager/.ui.activities.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798280144557,
+            "signature": "ANR @ com.amaze.filemanager",
+            "segment": 0,
+            "episode": "ROTATE_LANDSCAPE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "causality_window"
+          }
+        ],
+        "seconds": 93.7
+      },
+      "control_signatures": [],
+      "treatment_signatures": [
+        "ANR @ com.amaze.filemanager"
+      ],
+      "treatment_only_validated": [
+        {
+          "signature": "ANR @ com.amaze.filemanager",
+          "episode": "ROTATE_LANDSCAPE",
+          "repro_with_episode": "0/3",
+          "repro_without_episode": "0/3",
+          "environment_dependent": false
+        }
+      ]
+    },
+    "com.beemdevelopment.aegis": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 28.4
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 44.1
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "com.fsck.k9": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798280463.069   760 11314 E ActivityManager: ANR in com.fsck.k9 (com.fsck.k9/app.k9mail.feature.launcher.FeatureLauncherActivity)",
+            "frame": "",
+            "epoch_ms": 1798280463069,
+            "signature": "ANR @ com.fsck.k9",
+            "segment": 0,
+            "episode": null
+          }
+        ],
+        "seconds": 363.9
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 51.8
+      },
+      "control_signatures": [
+        "ANR @ com.fsck.k9"
+      ],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    }
+  }
+}

@@ -70,6 +70,8 @@ def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
         cognitive = StaticStress(level)
 
     targets = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
+    excluded = {e.strip() for e in (args.exclude or "").split(",") if e.strip()}
+    targets = [t for t in targets if t.element_id not in excluded]
     if not targets:
         raise SystemExit(f"[{name}] no tappable elements on the current screen")
 
@@ -121,6 +123,9 @@ def main():
                     help="subfolder under results/exp-02/, e.g. pilot-1")
     ap.add_argument("--arms", default=",".join(ARMS),
                     help="comma list; default runs all three")
+    ap.add_argument("--exclude", default="",
+                    help="comma list of element ids never to tap, e.g. Call,Home "
+                         "(keeps the arm on one screen)")
     ap.add_argument("--settle", type=float, default=5.0,
                     help="seconds between arms, letting the app settle")
     args = ap.parse_args()
@@ -148,6 +153,7 @@ def main():
         "seed": args.seed,
         "profile": args.profile,
         "stressor": args.stressor,
+        "excluded_targets": args.exclude,
         "arms": [],
     }
     for name in [a.strip() for a in args.arms.split(",") if a.strip()]:
