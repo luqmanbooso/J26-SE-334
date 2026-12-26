@@ -135,14 +135,17 @@ class _Synth:
         return _synthesis().model_copy(update={"journey_id": "journey"})
 
 
-def _run_pipeline(monkeypatch, tmp_path, handoff):
+def _run_pipeline(monkeypatch, tmp_path, handoff, *, c3_strict=False, return_details=False):
     healer = _Healer()
     pipeline = Pipeline(object(), TargetAppConfig(package="p", activity=".A"),
                         ingestion=SimpleNamespace(parse_file=lambda *a: ["e"]),
                         sessionization=SimpleNamespace(process=lambda events: [SimpleNamespace(journey_id="journey", session_id="s")]),
-                        synthesis=_Synth(), execution=_Execution(), healer=healer, use_c3=False)
+                        synthesis=_Synth(), execution=_Execution(), healer=healer, use_c3=False,
+                        c3_strict=c3_strict)
     monkeypatch.setattr(Pipeline, "_c3_execution_handoff", lambda self, *a, **k: handoff)
-    pipeline.run("t.json", tmp_path / "runs")
+    records = pipeline.run("t.json", tmp_path / "runs")
+    if return_details:
+        return healer.seen, records
     return healer.seen[0]
 
 
@@ -154,6 +157,28 @@ def test_the_pipeline_passes_the_failure_screen_verdict_to_healing_when_c3_was_u
 @pytest.mark.parametrize("handoff", [None, (_verdict(), "unavailable"), (_verdict(), "no_evidence")])
 def test_the_pipeline_passes_nothing_when_c3_gave_no_real_evidence(monkeypatch, tmp_path, handoff) -> None:
     assert _run_pipeline(monkeypatch, tmp_path, handoff)["c3_verdict"] is None
+
+
+@pytest.mark.parametrize(
+    "handoff,expected_c3_status",
+    [
+        (None, "no_evidence"),
+        ((_verdict(), "unavailable"), "unavailable"),
+        ((_verdict(), "invalid"), "invalid"),
+        ((_verdict(has_defect=False), "no_evidence"), "no_evidence"),
+    ],
+)
+def test_strict_pipeline_does_not_heal_without_a_valid_failure_screen_verdict(
+    monkeypatch, tmp_path, handoff, expected_c3_status
+) -> None:
+    seen, records = _run_pipeline(
+        monkeypatch, tmp_path, handoff, c3_strict=True, return_details=True
+    )
+
+    assert seen == []
+    assert records[0].status == "error"
+    assert records[0].c3_status == expected_c3_status
+    assert records[0].healing is None
 
 
 def test_a_vetoed_run_still_records_the_synthesized_version_like_every_other_refusal(tmp_path) -> None:
