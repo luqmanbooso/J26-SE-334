@@ -1,5 +1,7 @@
 """Release-to-release healing: pair selection, app targets, and the whole flow with a real healer."""
 
+import json
+import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -8,7 +10,17 @@ from c4.execution.models import ExecutionResult, ExecutionStatus, FailureInfo, F
 from c4.healing.baseline import BaselineStore
 from c4.healing.semantic import LexicalEmbedder
 from c4.synthesis.service import SynthesisResult
-from evaluation.release_healing import apk_target, run_pair, select_pairs, summarize
+from evaluation.release_healing import (
+    apk_target,
+    run_pair,
+    select_pairs,
+    summarize,
+    summarize_compatibility,
+    survey_release,
+    _write,
+    _execution_failure_category,
+    _compatibility_category,
+)
 
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "healing"
 OLD = (FIXTURES / "settings_home_real.xml").read_text(encoding="utf-8")
@@ -75,6 +87,83 @@ def test_pairs_need_two_runnable_releases_and_a_source_of_usable_length() -> Non
 
     # app.a: a short source and a long target is fine; app.b has one runnable release; app.c has no short source
     assert [(s["trace_id"], t["trace_id"]) for s, t in pairs] == [("andror2-1", "andror2-2")]
+
+
+def test_survey_incompatibilities_are_reported_separately_from_selected_pairs() -> None:
+    traces = [
+        _trace(1, "app.a", "a1"),
+        _trace(2, "app.a", "a2"),
+        _trace(3, "app.b", "b1"),
+        _trace(4, "app.b", "b2"),
+        _trace(5, "app.c", "c1"),
+        _trace(6, "app.c", "c2"),
+    ]
+    compatible = {
+        "1": "ok",
+        "2": "install failed: INSTALL_FAILED_NO_MATCHING_ABIS",
+        "3": "ok",
+        "4": "ok",
+        "5": "apk missing",
+    }
+    pairs = select_pairs(traces, compatible)
+
+    report = summarize_compatibility(traces, compatible, pairs)
+
+    assert report["selected_pair_count"] == 1
+    assert report["selected_release_count"] == 2
+    assert report["category_counts"] == {
+        "compatible": 3,
+        "install_incompatible": 1,
+        "missing_apk": 1,
+        "not_surveyed": 1,
+    }
+    excluded = {item["trace_id"]: item for item in report["excluded_releases"]}
+    assert excluded["andror2-2"]["survey_status"] == "install failed: INSTALL_FAILED_NO_MATCHING_ABIS"
+    assert excluded["andror2-6"]["compatibility_category"] == "not_surveyed"
+
+
+def test_empty_release_run_still_writes_separate_compatibility_report(tmp_path) -> None:
+    traces = [_trace(1, "app.a", "a1")]
+    compatibility = summarize_compatibility(traces, {"1": "apk missing"}, [])
+
+    _write(tmp_path, [], compatibility)
+
+    compatibility_report = json.loads(
+        (tmp_path / "compatibility_summary.json").read_text(encoding="utf-8")
+    )
+    run_summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert compatibility_report["excluded_releases"][0]["compatibility_category"] == "missing_apk"
+    assert run_summary["pairs"] == 0 and run_summary["runtime_infrastructure_failures"] == 0
+    assert run_summary["compatibility"] == compatibility_report
+
+
+def test_runtime_infrastructure_failures_have_a_separate_category() -> None:
+    failure = ExecutionResult(
+        run_id="r",
+        journey_id="j",
+        status=ExecutionStatus.ERROR,
+        started_at=datetime.now(timezone.utc),
+        elapsed_seconds=0.0,
+        failure=FailureInfo(kind=FailureKind.INFRASTRUCTURE),
+    )
+
+    assert _execution_failure_category(failure) == "infrastructure"
+
+
+def test_apk_survey_records_missing_apks_and_device_timeouts(monkeypatch, tmp_path) -> None:
+    missing = survey_release("adb", None, "org.example", tmp_path / "missing.apk")
+    apk = tmp_path / "app.apk"
+    apk.write_bytes(b"fixture")
+
+    def timeout(*args, **kwargs):
+        raise subprocess.TimeoutExpired("adb", 60)
+
+    monkeypatch.setattr("evaluation.release_healing.survey_apk", timeout)
+    timed_out = survey_release("adb", None, "org.example", apk)
+
+    assert missing == "apk missing"
+    assert timed_out == "survey failed: TimeoutExpired"
+    assert _compatibility_category(timed_out) == "survey_failure"
 
 
 class _Synthesis:
@@ -150,9 +239,19 @@ def test_the_blind_attempt_without_the_older_screen_is_recorded_for_comparison(t
 
 
 def test_summary_counts_each_outcome() -> None:
-    def row(source, target_status, failure, final, blind=""):
+    def row(
+        source,
+        target_status,
+        failure,
+        final,
+        blind="",
+        source_category="",
+        target_category="",
+    ):
         return {"source_status": source, "target_status": target_status, "target_failure": failure,
-                "final_status": final, "heal_without_baseline": blind}
+                "final_status": final, "heal_without_baseline": blind,
+                "source_failure_category": source_category,
+                "target_failure_category": target_category}
 
     rows = [
         row("passed", "passed", "", "passes unchanged on the other release"),
@@ -160,11 +259,17 @@ def test_summary_counts_each_outcome() -> None:
         row("passed", "failed", "locator_not_found", "refused", "refused_low_confidence"),
         row("passed", "failed", "unknown", "fails, not a locator failure (unknown)"),
         row("failed", "", "", "source release does not pass"),
+        row("passed", "error", "infrastructure", "fails, not a locator failure (infrastructure)",
+            target_category="infrastructure"),
+        row("error", "", "infrastructure", "source release does not pass",
+            source_category="infrastructure"),
     ]
     summary = summarize(rows)
 
     assert summary == {
-        "pairs": 5, "source_passes": 4, "pass_unchanged": 1, "locator_failures": 2, "other_failures": 1,
+        "pairs": 7, "source_passes": 5, "pass_unchanged": 1, "locator_failures": 2,
+        "source_infrastructure_failures": 1, "target_infrastructure_failures": 1,
+        "runtime_infrastructure_failures": 2, "other_failures": 1,
         "healed_and_verified": 1, "refused": 1, "failed_after_healing": 0, "healed_without_baseline": 1,
     }
 
