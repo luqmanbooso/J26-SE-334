@@ -63,18 +63,37 @@ def aggregate(
         false = sum(label == "false_repair" for label in labels)
         in_count = sum(in_scope)
         out_count = len(scenarios) - in_count
+        false_on_refusals = sum(
+            label == "false_repair" and not scenario.in_scope
+            for label, scenario in zip(labels, scenarios)
+        )
+        safe_refusals = sum(label == "safe_refusal" for label in labels)
         accuracy_values = [
             float(label == "correct_heal") for label, scenario in zip(labels, scenarios) if scenario.in_scope
         ]
         false_values = [float(label == "false_repair") for label in labels]
+        refusal_false_values = [
+            float(label == "false_repair")
+            for label, scenario in zip(labels, scenarios)
+            if not scenario.in_scope
+        ]
         latencies = sorted(outcome.latency_ms for outcome in outcomes)
         narrowed = [outcome.candidates_after_narrowing for outcome in outcomes]
         total = [outcome.candidates_total for outcome in outcomes]
         summary[method] = {
             "counts": dict(Counter(labels)),
+            "scenario_count": len(scenarios),
+            "in_scope_count": in_count,
+            "out_of_scope_count": out_count,
+            "correct_heal_count": correct,
+            "false_repair_count": false,
+            "safe_refusal_count": safe_refusals,
+            "missed_heal_count": sum(label == "missed_heal" for label in labels),
             "healing_accuracy": correct / in_count if in_count else 0.0,
             "false_repair_rate": false / len(scenarios) if scenarios else 0.0,
-            "safe_refusal_rate": sum(label == "safe_refusal" for label in labels) / out_count if out_count else 0.0,
+            "unsafe_refusal_case_count": false_on_refusals,
+            "unsafe_refusal_case_rate": false_on_refusals / out_count if out_count else 0.0,
+            "safe_refusal_rate": safe_refusals / out_count if out_count else 0.0,
             "missed_heal_rate": sum(label == "missed_heal" for label in labels) / in_count if in_count else 0.0,
             "mean_candidates_total": mean(total) if total else 0.0,
             "mean_candidates_after_narrowing": mean(narrowed) if narrowed else 0.0,
@@ -83,6 +102,7 @@ def aggregate(
             "latency_p95_ms": _percentile(latencies, 0.95),
             "accuracy_ci_95": bootstrap_ci(accuracy_values, seed),
             "false_repair_ci_95": bootstrap_ci(false_values, seed + 1),
+            "unsafe_refusal_case_ci_95": bootstrap_ci(refusal_false_values, seed + 2),
         }
     proposed = results.get("B3_proposed_with_baseline")
     if proposed is not None:
