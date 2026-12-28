@@ -53,6 +53,10 @@ class FaultMonitor:
         self._since = None      # device-clock time already accounted for
         self._reported = set()  # faults already returned
 
+    @property
+    def started(self):
+        return self._since is not None
+
     def start(self):
         """Ignore everything logged before now. Implied by the first `poll`."""
         now = (self.device.shell("date", "+%s") or "").strip()

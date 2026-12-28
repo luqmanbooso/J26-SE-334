@@ -34,11 +34,14 @@ class ActionRecord:
     cognitive_state: str
     ui_delay_ms: float
     responded: bool
-    provocation: float
+    provocation: float        # None when the window said nothing about the app
     contended: bool
     hesitation_s: float = 0.0
     rage_taps: int = 0
     movement_s: float = 0.0   # Fitts travel time, already inside delay_s
+    signal: str = ""          # why it provoked: slow, frames, jank, frozen, crash...
+    response_ms: float = None # how long the app took to finish reacting
+    faults: list = field(default_factory=list)  # crashes and ANRs logged meanwhile
 
 
 @dataclass
@@ -114,16 +117,24 @@ class AdaptiveFeedbackController:
         disp_x, disp_y = tap["actual"]["x"], tap["actual"]["y"]
         if self.land_taps:
             disp_x, disp_y = target["x"], target["y"]
-        self.dispatch(disp_x, disp_y, tap["delay"])
+        input_s = self._timed_dispatch(disp_x, disp_y, tap["delay"])
         # A rage burst pounds the same point again before looking at the
         # screen — which is exactly how the behaviour presents in a human.
         for gap in tap.get("rage_gaps", []):
-            self.dispatch(disp_x, disp_y, gap)
+            # A blocked app holds up the re-taps, not the first tap.
+            input_s = max(input_s, self._timed_dispatch(disp_x, disp_y, gap))
+        note_action = getattr(self.probe, "note_action", None)
+        if note_action is not None:
+            note_action(landed=tap["is_hit"] or self.land_taps, input_s=input_s)
         observation = self.probe.observe(before=before)
         provocation = self.probe.provocation(observation)
 
         state_before = getattr(self.cognitive, "state", None)
-        self.cognitive.update(provocation)
+        # No evidence about the app is not evidence that it is fine: hold the
+        # state instead of settling it.
+        if provocation is not None:
+            self.cognitive.update(provocation)
+        response_s = getattr(observation, "response_s", None)
 
         record = ActionRecord(
             t_ms=(self.clock() - self._started) * 1000.0,
@@ -142,6 +153,10 @@ class AdaptiveFeedbackController:
             hesitation_s=tap.get("hesitation", 0.0),
             rage_taps=len(tap.get("rage_gaps", [])),
             movement_s=tap.get("movement", 0.0),
+            signal=getattr(self.probe, "last_signal", ""),
+            response_ms=None if response_s is None else round(response_s * 1000.0, 1),
+            faults=[{"kind": f.kind, "detail": f.detail}
+                    for f in getattr(observation, "faults", ())],
         )
         self.timeline.append(record)
         self._previous_point = (tap["actual"]["x"], tap["actual"]["y"])
@@ -151,6 +166,12 @@ class AdaptiveFeedbackController:
             # problem to count, never the loop's to crash on.
             self.notify(record)
         return record
+
+    def _timed_dispatch(self, x, y, pre_delay):
+        """Dispatch one tap; return what it cost beyond the planned wait."""
+        started = self.clock()
+        self.dispatch(x, y, pre_delay)
+        return max(0.0, self.clock() - started - pre_delay)
 
     def run(self, targets):
         """Perform one action per target in order; return the timeline."""
