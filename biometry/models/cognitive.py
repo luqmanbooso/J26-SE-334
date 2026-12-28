@@ -54,15 +54,28 @@ class CognitiveStateModel:
     new state's target, because a user who becomes frustrated does not become
     maximally clumsy in the same instant. That easing is what makes the stress
     timeline readable as a curve rather than a staircase.
+
+    Chance alone would let an app misbehave many times in a row without any
+    reaction. Patience is therefore finite: after `patience` provoking updates
+    in a row without a rise, the state escalates for certain.
     """
 
-    def __init__(self, escalate_rate=0.55, settle_rate=0.35, ease=0.25, rng=None):
+    # A 2 s delay provokes at least this much for any app whose healthy
+    # response takes up to 1 s (FrameProbe's curve).
+    PROVOKING = 0.4
+
+    def __init__(self, escalate_rate=0.55, settle_rate=0.35, ease=0.25, rng=None,
+                 patience=5):
         # escalate_rate: transition chance at full provocation.
         # settle_rate:   transition chance at zero provocation.
         # ease:          fraction of the gap to the target closed per update.
+        # patience:      provoking updates tolerated before escalating for
+        #                certain; None leaves it to chance alone.
         self.escalate_rate = escalate_rate
         self.settle_rate = settle_rate
         self.ease = ease
+        self.patience = patience
+        self._endured = 0       # provoking updates since the last rise
         self.rng = rng if rng is not None else np.random.default_rng()
         self.state = CognitiveState.CALM
         self.stress = TARGET_STRESS[CognitiveState.CALM]
@@ -86,8 +99,12 @@ class CognitiveStateModel:
         """Advance one step and return the current stress."""
         p_up, p_down = self.transition_probabilities(provocation)
         draw = self.rng.random()
-        if draw < p_up:
+        self._endured = self._endured + 1 if provocation >= self.PROVOKING else 0
+        out_of_patience = (self.patience is not None and p_up > 0.0
+                           and self._endured >= self.patience)
+        if draw < p_up or out_of_patience:
             self.state = LADDER[self.rung + 1]
+            self._endured = 0
         elif draw < p_up + p_down:
             self.state = LADDER[self.rung - 1]
 
