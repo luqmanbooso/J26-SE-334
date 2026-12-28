@@ -25,8 +25,7 @@ import time
 from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
-from bridge.device import AdbDispatcher
-from bridge.frame_probe import FrameProbe
+from bridge.device import (AdbDispatcher, frame_probe, probe_conditions)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.controller import AdaptiveFeedbackController
 from engine.visualise import plot_timeline
@@ -73,14 +72,16 @@ def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
     if not targets:
         raise SystemExit(f"[{name}] no tappable elements on the current screen")
 
+    probe = frame_probe(bridge.device, package, args.baseline)
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=cognitive,
-        probe=FrameProbe(bridge.device, package),
+        probe=probe,
         dispatch=AdbDispatcher(bridge),
         run_id=f"exp02-{name}",
         persona_id=args.profile,
-        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha},
+        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha,
+                    **probe_conditions(probe, args.baseline)},
     )
 
     started = time.time()
@@ -88,7 +89,7 @@ def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
     for i in range(args.actions):
         target = targets[i % len(targets)]
         record = controller.act(target.as_target())
-        ui = "stalled" if record.ui_delay_ms is None else f"{record.ui_delay_ms:6.1f}ms"
+        ui = record.signal if record.ui_delay_ms is None else f"{record.ui_delay_ms:6.1f}ms"
         print(f"[{name:>13}] {i:3d} {record.cognitive_state:<10} "
               f"s={record.stress_s:.2f} ui={ui} "
               f"{'hit ' if record.hit_flag else 'MISS'} {target.element_id[:20]}")
@@ -116,6 +117,8 @@ def main():
     ap.add_argument("--package", default=None)
     ap.add_argument("--px-per-mm", type=float, default=None)
     ap.add_argument("--profile", default="default")
+    ap.add_argument("--baseline", default=None,
+                    help="healthy floors for this app, from calibrate_probe.py")
     ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
                     help="how hard stress bites: 'published' matches measured human "
                          "stress, 'exaggerated' stresses the app (default)")

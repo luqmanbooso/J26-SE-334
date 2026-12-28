@@ -17,8 +17,8 @@ import time
 
 from bridge.adb_bridge import ADBBridge
 from bridge.oracle_client import OracleNotifier
-from bridge.device import AdbDispatcher, foreground_activity, foreground_package
-from bridge.frame_probe import FrameProbe
+from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
+                           frame_probe, probe_conditions)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
 from engine.controller import AdaptiveFeedbackController
@@ -45,6 +45,8 @@ def main():
                     help="app under test; read from the foreground window when omitted")
     ap.add_argument("--profile", default="default", choices=sorted(PROFILES),
                     help="named behaviour profile (IF-Orchestrator-to-C2)")
+    ap.add_argument("--baseline", default=None,
+                    help="healthy floors for this app, from calibrate_probe.py")
     ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
                     help="how hard stress bites: 'published' matches measured human "
                          "stress, 'exaggerated' stresses the app (default)")
@@ -190,19 +192,22 @@ def main():
                                 device_serial=bridge.device_id)
         print(f"[live] triggering C3 oracle at {notify.url}")
 
+    probe = frame_probe(bridge.device, package, args.baseline)
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=source,
-        probe=FrameProbe(bridge.device, package),
+        probe=probe,
         dispatch=AdbDispatcher(bridge),
         notify=notify,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
-        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha},
+        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha,
+                    **probe_conditions(probe, args.baseline)},
     )
 
-    def _row(index, state, stress_s, ui_delay_ms, hit, label, suffix=""):
-        ui = f"{ui_delay_ms:>7.1f}ms" if ui_delay_ms is not None else "  stalled"
+    def _row(index, state, stress_s, ui_delay_ms, hit, label, signal, suffix=""):
+        ui = f"{ui_delay_ms:>7.1f}ms" if ui_delay_ms is not None else f"{'-':>9}"
+        ui = f"{ui} {signal:<7}"
         print(f"  {index:>3} {state:<11} s={stress_s:.2f} ui={ui} "
               f"{'hit' if hit else 'MISS'} {label:<30}{suffix}")
 
@@ -222,7 +227,7 @@ def main():
             target = targets[i % len(targets)]
             record = controller.act(target.as_target())
             _row(i, record.cognitive_state, record.stress_s, record.ui_delay_ms,
-                 record.hit_flag, target.element_id[:30])
+                 record.hit_flag, target.element_id[:30], record.signal)
         ref_target = targets[0].as_target()
         title = "Live adaptive run"
     else:
@@ -233,7 +238,7 @@ def main():
 
         def reporter(index, label, record, event, depth):
             _row(index, record.cognitive_state, record.stress_s, record.ui_delay_ms,
-                 record.hit_flag, label, suffix=f"  d{depth} {event}")
+                 record.hit_flag, label, record.signal, suffix=f"  d{depth} {event}")
 
         explorer = AppExplorer(
             controller=controller,

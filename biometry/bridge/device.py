@@ -4,6 +4,10 @@ The controller takes `dispatch` and the probe takes `read_signature` as plain
 callables, so every test runs with stubs and no hardware. These are the two
 adapters that put a real phone behind those callables.
 """
+from dataclasses import asdict
+
+from bridge.fault_monitor import FaultMonitor
+from bridge.frame_probe import FrameProbe, HealthBaseline
 from bridge.latency_probe import LatencyProbe, hierarchy_signature
 
 
@@ -26,6 +30,23 @@ class AdbDispatcher:
 def live_probe(bridge, **kwargs):
     """A LatencyProbe reading the real screen over ADB."""
     return LatencyProbe(lambda: hierarchy_signature(bridge), **kwargs)
+
+
+def frame_probe(device, package, baseline_path=None):
+    """The probe every live run uses: frames, crashes and ANRs, judged against
+    this app's own healthy floors when calibrate_probe.py has measured them."""
+    baseline = HealthBaseline.read_json(baseline_path) if baseline_path else None
+    if baseline is None:
+        print("[probe] no --baseline: using provisional healthy floors; "
+              "run calibrate_probe.py for this app and phone")
+    return FrameProbe(device, package, baseline=baseline,
+                      faults=FaultMonitor(device, package))
+
+
+def probe_conditions(probe, baseline_path=None):
+    """What a reader needs to interpret the provocation values of a run."""
+    return {"baseline": asdict(probe.baseline),
+            "baseline_source": baseline_path or "provisional defaults"}
 
 
 def foreground_package(device):

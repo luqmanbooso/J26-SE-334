@@ -35,6 +35,14 @@ def load_arm(path):
     return data["records"]
 
 
+def _froze(record):
+    """The app did not answer. Runs from before `signal` existed could not tell
+    that from a tap with nothing to show, so there every quiet window counts."""
+    if "signal" in record:
+        return record["signal"] == "frozen"
+    return not record["responded"]
+
+
 def arm_metrics(records):
     ui = [r["ui_delay_ms"] for r in records if r.get("ui_delay_ms") is not None]
     stresses = [r["stress_s"] for r in records]
@@ -44,7 +52,8 @@ def arm_metrics(records):
         "final_stress": round(stresses[-1], 3),
         "miss_rate": round(sum(not r["hit_flag"] for r in records) / len(records), 3),
         "mean_error_px": round(statistics.fmean(r["error_px"] for r in records), 1),
-        "stalls": sum(not r["responded"] for r in records),
+        "stalls": sum(_froze(r) for r in records),
+        "faults": sum(len(r.get("faults", ())) for r in records),
         "rage_bursts": sum(1 for r in records if r.get("rage_taps", 0)),
         "rage_extra_taps": sum(r.get("rage_taps", 0) for r in records),
         "hesitations": sum(1 for r in records if r.get("hesitation_s", 0) > 0),

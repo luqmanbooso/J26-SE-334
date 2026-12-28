@@ -21,8 +21,8 @@ import os
 import time
 
 from bridge.adb_bridge import ADBBridge
-from bridge.device import AdbDispatcher, foreground_activity, foreground_package
-from bridge.frame_probe import FrameProbe
+from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
+                           frame_probe, probe_conditions)
 from engine.controller import AdaptiveFeedbackController
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
@@ -63,6 +63,8 @@ def main():
     ap.add_argument("--no-app-guard", dest="app_guard", action="store_false", default=True,
                     help="disable the pre-tap check that we are still in the app under test "
                          "(default on; ~60 ms/tap, stops a tap ever landing in another app)")
+    ap.add_argument("--baseline", default=None,
+                    help="healthy floors for this app, from calibrate_probe.py")
     ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
                     help="how hard stress bites: 'published' matches measured human "
                          "stress, 'exaggerated' stresses the app (default)")
@@ -116,14 +118,16 @@ def main():
     if args.static:
         source = StaticStress(args.stress)
 
+    probe = frame_probe(bridge.device, package, args.baseline)
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=source,
-        probe=FrameProbe(bridge.device, package),
+        probe=probe,
         dispatch=AdbDispatcher(bridge),
         run_id=f"replay-{'static' if args.static else args.profile}",
         persona_id=args.profile,
-        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha},
+        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha,
+                    **probe_conditions(probe, args.baseline)},
         # Land taps on their targets so the saved traversal is actually followed;
         # the timeline still records the persona's distorted aim + timing. Use
         # --raw-taps to dispatch the imperfect point (may miss and derail).
