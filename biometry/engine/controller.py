@@ -51,6 +51,7 @@ class StressTimeline:
     run_id: str
     persona_id: str = "default"
     records: list = field(default_factory=list)
+    conditions: dict = field(default_factory=dict)  # settings needed to read the run
 
     def append(self, record):
         self.records.append(record)
@@ -59,6 +60,7 @@ class StressTimeline:
         return {
             "run_id": self.run_id,
             "persona_id": self.persona_id,
+            "conditions": self.conditions,
             "records": [asdict(r) for r in self.records],
         }
 
@@ -81,7 +83,7 @@ class AdaptiveFeedbackController:
 
     def __init__(self, simulator, cognitive, probe, dispatch, notify=None,
                  clock=time.monotonic, run_id="run", persona_id="default",
-                 land_taps=False):
+                 land_taps=False, conditions=None):
         self.simulator = simulator
         self.cognitive = cognitive
         self.probe = probe
@@ -95,7 +97,8 @@ class AdaptiveFeedbackController:
         # Optional - the loop is whole without an oracle attached.
         self.notify = notify
         self.clock = clock
-        self.timeline = StressTimeline(run_id=run_id, persona_id=persona_id)
+        self.timeline = StressTimeline(run_id=run_id, persona_id=persona_id,
+                                       conditions=dict(conditions or {}))
         self._started = None
         self._previous_point = None
 

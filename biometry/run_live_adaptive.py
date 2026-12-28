@@ -26,7 +26,7 @@ from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import PROFILES, build_engine
+from models.profiles import PROFILES, STRENGTHS, build_engine
 
 
 def main():
@@ -45,6 +45,9 @@ def main():
                     help="app under test; read from the foreground window when omitted")
     ap.add_argument("--profile", default="default", choices=sorted(PROFILES),
                     help="named behaviour profile (IF-Orchestrator-to-C2)")
+    ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
+                    help="how hard stress bites: 'published' matches measured human "
+                         "stress, 'exaggerated' stresses the app (default)")
     ap.add_argument("--accurate", action="store_true",
                     help="MAP MODE: tap calmly and accurately regardless of --profile/--stress "
                          "so taps land and the whole app is discovered. Use this when the run's "
@@ -165,7 +168,8 @@ def main():
             print(f"[live] warning: foreground is {landed}, not {package} "
                   f"(launch may have failed or the device is locked)")
 
-    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm)
+    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm,
+                                     strength=args.strength)
     if args.static:
         source = StaticStress(args.stress)
     if args.accurate:
@@ -177,7 +181,7 @@ def main():
         simulator, _ = build_engine("default", seed=args.seed, px_per_mm=px_per_mm)
         source = StaticStress(0.0)
         print("[live] accurate map mode: persona ignored, tapping calmly (stress 0.0, default motor)")
-    print(f"[live] behaviour profile: {args.profile}")
+    print(f"[live] behaviour profile: {args.profile}, stress strength: {args.strength}")
 
     notify = None
     if args.oracle_url:
@@ -194,6 +198,7 @@ def main():
         notify=notify,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
+        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha},
     )
 
     def _row(index, state, stress_s, ui_delay_ms, hit, label, suffix=""):

@@ -28,7 +28,7 @@ from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import PROFILES, build_engine
+from models.profiles import PROFILES, STRENGTHS, build_engine
 
 
 def main():
@@ -63,6 +63,9 @@ def main():
     ap.add_argument("--no-app-guard", dest="app_guard", action="store_false", default=True,
                     help="disable the pre-tap check that we are still in the app under test "
                          "(default on; ~60 ms/tap, stops a tap ever landing in another app)")
+    ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
+                    help="how hard stress bites: 'published' matches measured human "
+                         "stress, 'exaggerated' stresses the app (default)")
     ap.add_argument("--raw-taps", action="store_true",
                     help="dispatch the persona's imperfect (distorted) tap point instead of "
                          "snapping to the target — realistic but may miss and derail the walk")
@@ -108,7 +111,8 @@ def main():
     print(f"[replay] px/mm = {px_per_mm:.2f}; persona = {args.profile}"
           f"{' static s=' + str(args.stress) if args.static else ''}")
 
-    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm)
+    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm,
+                                     strength=args.strength)
     if args.static:
         source = StaticStress(args.stress)
 
@@ -119,6 +123,7 @@ def main():
         dispatch=AdbDispatcher(bridge),
         run_id=f"replay-{'static' if args.static else args.profile}",
         persona_id=args.profile,
+        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha},
         # Land taps on their targets so the saved traversal is actually followed;
         # the timeline still records the persona's distorted aim + timing. Use
         # --raw-taps to dispatch the imperfect point (may miss and derail).

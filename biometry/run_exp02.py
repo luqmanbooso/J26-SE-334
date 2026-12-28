@@ -31,7 +31,7 @@ from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.controller import AdaptiveFeedbackController
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import build_engine
+from models.profiles import STRENGTHS, build_engine
 
 ARMS = {
     # name -> fixed stress level, or None for the adaptive chain
@@ -65,7 +65,7 @@ def foreground_package(bridge):
 def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
     """One arm: same seed, same profile, only the stress source differs."""
     simulator, cognitive = build_engine(args.profile, seed=args.seed,
-                                        px_per_mm=px_per_mm)
+                                        px_per_mm=px_per_mm, strength=args.strength)
     if level is not None:
         cognitive = StaticStress(level)
 
@@ -80,6 +80,7 @@ def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
         dispatch=AdbDispatcher(bridge),
         run_id=f"exp02-{name}",
         persona_id=args.profile,
+        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha},
     )
 
     started = time.time()
@@ -115,6 +116,9 @@ def main():
     ap.add_argument("--package", default=None)
     ap.add_argument("--px-per-mm", type=float, default=None)
     ap.add_argument("--profile", default="default")
+    ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
+                    help="how hard stress bites: 'published' matches measured human "
+                         "stress, 'exaggerated' stresses the app (default)")
     ap.add_argument("--stressor", required=True,
                     help="what C1 is doing to the app, verbatim — goes in the manifest")
     ap.add_argument("--session", required=True,
@@ -147,6 +151,7 @@ def main():
         "px_per_mm": round(px_per_mm, 3),
         "seed": args.seed,
         "profile": args.profile,
+        "strength": args.strength,
         "stressor": args.stressor,
         "arms": [],
     }
