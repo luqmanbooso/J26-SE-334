@@ -45,6 +45,8 @@ class BiometricSimulator:
         delay = self.timing_model.generate_delay(stress)
         hesitation = self.timing_model.hesitation_gap(stress)
         rage_gaps = self.timing_model.rage_burst(stress)
+        movement = self._movement_time(target_x, target_y, width, height, stress,
+                                       prev_x, prev_y)
 
         # Calculate Euclidean error distance
         error_distance = math.sqrt(
@@ -66,12 +68,37 @@ class BiometricSimulator:
             "error_distance": round(error_distance, 2),
             "is_hit": is_hit,
             "stress": stress,
-            "delay": round(delay + hesitation, 4),
+            # delay = decide (log-normal) + hesitate (occasional) + move (Fitts):
+            # the whole wait before the finger lands.
+            "delay": round(delay + hesitation + movement, 4),
             "hesitation": round(hesitation, 4),
+            "movement": round(movement, 4),
             "rage_gaps": [round(g, 4) for g in rage_gaps],
         }
+
+    def _movement_time(self, target_x, target_y, width, height, stress, prev_x, prev_y):
+        """Fitts travel time from the previous touch to this target, in seconds.
+
+        Amplitude is the distance from where the finger last landed; with no
+        previous touch there is no known reach, so only the intercept applies.
+        The spread is the one this touch is drawn with, so stress shortens the
+        movement through the same coupling that widens the scatter.
+        """
+        spatial = self.spatial_model
+        if prev_x is None or prev_y is None:
+            amplitude_mm = 0.0
+        else:
+            amplitude_mm = math.hypot(target_x - prev_x, target_y - prev_y) / spatial.px_per_mm
+        sigma_mm = spatial.delivered_sigma_mm(width, height, stress)
+        return self.timing_model.movement_time(
+            amplitude_mm, sigma_mm, spatial.sigma_absolute_mm)
+
     def simulate_swipe(self, x1, y1, x2, y2, stress, duration_s=None):
-        """One distorted swipe plus its pre-action delay, as a single record."""
+        """One distorted swipe plus its pre-action delay, as a single record.
+
+        No Fitts movement time: a swipe has no target width, and its own
+        duration is already modelled by the gesture synthesizer.
+        """
         gesture = self.gesture_model.synthesize(
             x1, y1, x2, y2, stress, duration_s=duration_s)
         gesture["delay"] = round(

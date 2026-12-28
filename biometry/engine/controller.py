@@ -38,6 +38,7 @@ class ActionRecord:
     contended: bool
     hesitation_s: float = 0.0
     rage_taps: int = 0
+    movement_s: float = 0.0   # Fitts travel time, already inside delay_s
 
 
 @dataclass
@@ -140,6 +141,7 @@ class AdaptiveFeedbackController:
             contended=observation.contended,
             hesitation_s=tap.get("hesitation", 0.0),
             rage_taps=len(tap.get("rage_gaps", [])),
+            movement_s=tap.get("movement", 0.0),
         )
         self.timeline.append(record)
         self._previous_point = (tap["actual"]["x"], tap["actual"]["y"])

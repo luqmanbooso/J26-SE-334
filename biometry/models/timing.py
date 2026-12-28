@@ -47,8 +47,31 @@ class TimingModel:
     RAGE_MAX_EXTRA = 5          # ceiling on extra taps in one burst
     RAGE_GAP_S = (0.08, 0.16)   # uniform inter-tap gap inside a burst
 
+    # Movement time: how long the finger takes to travel to the target, by the
+    # FFitts law (Bi, Li & Zhai 2013, Eq. 9-10):
+    #     T  = a + b * IDf
+    #     IDf = log2(A / sqrt(2*pi*e*(sigma^2 - sigma_a^2)) + 1)
+    # with a and b from their 2D finger-tapping regression (Fig. 6, R^2 = 0.96).
+    # sigma is the endpoint spread the touch is actually drawn with and sigma_a
+    # the finger's absolute floor — the same decomposition RotationalSpatialModel
+    # samples from, so time and space come from one model of the finger.
+    #
+    # Stress reaches movement time only through that spread. A stressed touch
+    # scatters wider, so the precision it achieves is lower, IDf falls and the
+    # movement is shorter: the speed-accuracy trade-off read in the effective-
+    # width direction. That stress moves the operating point along Bi's line
+    # rather than moving the line itself is this model's assumption (RDR-0011),
+    # not a published result.
+    FITTS_A_S = 0.1477          # intercept, 147.7 ms
+    FITTS_B_S = 0.1050          # slope, 105.0 ms per bit
+    _SQRT_2_PI_E = math.sqrt(2.0 * math.pi * math.e)
+    MIN_RELATIVE_SIGMA_MM = 0.01  # guards a degenerate zero-size target
+
     def __init__(self, base_time=0.3, shape=0.18, coupling=None, rng=None):
-        # base_time: median interval at rest, in seconds.
+        # base_time: median pre-movement (decision) interval at rest, in
+        #            seconds. Movement time is added on top by movement_time;
+        #            the absolute value is a placeholder — EXP-03 validated the
+        #            shape of this distribution, not its median.
         # shape: spread of the underlying normal in log space at rest, roughly
         #        the coefficient of variation of the delay. Placeholder pending
         #        calibration in EXP-03.
@@ -63,6 +86,26 @@ class TimingModel:
         sigma_log = self.shape * self.coupling.factor(stress, self.SENSITIVITY_SPREAD)
         delay = self.rng.lognormal(mean=math.log(median), sigma=sigma_log)
         return max(self.MIN_DELAY, delay)
+
+    @classmethod
+    def index_of_difficulty(cls, amplitude_mm, sigma_mm, sigma_absolute_mm):
+        """FFitts IDf in bits for a reach of amplitude_mm landing with spread sigma_mm."""
+        if amplitude_mm <= 0.0:
+            return 0.0
+        relative_var = max(sigma_mm ** 2 - sigma_absolute_mm ** 2,
+                           cls.MIN_RELATIVE_SIGMA_MM ** 2)
+        effective_width = cls._SQRT_2_PI_E * math.sqrt(relative_var)
+        return math.log2(amplitude_mm / effective_width + 1.0)
+
+    def movement_time(self, amplitude_mm, sigma_mm, sigma_absolute_mm):
+        """Return the finger's travel time in seconds for one reach.
+
+        Deterministic: it draws nothing from the generator, so adding it leaves
+        every seeded touch exactly where it was. With no reach (no previous
+        point, or a re-tap in place) IDf is 0 and only the intercept remains.
+        """
+        id_f = self.index_of_difficulty(amplitude_mm, sigma_mm, sigma_absolute_mm)
+        return self.FITTS_A_S + self.FITTS_B_S * id_f
 
     def hesitation_gap(self, stress):
         """Return an extra pause in seconds, or 0.0 — most actions have none.
