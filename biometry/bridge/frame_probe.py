@@ -374,7 +374,7 @@ class FrameProbe:
             alive_s=alive, landed=self._landed, faults=faults,
         )
 
-    def _response_provocation(self, seconds):
+    def response_provocation(self, seconds):
         """Logarithmic from this app's healthy response to the tolerance edge."""
         floor = max(FASTEST_RATED_S, self.baseline.response_s)
         if seconds <= floor:
@@ -392,7 +392,7 @@ class FrameProbe:
         if o.faults:
             self.last_signal = o.faults[-1].kind
             return 1.0
-        slow = self._response_provocation(o.response_s)
+        slow = self.response_provocation(o.response_s)
         if o.stalled:
             if slow > 0.0:
                 # One freeze provokes by its length; freezing again is worse

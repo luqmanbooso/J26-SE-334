@@ -20,6 +20,7 @@ from bridge.device import AdbDispatcher, foreground_activity, foreground_package
 from bridge.frame_probe import FrameProbe, HealthBaseline
 from bridge.fault_monitor import FaultMonitor
 from bridge.hierarchy import parse_hierarchy, tappable_targets
+from models.cognitive import CognitiveStateModel
 
 
 def measure(probe, tap, targets, recover, taps, clock=time.monotonic, report=print):
@@ -44,6 +45,13 @@ def measure(probe, tap, targets, recover, taps, clock=time.monotonic, report=pri
                f"late={seen.jank_pct:.0%}")
         recover()
     return observations
+
+
+def too_slow_to_judge(baseline):
+    """True if this app is so slow when healthy that a 2 s delay would not
+    reliably register as one (FR8 needs it to)."""
+    probe = FrameProbe(None, "", baseline=baseline)
+    return probe.response_provocation(2.0) < CognitiveStateModel.PROVOKING
 
 
 def main():
@@ -96,6 +104,10 @@ def main():
         device_model=device.shell("getprop", "ro.product.model").strip(),
         measured_utc=time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()))
     print(f"[calibrate] {baseline}\n[calibrate] saved to {out}")
+    if too_slow_to_judge(baseline):
+        print(f"[calibrate] WARNING: this app needs {baseline.response_s:.1f}s to react "
+              "even when healthy, so a 2 s delay may go unnoticed. Close other apps, "
+              "use a faster phone or pick another screen, then calibrate again.")
 
 
 if __name__ == "__main__":

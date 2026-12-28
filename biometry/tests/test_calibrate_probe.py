@@ -3,7 +3,7 @@ import pytest
 
 from bridge.fault_monitor import CRASH, Fault
 from bridge.frame_probe import FrameProbe, HealthBaseline
-from calibrate_probe import measure
+from calibrate_probe import measure, too_slow_to_judge
 from simulation.fake_phone import FakePhone, Reaction
 
 TARGETS = [{"x": 10, "y": 20}, {"x": 30, "y": 40}, {"x": 50, "y": 60}]
@@ -39,3 +39,9 @@ def test_a_crash_aborts_calibration():
 
     with pytest.raises(RuntimeError, match="crash .NullPointerException"):
         run(Reaction(), faults=Log())
+
+
+@pytest.mark.parametrize("response_s,blind", [(0.5, False), (1.0, False),
+                                              (1.5, True), (6.0, True)])
+def test_a_baseline_too_slow_to_notice_two_seconds_is_flagged(response_s, blind):
+    assert too_slow_to_judge(HealthBaseline(response_s=response_s)) is blind
