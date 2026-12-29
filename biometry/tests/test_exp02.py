@@ -87,6 +87,8 @@ def test_a_session_is_not_resumed_with_other_settings():
     assert resumed(dict(before), before) is before
     with pytest.raises(SystemExit, match="strength was 1, now 2"):
         resumed({**before, "strength": 2}, before)
+    with pytest.raises(SystemExit, match="baseline was"):
+        resumed({**before, "baseline": {"response_s": 0.9}}, before)
     with pytest.raises(SystemExit, match="complete"):
         resumed(before, {**before, "finished_utc": "x"})
 

@@ -92,7 +92,7 @@ PHONE_WAIT_S = 120.0
 MAX_TRIES = 3
 # What must be the same for a session to be continued.
 SAME = ("device", "package", "px_per_mm", "seed", "runs", "actions", "profile",
-        "strength", "stressor", "arm_names", "relaunch")
+        "strength", "stressor", "arm_names", "relaunch", "settle_s", "baseline")
 
 
 def resumed(now, before):
@@ -256,6 +256,10 @@ def main():
         "stressor": args.stressor,
         "arm_names": [a.strip() for a in args.arms.split(",") if a.strip()],
         "relaunch": not args.no_relaunch,
+        "settle_s": args.settle,
+        # The values, not the path: the file can be measured anew under one name.
+        "baseline": (json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+                     if args.baseline else None),
         "arms": [],
         "interrupted": [],
     }
