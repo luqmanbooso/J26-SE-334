@@ -16,6 +16,11 @@ import time
 from dataclasses import asdict, dataclass, field
 
 
+# Of the timeline as written out. Raise the first number when a field is removed
+# or changes its meaning, the second when one is added. Files without it are 1.x.
+SCHEMA_VERSION = "2.0"
+
+
 @dataclass(frozen=True)
 class ActionRecord:
     """One action and the app's reaction to it.
@@ -47,9 +52,12 @@ class ActionRecord:
     urgency: float = None
     distraction: float = None
     touch_ms: float = None    # how long the finger was asked to stay down
-    gesture: str = "tap"      # tap | swipe; for a swipe x, y is where it began
+    gesture: str = "tap"      # tap | swipe | none; for a swipe x, y is where it began
+    started_epoch_ms: int = None    # when the finger was due to go down, wall clock
+    completed_epoch_ms: int = None  # when the last touch of the action was over
     end_x: float = None       # where the swipe ended (None for a tap)
     end_y: float = None
+    note: str = ""            # why an action was inconclusive
     sent_as: str = ""         # "curve", or "straight" if only the endpoints were sent
     sent_path: list = None    # the (x, y, t_ms) points sent to the device
 
@@ -68,6 +76,7 @@ class StressTimeline:
 
     def to_dict(self):
         return {
+            "schema_version": SCHEMA_VERSION,
             "run_id": self.run_id,
             "persona_id": self.persona_id,
             "conditions": self.conditions,
@@ -94,7 +103,7 @@ class AdaptiveFeedbackController:
 
     def __init__(self, simulator, cognitive, probe, dispatch, notify=None,
                  clock=time.monotonic, run_id="run", persona_id="default",
-                 land_taps=False, conditions=None):
+                 land_taps=False, conditions=None, wall=time.time):
         self.simulator = simulator
         self.cognitive = cognitive
         self.probe = probe
@@ -108,6 +117,7 @@ class AdaptiveFeedbackController:
         # Optional - the loop is whole without an oracle attached.
         self.notify = notify
         self.clock = clock
+        self.wall = wall            # for times other components can line up with
         self.timeline = StressTimeline(run_id=run_id, persona_id=persona_id,
                                        conditions=dict(conditions or {}))
         self._started = None
@@ -133,12 +143,14 @@ class AdaptiveFeedbackController:
         if self.land_taps:
             disp_x, disp_y = target["x"], target["y"]
         touches = tap["touches"]
+        started_ms = self._epoch_ms(tap["delay"])
         input_s = self._timed_dispatch(disp_x, disp_y, tap["delay"], touches[0])
         # A rage burst pounds the same point again before looking at the
         # screen — which is exactly how the behaviour presents in a human.
         for gap, touch_s in zip(tap.get("rage_gaps", []), touches[1:]):
             # A blocked app holds up the re-taps, not the first tap.
             input_s = max(input_s, self._timed_dispatch(disp_x, disp_y, gap, touch_s))
+        completed_ms = self._epoch_ms()
         note_action = getattr(self.probe, "note_action", None)
         if note_action is not None:
             note_action(landed=tap["is_hit"] or self.land_taps, input_s=input_s)
@@ -154,6 +166,8 @@ class AdaptiveFeedbackController:
             movement_s=tap.get("movement", 0.0),
             touch_ms=(round(touches[0] * 1000.0, 1)
                       if getattr(self.dispatch, "holds", False) else None),
+            started_epoch_ms=started_ms,
+            completed_epoch_ms=completed_ms,
             **mind,
             **self._react(before),
         )
@@ -186,7 +200,9 @@ class AdaptiveFeedbackController:
             duration_s = path[-1][2] / 1000.0
 
         before = self.probe.read_signature()
+        started_ms = self._epoch_ms(gesture["delay"])
         sent_as = self.dispatch.swipe(path, duration_s, gesture["delay"])
+        completed_ms = self._epoch_ms()
         note_action = getattr(self.probe, "note_action", None)
         if note_action is not None:
             note_action(landed=True, input_s=None)
@@ -199,12 +215,33 @@ class AdaptiveFeedbackController:
             error_px=round(math.hypot(ex - x2, ey - y2), 2),
             delay_s=gesture["delay"],
             touch_ms=touch_ms,
+            started_epoch_ms=started_ms,
+            completed_epoch_ms=completed_ms,
             sent_as=sent_as or "",
             sent_path=[list(p) for p in path],
             **mind,
             **self._react(before),
         )
         return self._finish(record, (ex, ey))
+
+    def inconclusive(self, reason):
+        """Log that an action could not be performed or judged, for example
+        because the screen could not be read. It says nothing about the app, so
+        the persona's state does not move and no trigger is sent."""
+        if self._started is None:
+            self._started = self.clock()
+        now = self._epoch_ms()
+        record = ActionRecord(
+            t_ms=(self.clock() - self._started) * 1000.0, target_element_id="",
+            x=None, y=None, hit_flag=False, error_px=0.0, delay_s=0.0,
+            ui_delay_ms=None, responded=False, provocation=None, contended=False,
+            gesture="none", signal="inconclusive", note=str(reason)[:200],
+            started_epoch_ms=now, completed_epoch_ms=now, **self._mind())
+        self.timeline.append(record)
+        return record
+
+    def _epoch_ms(self, ahead_s=0.0):
+        return int(round((self.wall() + ahead_s) * 1000.0))
 
     def _mind(self):
         """The stress the next action is performed in, and what it is made of."""

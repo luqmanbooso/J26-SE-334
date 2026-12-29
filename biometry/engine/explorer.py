@@ -604,6 +604,9 @@ class AppExplorer:
             except Exception as exc:          # transient adb / XML-parse failure
                 last = exc
                 self.sleep(self.stable_interval)
+        note = getattr(self.controller, "inconclusive", None)
+        if note is not None:
+            note("screen could not be read: {}".format(last))
         raise _LostPlace("dump failed ({})".format(last))
 
     def _await_ready(self):
@@ -874,7 +877,10 @@ class AppExplorer:
             self.relaunch()
             self._record("relaunch")
             self._stack = []
-            root = self._replay(list(self.paths[frame]), start=self._await_ready())
+            try:
+                root = self._replay(list(self.paths[frame]), start=self._await_ready())
+            except _LostPlace:
+                root = None
             if root is None or not self._is_frame(root, frame):
                 unreachable.add(frame)
                 self._line(0, "  recovery: route to {} no longer valid; skipping".format(

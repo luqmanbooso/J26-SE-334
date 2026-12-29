@@ -32,7 +32,8 @@ RESET_ACTIONS = {"ENVIRONMENT_FULL_RESET", "SYSTEM_RESET_NOMINAL",
 
 def load_arm(path):
     data = json.loads(Path(path).read_text())
-    return data["records"]
+    # An inconclusive action (an unreadable screen) says nothing about either arm.
+    return [r for r in data["records"] if r.get("signal") != "inconclusive"]
 
 
 def _froze(record):

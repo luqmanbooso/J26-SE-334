@@ -347,3 +347,20 @@ def test_recovery_scrolls_back_to_where_it_was():
     assert engine._fast_forward(last + 1) and app.offset == mapped.offset
     engine.raw_swipe = None
     assert not engine._fast_forward(last + 1)       # never tap on a list left on top
+
+
+def test_unreadable_screens_are_logged_and_the_walk_goes_on():
+    app = ListApp(rows=20)
+    good, calls = app.dump, []
+
+    def dump():
+        calls.append(1)
+        if 12 <= len(calls) < 18:
+            raise ValueError("no <hierarchy> element")
+        return good()
+
+    app.dump = dump
+    result = explorer(app, dump_retries=3).run()
+    bad = [r for r in result.timeline.records if r.signal == "inconclusive"]
+    assert bad and all("could not be read" in r.note for r in bad)
+    assert set(names(20)) <= set(app.tapped)

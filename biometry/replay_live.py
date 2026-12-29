@@ -25,6 +25,7 @@ from bridge.adb_bridge import ADBBridge
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions)
 from engine.controller import AdaptiveFeedbackController
+from engine.store import SHARED_STORE, save_run
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
 from engine.visualise import plot_timeline
@@ -81,6 +82,8 @@ def main():
                     help="what to do when the live screen no longer matches the plan")
     ap.add_argument("--max-resyncs", type=int, default=3)
     ap.add_argument("--out", default="results/replay")
+    ap.add_argument("--store", nargs="?", const=str(SHARED_STORE), default=None,
+                    help="also save the run to the group's database (or the one named)")
     ap.add_argument("--no-report", dest="report", action="store_false", default=True)
     ap.add_argument("--no-stamp", dest="stamp", action="store_false", default=True,
                     help="write straight to --out and overwrite it. By default each run gets a "
@@ -197,7 +200,7 @@ def main():
     log_path = f"{args.out}_replay.log"
     with open(log_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(result.log_lines) + "\n")
-    controller.timeline.write_json(f"{args.out}_timeline.json")
+    save_run(controller.timeline, args.out, package, args.store)
 
     # A reliability sidecar next to the timeline: build_report reads it to show a
     # banner when the run was disrupted, so a stuck/relaunched replay can never

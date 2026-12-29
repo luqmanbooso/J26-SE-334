@@ -23,6 +23,7 @@ from bridge.device import (AdbDispatcher, foreground_activity, foreground_packag
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
 from engine.controller import AdaptiveFeedbackController
+from engine.store import SHARED_STORE, save_run
 from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
 from engine.visualise import plot_timeline
@@ -117,6 +118,8 @@ def main():
                     help="seconds to wait before re-checking an apparent no-op tap "
                          "(default: max(1.0, 2*settle); raise it for a very slow app)")
     ap.add_argument("--out", default="results/live_run")
+    ap.add_argument("--store", nargs="?", const=str(SHARED_STORE), default=None,
+                    help="also save the run to the group's database (or the one named)")
     args = ap.parse_args()
 
     # Resolve speed knobs: explicit value wins, else the --fast preset, else normal.
@@ -317,7 +320,7 @@ def main():
         print(f"wrote {log_path} and {args.out}_traversal.json")
         title = "Live adaptive run (recursive exploration)"
 
-    controller.timeline.write_json(f"{args.out}_timeline.json")
+    save_run(controller.timeline, args.out, package, args.store)
     if controller.timeline.records and ref_target is not None:
         plot_timeline(controller.timeline, ref_target,
                       path=f"{args.out}_timeline.png", title=title)

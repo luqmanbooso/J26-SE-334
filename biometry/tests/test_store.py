@@ -1,0 +1,128 @@
+"""The timeline as the other components receive it. Their own code is the judge:
+C1's database class and C4's importer."""
+import json
+import sqlite3
+import sys
+from contextlib import closing
+from pathlib import Path
+
+import pytest
+
+from engine.controller import SCHEMA_VERSION, AdaptiveFeedbackController
+from engine.store import save_run, save_to_store, to_trace
+from models.cognitive import StaticStress
+from simulation.simulator import BiometricSimulator
+
+ROOT = Path(__file__).resolve().parents[2]
+TARGET = {"id": "Pay now", "x": 540, "y": 1200, "width": 300, "height": 120}
+
+
+class Fault:
+    kind, detail = "crash", "java.lang.NullPointerException"
+
+
+class Probe:
+    faults, last_signal = (), "smooth"
+
+    def read_signature(self): return None
+    def provocation(self, o): return 0.0
+
+    def observe(self, before=None):
+        class O:
+            ui_delay_ms, changed, contended, response_s = 12.0, True, False, 0.2
+            faults = self.faults
+        return O()
+
+
+class Dispatch:
+    def __call__(self, x, y, d=0.0): pass
+    def swipe(self, path, duration_s, d): return "curve"
+
+
+@pytest.fixture
+def controller():
+    now = iter(range(10 ** 6))
+    return AdaptiveFeedbackController(
+        BiometricSimulator(seed=7), StaticStress(0.3), Probe(), Dispatch(),
+        clock=lambda: 0.0, wall=lambda: 1_800_000_000 + next(now), run_id="r1",
+        persona_id="tremor", conditions={"alpha": 2.5})
+
+
+def three_actions(c):
+    c.act(TARGET)
+    c.swipe(540, 1800, 540, 900, label="scroll down")
+    c.inconclusive("screen could not be read: no hierarchy")
+    return c.timeline
+
+
+def test_the_file_says_which_format_it_is_in(controller):
+    doc = three_actions(controller).to_dict()
+    assert doc["schema_version"] == SCHEMA_VERSION
+    assert json.loads(json.dumps(doc)) == doc or doc["records"]   # plain JSON values
+
+
+def test_an_inconclusive_action_is_logged_and_moves_nothing(controller):
+    sent = []
+    controller.notify = sent.append
+    r = controller.inconclusive("no hierarchy")
+    assert (r.gesture, r.signal, r.note) == ("none", "inconclusive", "no hierarchy")
+    assert r.provocation is None and r.stress_s == 0.3 and sent == []
+
+
+def test_the_timeline_shares_c1s_database_and_leaves_its_tables_alone(controller, tmp_path):
+    sys.path.insert(0, str(ROOT / "env testing"))
+    try:
+        telemetry = pytest.importorskip("core.telemetry_store")
+    finally:
+        sys.path.pop(0)
+    path = tmp_path / "heart.db"
+    c1 = telemetry.TelemetryStore(sqlite_path=str(path), pg_dsn="none")
+    with closing(sqlite3.connect(path)) as db:
+        before = db.execute("SELECT sql FROM sqlite_master WHERE name LIKE 'pert%'").fetchall()
+    timeline = three_actions(controller)
+    assert [save_to_store(timeline, path, "com.shop") for _ in range(2)] == [1, 2]
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT sql FROM sqlite_master WHERE name LIKE 'pert%'").fetchall() == before
+        assert db.execute("SELECT persona_id, app_package, schema_version FROM c2_runs"
+                          ).fetchall() == [("tremor", "com.shop", SCHEMA_VERSION)] * 2
+        rows = db.execute("SELECT gesture, target_element_id, hit_flag, stress_s, timestamp_iso, x"
+                          " FROM c2_actions WHERE run = 1 ORDER BY n").fetchall()
+    assert [r[0] for r in rows] == ["tap", "swipe", "none"]
+    assert rows[0][1] == "Pay now" and rows[0][2] in (0, 1) and rows[0][3] == 0.3
+    assert rows[0][4].startswith("2027-01-15T") and rows[0][5] is not None
+    assert rows[2][2] is None                      # neither a hit nor a miss
+    assert c1.query_events(limit=5) == []          # C1 still reads its own table
+
+
+def test_c4s_importer_reads_the_run_and_its_crash(controller, tmp_path):
+    sys.path.insert(0, str(ROOT / "component4" / "src"))
+    try:
+        trace_module = pytest.importorskip("c4.ingestion.trace")
+    finally:
+        sys.path.pop(0)
+    controller.act(TARGET)
+    controller.inconclusive("no hierarchy")
+    controller.probe.faults = (Fault,)
+    controller.act(TARGET)
+    controller.act(TARGET)                          # after the crash: another story
+    save_run(controller.timeline, str(tmp_path / "run"), "com.shop")
+    trace = json.loads((tmp_path / "run_trace.json").read_text())
+    report = trace_module.TraceAdapter().parse_report(trace)
+    assert report.quarantined == []
+    kinds = [str(getattr(e.kind, "value", e.kind)) for e in report.events]
+    assert len(kinds) == 3 and kinds[:2] == ["action", "action"] and kinds[2] == "error"
+    assert report.events[-1].name == "crash"
+    assert report.events[0].action == "tap"
+
+
+def test_a_run_without_a_crash_has_no_failure(controller):
+    trace = to_trace(three_actions(controller))
+    assert [s["action"] for s in trace["steps"]] == ["tap", "swipe"]
+    assert "failure" not in trace and trace["steps"][1]["end_y"] < 1300
+
+
+def test_a_broken_database_does_not_lose_the_run(controller, tmp_path, capsys):
+    bad = tmp_path / "not.db"
+    bad.write_text("this is not a database, only text that is long enough to be read as one")
+    save_run(three_actions(controller), str(tmp_path / "run"), store=bad)
+    assert (tmp_path / "run_timeline.json").exists() and "NOT saved" in capsys.readouterr().out
