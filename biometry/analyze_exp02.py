@@ -7,6 +7,13 @@ perturbation log when one is present (epoch_ms in his events vs each arm's
 started_epoch_ms + t_ms here), and writes analysis.json + analysis.png back
 into the session folder.
 
+Runs are compared, not taps. The taps of one run share a persona's mood and an
+app's state, so they are not independent, and testing them as if they were makes
+any small difference look certain. With several runs per arm each run gives one
+number per measure, and the arms are compared by Vargha and Delaney's A12 (the
+chance that a run of one arm scores higher than a run of the other; 0.5 is no
+difference) and an exact Mann-Whitney test, Holm-corrected over the measures.
+
 The script computes; it does not conclude. Whether the numbers support,
 partially support or refute the coupling pillar of CLAIM-01 is written by the
 researcher into the experiment note, from these outputs.
@@ -20,7 +27,9 @@ Pre-registered expectations (written 2026-10-17, before any session ran):
     noise-only under degradation, the coupling pillar fails. Say so.
 """
 import argparse
+import itertools
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -42,6 +51,59 @@ def _froze(record):
     if "signal" in record:
         return record["signal"] == "frozen"
     return not record["responded"]
+
+
+# What runs are compared on. Stress itself is reported per arm but not tested:
+# the static arms have it pinned, so a difference there is by construction.
+MEASURES = ("miss_rate", "mean_error_px", "rage_bursts", "hesitations", "stalls",
+            "faults")
+
+
+def a12(a, b):
+    """Chance that a value from `a` is higher than one from `b`, ties half."""
+    return sum((x > y) + 0.5 * (x == y) for x in a for y in b) / (len(a) * len(b))
+
+
+def exact_p(a, b, most=200_000):
+    """Two-sided exact Mann-Whitney p, ties allowed: the share of all ways to
+    split the pooled runs that separate the arms at least as much. None if there
+    are too many ways to try."""
+    pooled, k = list(a) + list(b), len(a)
+    if math.comb(len(pooled), k) > most:
+        return None
+    seen = abs(a12(a, b) - 0.5)
+    ways = hits = 0
+    for chosen in itertools.combinations(range(len(pooled)), k):
+        inside = set(chosen)
+        first = [pooled[i] for i in chosen]
+        second = [v for i, v in enumerate(pooled) if i not in inside]
+        ways += 1
+        hits += abs(a12(first, second) - 0.5) >= seen - 1e-12
+    return hits / ways
+
+
+def holm(ps):
+    """Holm-corrected p-values, in the order given; None stays None."""
+    known = sorted((p, i) for i, p in enumerate(ps) if p is not None)
+    out, worst = [None] * len(ps), 0.0
+    for rank, (p, i) in enumerate(known):
+        worst = max(worst, min(1.0, p * (len(known) - rank)))
+        out[i] = worst
+    return out
+
+
+def compare_runs(a, b):
+    """Two arms, each a list of one metrics dict per run."""
+    if min(len(a), len(b)) < 2:
+        return {"note": "one run per arm: nothing to test"}
+    rows = {}
+    for m in MEASURES:
+        x, y = [r[m] for r in a], [r[m] for r in b]
+        rows[m] = {"median": [statistics.median(x), statistics.median(y)],
+                   "a12": round(a12(x, y), 3), "p": exact_p(x, y)}
+    for row, p in zip(rows.values(), holm([r["p"] for r in rows.values()])):
+        row["p_holm"] = p
+    return {"runs": [len(a), len(b)], "measures": rows}
 
 
 def arm_metrics(records):
@@ -120,11 +182,14 @@ def main():
     if not events:
         print("[warn] no C1 perturbation log found — arm comparison only")
 
-    arms, series = {}, {}
+    arms, series, runs = {}, {}, {}
+    several = max(sum(a["arm"] == b["arm"] for b in manifest["arms"])
+                  for a in manifest["arms"]) > 1
     for arm in manifest["arms"]:
-        name = arm["arm"]
+        name = f"{arm['arm']} #{arm['run']}" if several else arm["arm"]
         records = load_arm(session / Path(arm["timeline"]).name)
         arms[name] = arm_metrics(records)
+        runs.setdefault(arm["arm"], []).append(arms[name])
         arms[name]["fixed_stress"] = arm.get("fixed_stress")
         series[name] = [r["stress_s"] for r in records]
 
@@ -142,6 +207,10 @@ def main():
 
     # The comparisons the pre-registration names.
     comparison = {}
+    for other in ("noise-only", "static-stress"):
+        if "full-adaptive" in runs and other in runs:
+            comparison[f"full-adaptive vs {other}"] = compare_runs(
+                runs["full-adaptive"], runs[other])
     if "full-adaptive" in arms and "noise-only" in arms:
         a, n = arms["full-adaptive"], arms["noise-only"]
         comparison["adaptive_vs_noise"] = {
@@ -150,16 +219,6 @@ def main():
             "error_px_delta": round(a["mean_error_px"] - n["mean_error_px"], 1),
             "bursts_delta": a["rage_bursts"] - n["rage_bursts"],
         }
-        try:  # effect evidence, not a verdict
-            from scipy.stats import mannwhitneyu
-            ea = [r["error_px"] for r in load_arm(
-                session / "full-adaptive_timeline.json")]
-            en = [r["error_px"] for r in load_arm(
-                session / "noise-only_timeline.json")]
-            stat, pval = mannwhitneyu(ea, en, alternative="two-sided")
-            comparison["adaptive_vs_noise"]["error_mannwhitney_p"] = float(f"{pval:.4g}")
-        except Exception as exc:
-            comparison["adaptive_vs_noise"]["error_mannwhitney_p"] = f"unavailable: {exc}"
 
     out = {"experiment": "EXP-02 coupling ablation",
            "session": manifest.get("session"),
@@ -180,17 +239,20 @@ def main():
                "full-adaptive": "#0E7C86"}
     fig, (top, bottom) = plt.subplots(2, 1, figsize=(11, 8))
     for name, s in series.items():
-        top.plot(range(len(s)), s, label=name,
-                 color=colours.get(name), linewidth=2)
+        arm = name.split(" #")[0]
+        first = name in (arm, f"{arm} #1")
+        top.plot(range(len(s)), s, label=arm if first else None,
+                 color=colours.get(arm), linewidth=2 if not several else 1.2,
+                 alpha=1.0 if not several else 0.6)
     top.set_ylabel("stress $s$"); top.set_xlabel("action #")
     top.set_ylim(-0.02, 1.02); top.legend()
     top.set_title(f"EXP-02 {manifest.get('session')} — {manifest.get('stressor')}")
 
-    names = list(arms)
+    names = list(runs)
     keys = ["miss_rate", "mean_stress"]
     for i, key in enumerate(keys):
         bottom.bar([x + i * 0.35 for x in range(len(names))],
-                   [arms[n][key] for n in names], width=0.35,
+                   [statistics.fmean(r[key] for r in runs[n]) for n in names], width=0.35,
                    label=key, color=["#0E7C86", "#e8a33d"][i])
     bottom.set_xticks([x + 0.17 for x in range(len(names))])
     bottom.set_xticklabels(names); bottom.legend()
