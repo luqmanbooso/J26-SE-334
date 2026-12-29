@@ -37,9 +37,11 @@ from engine.events import DOWN, MOVE, UP
 # DispatchPointer action codes (android.view.MotionEvent ACTION_DOWN/UP/MOVE).
 _ACTION = {DOWN: 0, UP: 1, MOVE: 2}
 
-# Each injected step costs ~1 ms on top of its UserWait (dispatcher timestamps,
-# API-34 emulator); the scheduler subtracts it so cumulative timing holds.
+# Each injected step costs some time on top of its UserWait: ~1 ms on the API-34
+# emulator, ~2.4 ms on a Galaxy A22. The scheduler subtracts it so cumulative
+# timing holds; `measured_overhead` finds it for the device in hand.
 DEFAULT_STEP_OVERHEAD_MS = 1.0
+MAX_STEP_OVERHEAD_MS = 6.0
 
 _HEADER = ["type= raw events", "count= 1", "speed= 1.0", "start data >>"]
 
@@ -165,7 +167,26 @@ def dispatch(device, events, screen=None, step_overhead_ms=DEFAULT_STEP_OVERHEAD
     }
 
 
+def measured_overhead(device, events, assumed_ms=DEFAULT_STEP_OVERHEAD_MS):
+    """What a step really costs on this device, from the gesture just sent.
+
+    Compares the time between the last touches the phone saw with the time that
+    was planned for them. None if the phone does not tell or saw other touches.
+    """
+    seen = recent_touches(device)
+    k = min(len(seen), len(events))
+    if k < 5:
+        return None
+    planned = events[-1].t_ms - events[-k].t_ms
+    took = seen[-1]["t_ms"] - seen[-k]["t_ms"]
+    if planned <= 0 or not 0.5 * planned <= took <= 3.0 * planned:
+        return None
+    step = assumed_ms + (took - planned) / (k - 1)
+    return min(MAX_STEP_OVERHEAD_MS, max(0.0, step))
+
+
 _RECENT_TOUCH = re.compile(r"eventTime=(\d+), source=TOUCHSCREEN.*?action=(DOWN|MOVE|UP)")
+_AGE = re.compile(r"MotionEvent, age=(\d+)ms")       # all a retail Android 13 tells
 _POINTER = re.compile(r"pointers=\[0: \(([-\d.]+), ([-\d.]+)\)")
 
 
@@ -174,7 +195,8 @@ def recent_touches(device):
 
     Best-effort verification only: the dispatcher keeps its last ~10 events
     with the eventTime the app actually sees (and, on builds that print them,
-    the pointer position). Returns [] if the dump format is not recognised —
+    the pointer position). A retail Android 13 prints only each event's age, so
+    there only the spacing in time is known. Returns [] if the dump format is not recognised —
     a missing readback never fails a dispatch.
     """
     try:
@@ -191,6 +213,10 @@ def recent_touches(device):
     for ln in block:
         t = _RECENT_TOUCH.search(ln)
         if not t:
+            age = _AGE.search(ln)
+            if age:
+                out.append({"t_ms": -float(age.group(1)), "action": None,
+                            "x": None, "y": None})
             continue
         p = _POINTER.search(ln)
         out.append({"t_ms": int(t.group(1)) / 1e6, "action": t.group(2).lower(),

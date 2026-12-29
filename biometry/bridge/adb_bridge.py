@@ -4,6 +4,7 @@ This used to open its own ADB connection. It now delegates to common.adb, so
 C2's traffic is serialised against C1's and C4's and shares their dump cache.
 The public surface is unchanged.
 """
+import statistics
 import os
 import sys
 
@@ -15,6 +16,11 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
 
 from common.adb import AdbDevice, NoDeviceError  # noqa: E402
+
+
+# Quick and slow swipes cost a little differently, so the correction is the
+# median over the first few swipes, not whatever the first one happened to be.
+SWIPES_TO_LEARN_FROM = 5
 
 
 class ADBBridge:
@@ -31,6 +37,7 @@ class ADBBridge:
             os.environ["PATH"] = adb_std_path + os.pathsep + os.environ.get("PATH", "")
         self.device = device if device is not None else AdbDevice(serial=device_id)
         self._screen = None         # (width, height), read before the first swipe
+        self._step_costs = []       # what a swipe step costs here, from the first few
         self.dump_max_age = dump_max_age
         print(f"[ADB] using device {self.device.serial}")
 
@@ -91,7 +98,14 @@ class ADBBridge:
         if self._screen is None:
             self._screen = gesture_driver.screen_size(self.device)
         try:
-            gesture_driver.dispatch(self.device, compile_path(path), self._screen)
+            events = compile_path(path)
+            assumed = (statistics.median(self._step_costs) if self._step_costs
+                       else gesture_driver.DEFAULT_STEP_OVERHEAD_MS)
+            gesture_driver.dispatch(self.device, events, self._screen, assumed)
+            if len(self._step_costs) < SWIPES_TO_LEARN_FROM:
+                cost = gesture_driver.measured_overhead(self.device, events, assumed)
+                if cost is not None:
+                    self._step_costs.append(cost)
             return "curve"
         except gesture_driver.GestureDriverError as exc:
             if exc.injected:

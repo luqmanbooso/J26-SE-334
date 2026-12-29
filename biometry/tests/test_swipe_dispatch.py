@@ -25,10 +25,10 @@ class Device:
 
 def bridge(monkeypatch, outcome):
     b = ADBBridge.__new__(ADBBridge)
-    b.device, b._screen, sent = Device(), None, []
+    b.device, b._screen, b._step_costs, sent = Device(), None, [], []
 
-    def dispatch(device, events, screen):
-        sent.append((events, screen))
+    def dispatch(device, events, screen, step_ms):
+        sent.append((events, screen, step_ms))
         if isinstance(outcome, Exception):
             raise outcome
 
@@ -39,9 +39,36 @@ def bridge(monkeypatch, outcome):
 def test_the_whole_curve_is_sent(monkeypatch):
     b, sent = bridge(monkeypatch, "ok")
     assert b.execute_swipe(PATH, 0.2) == "curve"
-    events, screen = sent[0]
+    events, screen, _ = sent[0]
     assert [(e.x, e.y, e.t_ms) for e in events] == PATH and screen == (1080, 2400)
     assert b.device.straight == []
+
+
+def test_the_first_swipes_tell_what_a_step_costs_on_this_phone(monkeypatch):
+    b, sent = bridge(monkeypatch, "ok")
+    path = [(10, 900 - 20 * i, 10.0 * i) for i in range(12)]
+    # Ten touches, 9 steps of 10 ms planned. This phone really spends 2.5 ms on
+    # a step, so a step takes 10 + 2.5 - (what the scheduler allowed for it).
+    asked = []
+
+    def touches(device):
+        asked.append(1)
+        return [{"t_ms": (12.5 - sent[-1][2]) * i} for i in range(10)]
+
+    monkeypatch.setattr(gesture_driver, "recent_touches", touches)
+    for _ in range(8):
+        b.execute_swipe(path, 0.11)
+    assert [s[2] for s in sent] == pytest.approx([1.0] + [2.5] * 7)
+    assert len(asked) == 5                     # then it knows and stops asking
+
+
+@pytest.mark.parametrize("seen", [[], [{"t_ms": 5000.0 * i} for i in range(10)]])
+def test_a_phone_that_does_not_tell_keeps_the_default(monkeypatch, seen):
+    b, sent = bridge(monkeypatch, "ok")
+    monkeypatch.setattr(gesture_driver, "recent_touches", lambda device: seen)
+    for _ in range(2):
+        b.execute_swipe([(10, 900 - 20 * i, 10.0 * i) for i in range(12)], 0.11)
+    assert [s[2] for s in sent] == [1.0, 1.0]
 
 
 def test_a_device_without_the_tool_gets_a_straight_swipe_and_it_is_said(monkeypatch):

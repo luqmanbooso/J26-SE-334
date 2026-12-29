@@ -182,3 +182,11 @@ def test_recent_touches_reads_only_the_recent_queue():
 def test_recent_touches_degrades_to_empty_never_raises():
     assert recent_touches(FakeDevice(shell_out={"dumpsys": "no queue here"})) == []
     assert recent_touches(FakeDevice(shell_out=RuntimeError("adb gone"))) == []
+
+
+def test_recent_touches_on_a_phone_that_only_tells_ages():
+    dump = ("  RecentQueue: length=3\n    MotionEvent, age=40ms\n"
+            "    MotionEvent, age=29ms\n    MotionEvent, age=18ms\n  PendingEvent: <none>\n")
+    got = recent_touches(FakeDevice(shell_out={"dumpsys": dump}))
+    assert [t["t_ms"] for t in got] == [-40.0, -29.0, -18.0]
+    assert all(t["action"] is None and t["x"] is None for t in got)
