@@ -356,6 +356,29 @@ class ReplayEngine:
                     return True
         return False
 
+    def _await_activity(self, step):
+        """Wait for the activity ``step`` was recorded on; no logging. True at
+        once when there is nothing to compare."""
+        if not self.verify_activity:
+            return True
+        for _ in range(self.verify_tries):
+            if self._activity_now_matches(step):
+                return True
+            self.sleep(self.verify_grace_s / self.verify_tries)
+        return False
+
+    def _retry_lost_back(self, previous, step):
+        """Recover a Back that came too early: on a slow device the page the tap
+        before it opened was not there yet, so Back did nothing and the page
+        opened afterwards. Press it once more. True if that reaches ``step``."""
+        if previous is None or previous["kind"] != "back" or self._left_the_app():
+            return False
+        self._line("  back before step {} came too early; pressing it again".format(
+            step.get("n")))
+        self.press_back()
+        self.sleep(self.settle_s)
+        return self._await_activity(step)
+
     def _arrived_ok(self, step):
         """Did a resync land us where ``step`` expects? Uses whichever screen check
         is active (activity preferred, else fingerprint)."""
@@ -378,9 +401,20 @@ class ReplayEngine:
         if self.raw_swipe is None and any(s["kind"] == "swipe" for s in prefix):
             self._line("  cannot fast-forward: the route scrolls and no raw_swipe was given")
             return False
+        # A relaunch in the plan starts from the first screen again, so what came
+        # before it is not on the way.
+        restarts = [i for i, s in enumerate(prefix) if s["kind"] == "relaunch"]
+        prefix = prefix[restarts[-1] + 1:] if restarts else prefix
         self._do_relaunch()
+        previous = None
         for step in prefix:
             k = step["kind"]
+            if (k in ("tap", "swipe") and not step.get("exits_app")
+                    and not self._await_activity(step)
+                    and not self._retry_lost_back(previous, step)):
+                self._line("  fast-forward lost its way at step {}".format(step.get("n")))
+                return False
+            previous = step
             if k == "tap":
                 if step.get("exits_app"):
                     continue
@@ -534,7 +568,8 @@ class ReplayEngine:
                 if not self._on_expected_activity(step):
                     # A dropped tap (still on the last screen) is re-sent, not
                     # relaunched; only a genuine wrong-screen drift falls through.
-                    if not self._retry_dropped_tap(step):
+                    if not (self._retry_dropped_tap(step) or self._retry_lost_back(
+                            self.steps[i - 1] if i else None, step)):
                         outcome = self._handle_drift(i)
                         if outcome == "stop":
                             reason = "stopped on activity drift at step {} (plan diverged from the live app)".format(i)

@@ -540,3 +540,69 @@ def test_relaunch_and_settext_steps_are_executed():
     res = eng.run()
     assert res.relaunches == 1 and res.taps == 1
     assert calls == [(5, 5, "hi")]
+
+
+# --- slow pages -----------------------------------------------------------------
+
+class SlowApp:
+    """Home opens a page; the page appears only after `late` activity reads, and a
+    Back pressed before that is lost."""
+
+    def __init__(self, late):
+        self.late, self.waiting, self.page, self.taps, self.backs = late, None, "Home", [], 0
+        self.launches = 0
+
+    def tap(self, x, y):
+        self.taps.append((self.page, x, y))
+        if self.page == "Home" and (x, y) == (10, 10):
+            self.waiting = self.late
+
+    def back(self):
+        self.backs += 1
+        if self.waiting is None:
+            self.page = "Home"
+
+    def relaunch(self):
+        self.page, self.waiting = "Home", None
+        self.launches += 1
+
+    def fp(self):
+        return ""
+
+    def activity(self):
+        if self.waiting is not None:
+            self.waiting -= 1
+            if self.waiting <= 0:
+                self.page, self.waiting = "Page", None
+        return "com.x/." + self.page
+
+
+def _on(n, activity, x, y, kind="tap"):
+    return {**_tap(n, activity, activity + str(n), x, y), "kind": kind,
+            "activity": "com.x/." + activity}
+
+
+def test_a_back_that_came_too_early_is_pressed_again():
+    app = SlowApp(late=1)
+    plan = {"steps": [_on(0, "Home", 10, 10), {"n": 1, "kind": "back"}, _on(2, "Home", 30, 30)]}
+    eng, _ = _engine(app, plan, fingerprint_fn=None, current_activity=app.activity)
+    res = eng.run()
+    assert app.taps == [("Home", 10, 10), ("Home", 30, 30)]
+    assert app.backs == 2 and res.drifts == 0 and app.launches == 0
+
+
+def test_fast_forward_waits_for_slow_pages_and_starts_at_the_last_relaunch():
+    app = SlowApp(late=3)
+    plan = {"steps": [_on(0, "Home", 77, 77), {"n": 1, "kind": "relaunch"},
+                      _on(2, "Home", 10, 10), _on(3, "Page", 20, 20), _on(4, "Page", 40, 40)]}
+    eng, _ = _engine(app, plan, fingerprint_fn=None, current_activity=app.activity)
+    assert eng._fast_forward(4)
+    assert app.taps == [("Home", 10, 10), ("Page", 20, 20)] and app.launches == 1
+
+
+def test_fast_forward_gives_up_rather_than_tap_on_another_page():
+    app = SlowApp(late=10 ** 6)
+    plan = {"steps": [_on(0, "Home", 10, 10), _on(1, "Page", 20, 20), _on(2, "Page", 40, 40)]}
+    eng, _ = _engine(app, plan, fingerprint_fn=None, current_activity=app.activity)
+    assert not eng._fast_forward(2)
+    assert app.taps == [("Home", 10, 10)]
