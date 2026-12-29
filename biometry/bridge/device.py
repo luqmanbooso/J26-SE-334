@@ -26,8 +26,9 @@ class AdbDispatcher:
         self.dispatched += 1
 
     def swipe(self, path, duration_s, pre_delay=0.0):
-        self.bridge.execute_swipe(path, duration_s, pre_delay)
+        sent_as = self.bridge.execute_swipe(path, duration_s, pre_delay)
         self.dispatched += 1
+        return sent_as
 
 
 def live_probe(bridge, **kwargs):

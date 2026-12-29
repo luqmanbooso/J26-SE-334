@@ -7,7 +7,9 @@ The public surface is unchanged.
 import os
 import sys
 
+from bridge import gesture_driver
 from bridge.hierarchy import parse_bounds
+from engine.events import compile_path
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
@@ -28,6 +30,7 @@ class ADBBridge:
         if os.path.exists(adb_std_path) and adb_std_path not in os.environ.get("PATH", ""):
             os.environ["PATH"] = adb_std_path + os.pathsep + os.environ.get("PATH", "")
         self.device = device if device is not None else AdbDevice(serial=device_id)
+        self._screen = None         # (width, height), read before the first swipe
         self.dump_max_age = dump_max_age
         print(f"[ADB] using device {self.device.serial}")
 
@@ -75,19 +78,27 @@ class ADBBridge:
             self.device.tap(x, y)
 
     def execute_swipe(self, path, duration_s: float, pre_delay: float = 0.0):
-        """Dispatch a synthesized gesture.
+        """Dispatch a synthesized gesture point by point, curve and timing kept.
 
-        `input swipe` replays only a straight endpoint-to-endpoint line, so
-        the distorted path's curvature reaches the device as its endpoints
-        and the (stress-distorted) duration; the full path is preserved in
-        the timeline and the IF-C2-to-Driver events. Replaying the curve
-        itself needs a uiautomator2/sendevent driver — a known, post-PP1 gap.
+        Returns "curve", or "straight" if the device would not take the gesture
+        script and the swipe went out as `input swipe`, which draws one straight
+        line between the endpoints. A gesture that was cut off half way raises:
+        sending it again would make two swipes out of one.
         """
         if pre_delay > 0:
             import time
             time.sleep(pre_delay)
+        if self._screen is None:
+            self._screen = gesture_driver.screen_size(self.device)
+        try:
+            gesture_driver.dispatch(self.device, compile_path(path), self._screen)
+            return "curve"
+        except gesture_driver.GestureDriverError as exc:
+            if exc.injected:
+                raise
         (x1, y1), (x2, y2) = path[0][:2], path[-1][:2]
         self.device.swipe(x1, y1, x2, y2, duration_ms=duration_s * 1000.0)
+        return "straight"
 
     def press_back(self):
         """Dispatch the Android system Back action (KEYCODE_BACK).

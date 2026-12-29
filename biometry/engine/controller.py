@@ -11,6 +11,7 @@ into the cognitive chain. The next action is therefore shaped by what the app
 just did.
 """
 import json
+import math
 import time
 from dataclasses import asdict, dataclass, field
 
@@ -46,6 +47,11 @@ class ActionRecord:
     urgency: float = None
     distraction: float = None
     touch_ms: float = None    # how long the finger was asked to stay down
+    gesture: str = "tap"      # tap | swipe; for a swipe x, y is where it began
+    end_x: float = None       # where the swipe ended (None for a tap)
+    end_y: float = None
+    sent_as: str = ""         # "curve", or "straight" if only the endpoints were sent
+    sent_path: list = None    # the (x, y, t_ms) points sent to the device
 
 
 @dataclass
@@ -112,9 +118,8 @@ class AdaptiveFeedbackController:
         if self._started is None:
             self._started = self.clock()
 
-        stress = self.cognitive.stress
-        mind = {d: getattr(self.cognitive, d, None)
-                for d in ("frustration", "urgency", "distraction")}
+        mind = self._mind()
+        stress = mind["stress_s"]
         prev_x, prev_y = self._previous_point or (None, None)
         tap = self.simulator.simulate_tap(
             target["x"], target["y"], target["width"], target["height"],
@@ -137,42 +142,93 @@ class AdaptiveFeedbackController:
         note_action = getattr(self.probe, "note_action", None)
         if note_action is not None:
             note_action(landed=tap["is_hit"] or self.land_taps, input_s=input_s)
-        observation = self.probe.observe(before=before)
-        provocation = self.probe.provocation(observation)
-
-        state_before = getattr(self.cognitive, "state", None)
-        # None is no evidence about the app, which is not evidence that it is
-        # fine: the model then holds its frustration instead of settling it.
-        self.cognitive.update(provocation)
-        response_s = getattr(observation, "response_s", None)
-
         record = ActionRecord(
-            t_ms=(self.clock() - self._started) * 1000.0,
             target_element_id=target.get("id", ""),
             x=tap["actual"]["x"],
             y=tap["actual"]["y"],
             hit_flag=tap["is_hit"],
             error_px=tap["error_distance"],
             delay_s=tap["delay"],
-            stress_s=stress,
-            cognitive_state=state_before.value if state_before is not None else "static",
-            ui_delay_ms=observation.ui_delay_ms,   # None when nothing rendered
-            responded=observation.changed,
-            provocation=provocation,
-            contended=observation.contended,
             hesitation_s=tap.get("hesitation", 0.0),
             rage_taps=len(tap.get("rage_gaps", [])),
             movement_s=tap.get("movement", 0.0),
-            signal=getattr(self.probe, "last_signal", ""),
-            response_ms=None if response_s is None else round(response_s * 1000.0, 1),
-            faults=[{"kind": f.kind, "detail": f.detail}
-                    for f in getattr(observation, "faults", ())],
             touch_ms=(round(touches[0] * 1000.0, 1)
                       if getattr(self.dispatch, "holds", False) else None),
             **mind,
+            **self._react(before),
         )
+        return self._finish(record, (tap["actual"]["x"], tap["actual"]["y"]))
+
+    def swipe(self, x1, y1, x2, y2, label="", mapped_path=None):
+        """Perform one swipe from (x1, y1) towards (x2, y2), distorted by the
+        persona, and fold the app's reaction back in.
+
+        mapped_path: the path an earlier run sent for this swipe. With
+        `land_taps` it is sent again as it was, because the taps that follow
+        were recorded for exactly the distance that swipe scrolled; the record
+        still holds the persona's own gesture.
+        """
+        if self._started is None:
+            self._started = self.clock()
+        mind = self._mind()
+        gesture = self.simulator.simulate_swipe(x1, y1, x2, y2, mind["stress_s"])
+        path, duration_s = gesture["path"], gesture["duration_s"]
+        if self.land_taps and mapped_path:
+            path = [tuple(p) for p in mapped_path]
+            duration_s = path[-1][2] / 1000.0
+
+        before = self.probe.read_signature()
+        sent_as = self.dispatch.swipe(path, duration_s, gesture["delay"])
+        note_action = getattr(self.probe, "note_action", None)
+        if note_action is not None:
+            note_action(landed=True, input_s=None)
+        (sx, sy), (ex, ey) = gesture["start"], gesture["end"]
+        record = ActionRecord(
+            target_element_id=label,
+            x=sx, y=sy, end_x=ex, end_y=ey,
+            gesture="swipe",
+            hit_flag=not gesture["released_early"],
+            error_px=round(math.hypot(ex - x2, ey - y2), 2),
+            delay_s=gesture["delay"],
+            touch_ms=round(gesture["duration_s"] * 1000.0, 1),
+            sent_as=sent_as or "",
+            sent_path=[list(p) for p in path],
+            **mind,
+            **self._react(before),
+        )
+        return self._finish(record, (ex, ey))
+
+    def _mind(self):
+        """The stress the next action is performed in, and what it is made of."""
+        state = getattr(self.cognitive, "state", None)
+        return {"stress_s": self.cognitive.stress,
+                "cognitive_state": state.value if state is not None else "static",
+                **{d: getattr(self.cognitive, d, None)
+                   for d in ("frustration", "urgency", "distraction")}}
+
+    def _react(self, before):
+        """Observe the app's reaction, let it move the state, and describe it."""
+        observation = self.probe.observe(before=before)
+        provocation = self.probe.provocation(observation)
+        # None is no evidence about the app, which is not evidence that it is
+        # fine: the model then holds its frustration instead of settling it.
+        self.cognitive.update(provocation)
+        response_s = getattr(observation, "response_s", None)
+        return {
+            "t_ms": (self.clock() - self._started) * 1000.0,
+            "ui_delay_ms": observation.ui_delay_ms,   # None when nothing rendered
+            "responded": observation.changed,
+            "provocation": provocation,
+            "contended": observation.contended,
+            "signal": getattr(self.probe, "last_signal", ""),
+            "response_ms": None if response_s is None else round(response_s * 1000.0, 1),
+            "faults": [{"kind": f.kind, "detail": f.detail}
+                       for f in getattr(observation, "faults", ())],
+        }
+
+    def _finish(self, record, point):
         self.timeline.append(record)
-        self._previous_point = (tap["actual"]["x"], tap["actual"]["y"])
+        self._previous_point = point
         if self.notify is not None:
             # After injection completed (bursts included) and the window was
             # read. The notifier owns the settle wait; a failed POST is its

@@ -281,10 +281,14 @@ class FrameProbe:
 
         landed:  whether it was on its target. A miss that draws nothing says
                  nothing about the app.
-        input_s: how long dispatching took. `input tap` returns once the app has
+        input_s: how long dispatching took, None if that says nothing (a swipe's
+                 cost is mostly the start of the tool that sends it). `input tap` returns once the app has
                  handled the event, so a blocked app shows up here first.
         """
         self._landed = landed
+        if input_s is None:
+            self._input_s = 0.0     # counts as no overrun
+            return
         self._input_s = max(0.0, input_s)
         if self._fastest_input_s is None or input_s < self._fastest_input_s:
             self._fastest_input_s = self._input_s
