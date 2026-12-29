@@ -81,6 +81,9 @@ def main():
     ap.add_argument("--launch-wait", type=float, default=2.5, help="seconds to wait after a (re)launch")
     ap.add_argument("--on-drift", choices=["relaunch", "stop", "skip"], default="relaunch",
                     help="what to do when the live screen no longer matches the plan")
+    ap.add_argument("--allow-risky", action="store_true",
+                    help="also press buttons that say they delete data or spend money "
+                         "(reset, delete, pay, ...); without this they are left alone")
     ap.add_argument("--max-resyncs", type=int, default=3)
     ap.add_argument("--out", default="results/replay")
     ap.add_argument("--store", nargs="?", const=str(SHARED_STORE), default=None,
@@ -191,6 +194,7 @@ def main():
         launch_wait_s=args.launch_wait,
         max_resyncs=args.max_resyncs,
         on_drift=args.on_drift,
+        allow_risky=args.allow_risky,
         reporter=reporter,
     )
 

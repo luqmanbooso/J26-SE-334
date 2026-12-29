@@ -22,6 +22,7 @@ from bridge.device import (AdbDispatcher, foreground_activity, foreground_packag
                            frame_probe, probe_conditions, wait_until_usable)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
+from engine.caution import leave_alone
 from engine.controller import AdaptiveFeedbackController
 from engine.store import SHARED_STORE, save_run
 from engine.explorer import AppExplorer
@@ -86,6 +87,9 @@ def main():
                          "cold-starts straight to home diverges from the plan at step 0.")
     ap.add_argument("--no-relaunch", action="store_true",
                     help="do not relaunch the app if Back leaves it; just stop")
+    ap.add_argument("--allow-risky", action="store_true",
+                    help="also press buttons that say they delete data or spend money "
+                         "(reset, delete, pay, ...); without this they are left alone")
     ap.add_argument("--max-relaunches", type=int, default=5,
                     help="how many times the app may be relaunched to continue")
     ap.add_argument("--fill-forms", action="store_true",
@@ -220,6 +224,8 @@ def main():
         # byte-for-byte parity with the ablation harness (run_exp02) which does
         # the same, so the two runs stay directly comparable.
         targets = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
+        if not args.allow_risky:
+            targets, _ = leave_alone(targets)
         if not targets:
             raise SystemExit("no tappable elements on the current screen")
         # Cycling a fixed list "unlimited" times is meaningless, so legacy mode
@@ -279,6 +285,7 @@ def main():
             activity=lambda: foreground_activity(bridge.device),
             strategy=persona.exploration,
             max_scroll_pages=args.scroll_pages,
+            allow_risky=args.allow_risky,
             seed=args.seed,
         )
         print("[live] exploring "
@@ -319,6 +326,9 @@ def main():
               f"{result.actions - result.swipes} taps, {result.swipes} swipes, "
               f"{result.navigations} navigations, {result.relaunches} relaunches")
         print(f"[explore] stopped: {result.stop_reason}")
+        if result.left_alone:
+            print("[explore] left alone (could change data or cost money): "
+                  + ", ".join(result.left_alone))
         print(f"wrote {log_path} and {args.out}_traversal.json")
         title = "Live adaptive run (recursive exploration)"
 

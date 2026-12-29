@@ -66,6 +66,7 @@ from bridge.checked_device import PhoneGone
 from bridge.hierarchy import (parse_hierarchy, placeholder_for, scroll_view,
                               structural_signature,
                               tappable_targets, text_fields)
+from engine.caution import leave_alone
 from engine.scrolling import MOVED_PX, ScrollMemory, landmarks
 
 
@@ -109,10 +110,12 @@ class ExplorationResult:
     plan: list = field(default_factory=list)       # ordered device-action stream (for replay)
     fingerprints: dict = field(default_factory=dict)  # frame sig -> screen fingerprint
     swipes: int = 0                                # how many of `actions` were swipes
+    left_alone: list = field(default_factory=list)  # risky controls not pressed
 
     def to_dict(self):
         return {
             "stop_reason": self.stop_reason,
+            "left_alone": self.left_alone,
             "counters": {
                 "screens_discovered": self.screens_discovered,
                 "screens_exhausted": self.screens_exhausted,
@@ -179,7 +182,11 @@ class AppExplorer:
                  stable_tries=3, stable_interval=0.4, dump_retries=3,
                  type_text=None, fill_forms=False,
                  confirm_stay=False, stay_grace_s=None, fingerprint=None, activity=None,
-                 strategy="in-order", seed=0, max_scroll_pages=5):
+                 strategy="in-order", seed=0, max_scroll_pages=5,
+                 allow_risky=False):
+        # allow_risky: also press what says it deletes data or spends money.
+        self.allow_risky = allow_risky
+        self.left_alone = {}          # label -> None, in the order they were met
         # max_scroll_pages: how far down a list to go, in heights of the list, so
         # an endless feed ends. 0 turns scrolling off, as does a dispatcher that
         # cannot swipe.
@@ -331,7 +338,16 @@ class AppExplorer:
         return bool(package) and package != self.app_package
 
     def _targets(self, root):
-        return tappable_targets(parse_hierarchy(root), self.min_side, self.max_frac)
+        targets = tappable_targets(parse_hierarchy(root), self.min_side, self.max_frac)
+        if self.allow_risky:
+            return targets
+        kept, left = leave_alone(targets)
+        for element in left:
+            label = " / ".join(element.element_id.split("\n"))
+            if label not in self.left_alone:
+                self.left_alone[label] = None
+                self._line(0, f"left alone, could change data or cost money: {label!r}")
+        return kept
 
     def _fill_forms(self, root, frame):
         """Type a placeholder into every text field on this screen once. Marks
@@ -926,6 +942,7 @@ class AppExplorer:
             screens_exhausted=len(self.exhausted),
             actions=self.actions_used,
             swipes=self.swipes,
+            left_alone=list(self.left_alone),
             navigations=self.navigations,
             relaunches=self.relaunches,
             first_target=self.first_target,

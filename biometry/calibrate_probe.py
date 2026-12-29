@@ -22,6 +22,7 @@ from bridge.device import (AdbDispatcher, foreground_activity, foreground_packag
 from bridge.frame_probe import FrameProbe, HealthBaseline
 from bridge.fault_monitor import FaultMonitor
 from bridge.hierarchy import parse_hierarchy, tappable_targets
+from engine.caution import leave_alone
 from models.cognitive import CognitiveStateModel
 
 
@@ -76,8 +77,8 @@ def main():
         wait_until_usable(bridge, package)
         time.sleep(1.0)
     home = foreground_activity(device)
-    targets = [t.as_target() for t in
-               tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))]
+    targets = [t.as_target() for t in leave_alone(
+        tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy())))[0]]
     if not targets:
         raise SystemExit("no tappable elements on the current screen")
 

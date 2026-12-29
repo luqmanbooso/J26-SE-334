@@ -41,6 +41,7 @@ from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions, wait_until_usable)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
+from engine.caution import leave_alone
 from engine.controller import AdaptiveFeedbackController
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
@@ -130,7 +131,7 @@ def run_plan(plan, manifest, one_arm, wait_until_back, save):
 
 
 def _targets(bridge, name):
-    targets = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
+    targets, _ = leave_alone(tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy())))
     if not targets:
         raise SystemExit(f"[{name}] no tappable elements on the current screen")
     return targets

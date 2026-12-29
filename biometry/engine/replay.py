@@ -41,6 +41,7 @@ from dataclasses import dataclass, field
 
 from bridge.checked_device import PhoneGone
 from bridge.hierarchy import scroll_view
+from engine.caution import is_risky
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, distance, matches
 from engine.scrolling import drift
 
@@ -90,7 +91,8 @@ class ReplayEngine:
                  fast_forward_settle_s=None,
                  verify_grace_s=None, verify_tries=6, launch_wait_s=2.0,
                  tap_retries=2, max_resyncs=3, on_drift="relaunch",
-                 sleep=time.sleep, reporter=None):
+                 sleep=time.sleep, reporter=None, allow_risky=False):
+        self.allow_risky = allow_risky      # see engine/caution.py
         self.steps = list(plan.get("steps", []))
         self.fingerprints = dict(plan.get("fingerprints", {}))
         self.controller = controller
@@ -553,6 +555,14 @@ class ReplayEngine:
             if kind == "settext":
                 self._do_settext(step); i += 1; continue
             # kind == "tap" or "swipe"
+            if (kind == "tap" and not self.allow_risky
+                    and is_risky(step.get("label"), step["target"].get("id"))):
+                # Skipping it would leave its dialog open under the next taps.
+                reason = ("stopped before step {}: {!r} could change data or cost money; "
+                          "map the app again, or allow it".format(
+                              i, step.get("label") or step["target"].get("id")))
+                self._line("  " + reason)
+                break
             if step.get("exits_app"):
                 # During mapping this tap opened another app (share/dialer/chooser)
                 # — skip it so replay never leaves the app under test.
