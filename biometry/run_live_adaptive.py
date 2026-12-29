@@ -17,7 +17,7 @@ import time
 from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
-from bridge.oracle_client import OracleNotifier
+from bridge.oracle_client import OracleNotifier, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
@@ -195,7 +195,7 @@ def main():
     notify = None
     if args.oracle_url:
         notify = OracleNotifier(args.oracle_url,
-                                session_id=f"live-{args.profile}-{args.seed}",
+                                session_id=new_session_id(f"live-{args.profile}-{args.seed}"),
                                 device_serial=bridge.device_id,
                                 app_package=package)
         print(f"[live] triggering C3 oracle at {notify.url}")

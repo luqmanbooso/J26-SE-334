@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from bridge.oracle_client import OracleNotifier
+from bridge.oracle_client import OracleNotifier, new_session_id
 from engine.controller import AdaptiveFeedbackController
 from models.cognitive import StaticStress
 from simulation.simulator import BiometricSimulator
@@ -71,6 +71,15 @@ def test_notifier_posts_the_agreed_payload_after_settling():
     assert body["stress_level"] == 0.9
     assert body["delay_ms"] == 200
     assert body["target_element_id"] == "btn_submit"
+
+
+def test_the_trigger_waits_for_a_capture_that_takes_seconds():
+    assert OracleNotifier("http://c3").timeout_s >= 8
+
+
+def test_two_runs_with_the_same_settings_do_not_share_action_ids():
+    a, b = new_session_id("live-default-1"), new_session_id("live-default-1")
+    assert a != b and a.startswith("live-default-1-")
 
 
 def test_a_dead_oracle_never_breaks_the_loop():
