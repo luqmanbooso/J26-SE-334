@@ -13,13 +13,12 @@ first screen's targets in place (kept for parity with the ablation harness).
 """
 import argparse
 import json
-import time
 from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
 from bridge.oracle_client import OracleNotifier, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions)
+                           frame_probe, probe_conditions, wait_until_usable)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
 from engine.controller import AdaptiveFeedbackController
@@ -166,11 +165,7 @@ def main():
         # Wait until the app under test is *itself* foreground AND has tappable
         # targets — not the launcher (foreground right after a pm clear, and it has
         # its own tappable icons) and not a bare splash with nothing to tap.
-        for _ in range(15):
-            if (foreground_package(bridge.device) == package
-                    and tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))):
-                break
-            time.sleep(1.0)
+        wait_until_usable(bridge, package)
         landed = foreground_package(bridge.device)
         if landed and landed != package:
             print(f"[live] warning: foreground is {landed}, not {package} "

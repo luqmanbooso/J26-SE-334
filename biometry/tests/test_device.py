@@ -1,5 +1,6 @@
 """The two adapters that put a real phone behind the engine's callables."""
-from bridge.device import AdbDispatcher, live_probe
+from bridge.device import (AdbDispatcher, foreground_activity, live_probe,
+                           wait_until_usable)
 
 
 class FakeBridge:
@@ -50,3 +51,43 @@ def test_a_signature_is_a_stable_digest_of_the_screen():
 
     bridge = StillBridge()
     assert hierarchy_signature(bridge) == hierarchy_signature(bridge)
+
+
+class StartingApp:
+    """An app coming up: each look at the screen shows the next (page, buttons)."""
+
+    def __init__(self, *looks):
+        self.looks, self.now, self.device = list(looks), None, self
+
+    def shell(self, *args):
+        self.now = self.looks.pop(0) if len(self.looks) > 1 else self.looks[0]
+        return f"  mCurrentFocus=Window{{1 u0 {self.now[0]}}}\n"
+
+    def dump_ui_hierarchy(self):
+        import xml.etree.ElementTree as ET
+        button = ('<node clickable="true" enabled="true" text="Go" class="android.widget.Button"'
+                  ' bounds="[100,100][400,220]"/>')
+        return ET.fromstring(f"<hierarchy>{button * self.now[1]}</hierarchy>")
+
+
+def _wait(app, timeout_s=30.0):
+    now = [0.0]
+    ok = wait_until_usable(app, "com.app", timeout_s, clock=lambda: now[0],
+                           sleep=lambda s: now.__setitem__(0, now[0] + s))
+    return ok, now[0]
+
+
+def test_waiting_ends_on_the_first_page_with_a_button_not_on_the_splash_screen():
+    app = StartingApp(("com.home/com.home.Launcher", 1), ("com.app/com.app.Splash", 0),
+                      ("com.app/com.app.Splash", 1), ("com.app/com.app.Main", 1),
+                      ("com.app/com.app.Main", 1), ("com.app/com.app.Late", 1))
+    assert _wait(app)[0] and app.now[0] == "com.app/com.app.Main"
+
+
+def test_waiting_gives_up_when_the_app_never_shows_a_button():
+    assert _wait(StartingApp(("com.app/com.app.Splash", 0)), 5.0) == (False, 5.0)
+
+
+def test_a_page_has_one_name_however_android_writes_it():
+    short, long = StartingApp(("com.app/.Main", 1)), StartingApp(("com.app/com.app.Main", 1))
+    assert foreground_activity(short) == foreground_activity(long) == "com.app/com.app.Main"

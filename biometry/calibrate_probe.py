@@ -16,7 +16,8 @@ import time
 from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
-from bridge.device import AdbDispatcher, foreground_activity, foreground_package
+from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
+                           wait_until_usable)
 from bridge.frame_probe import FrameProbe, HealthBaseline
 from bridge.fault_monitor import FaultMonitor
 from bridge.hierarchy import parse_hierarchy, tappable_targets
@@ -71,7 +72,8 @@ def main():
         raise SystemExit("could not determine the foreground package; pass --package")
     if args.package:
         bridge.launch_package(package)
-        time.sleep(3.0)
+        wait_until_usable(bridge, package)
+        time.sleep(1.0)
     home = foreground_activity(device)
     targets = [t.as_target() for t in
                tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))]
@@ -86,7 +88,8 @@ def main():
         time.sleep(1.0)
         if foreground_activity(device) != home:
             bridge.launch_package(package)
-            time.sleep(3.0)
+            wait_until_usable(bridge, package)
+            time.sleep(1.0)
 
     print(f"[calibrate] {package}: {args.taps} taps over {len(targets)} controls")
     probe = FrameProbe(device, package, faults=FaultMonitor(device, package))

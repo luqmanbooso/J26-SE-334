@@ -34,7 +34,7 @@ from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions)
+                           frame_probe, probe_conditions, wait_until_usable)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.controller import AdaptiveFeedbackController
 from engine.visualise import plot_timeline
@@ -93,6 +93,7 @@ def _targets(bridge, name):
 def _start(bridge, package, args):
     if not args.no_relaunch:
         bridge.launch_package(package)
+        wait_until_usable(bridge, package)
         time.sleep(args.settle)
 
 

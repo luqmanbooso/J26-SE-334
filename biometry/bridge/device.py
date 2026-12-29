@@ -4,10 +4,12 @@ The controller takes `dispatch` and the probe takes `read_signature` as plain
 callables, so every test runs with stubs and no hardware. These are the two
 adapters that put a real phone behind those callables.
 """
+import time
 from dataclasses import asdict
 
 from bridge.fault_monitor import FaultMonitor
 from bridge.frame_probe import FrameProbe, HealthBaseline
+from bridge.hierarchy import parse_hierarchy, tappable_targets
 from bridge.latency_probe import LatencyProbe, hierarchy_signature
 
 
@@ -61,6 +63,9 @@ def _focused(device):
     first focus line names an old page. `mFocusedApp` is the fallback because a
     system window (notification shade, keyguard) can hold `mCurrentFocus`
     without owning an app.
+
+    Android writes the same page as `com.app/.Main` in one of the two lines and
+    as `com.app/com.app.Main` in the other; the long form is always returned.
     """
     out = device.shell("dumpsys", "window", "displays") or ""
     if "mCurrentFocus" not in out and "mFocusedApp" not in out:
@@ -71,7 +76,10 @@ def _focused(device):
             if key in line and "/" in line:
                 token = next((t for t in reversed(line.split()) if "/" in t), None)
                 if token:
-                    return token.strip().strip("{},")
+                    package, _, activity = token.strip().strip("{},").partition("/")
+                    if activity.startswith("."):
+                        activity = package + activity
+                    return f"{package}/{activity}"
     return None
 
 
@@ -90,6 +98,30 @@ def foreground_activity(device):
 
     Like :func:`foreground_package` but keeps the activity, so replay can verify
     it is on the expected *screen* without a screenshot, which a stuck shade or a
-    photo-heavy screen would corrupt. Returns e.g. ``com.example.app/.Main``.
+    photo-heavy screen would corrupt. Returns e.g.
+    ``com.example.app/com.example.app.Main``.
     """
     return _focused(device)
+
+
+def wait_until_usable(bridge, package, timeout_s=30.0, every_s=0.5,
+                      clock=time.monotonic, sleep=time.sleep):
+    """Wait until `package` shows a page with something to tap; False if it never does.
+
+    Used after a cold start. A fixed wait is either wasted or too short: a splash
+    screen can last seven seconds. The same page must be seen twice in a row, so
+    a splash screen that has a button of its own is not mistaken for the app.
+    """
+    before, end = None, clock() + timeout_s
+    while True:
+        page = foreground_activity(bridge.device)
+        if (page and page.split("/")[0] == package
+                and tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))):
+            if page == before:
+                return True
+            before = page
+        else:
+            before = None
+        if clock() >= end:
+            return False
+        sleep(every_s)
