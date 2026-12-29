@@ -12,7 +12,7 @@ repaired by relaunch-and-replay when the app's Back is not LIFO (see below).
 Every real touch still goes through `controller.act`, so the biometrics,
 cognitive feedback and timeline are unchanged; this only chooses the order.
 
-Three things make the walk cover an app well rather than stall on one screen:
+Four things make the walk cover an app well rather than stall on one screen:
 
   * **Screen identity with swap-merging.** A screen is identified by its layout
     signature (which tells screens apart by position even in a Compose app whose
@@ -28,6 +28,9 @@ Three things make the walk cover an app well rather than stall on one screen:
   * **Replay recovery.** If a screen is still left with untried targets after the
     main walk (a back control fired early, say), the app is relaunched and the
     recorded route to that screen is replayed to go back and finish it.
+  * **Scrolling.** When everything on show has been tried, the screen's list is
+    swiped on. How far it moved is read back from what is still visible
+    (engine/scrolling.py), so a control keeps one identity wherever it stands.
 
 Two caches keep it finite and non-redundant: `exhausted` screens trigger an
 immediate Back instead of re-exploration, and a per-screen `tried` set taps each
@@ -49,7 +52,10 @@ Documented limits (by design):
     carries on where it was, it does not restart from the root.
   * Replay assumes the recorded route is deterministic; a route gated behind a
     content state it can't reproduce is marked unreachable and skipped.
-  * Off-screen targets are not scrolled into view.
+  * Only the largest up-and-down list of a screen is scrolled, from where it
+    opened downwards. A screen that opens in the middle or at the end of its list
+    (a chat) has rows above that are not looked for, and sideways lists are not
+    swiped.
 """
 import hashlib
 import math
