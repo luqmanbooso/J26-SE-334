@@ -16,6 +16,10 @@ phone getting warmer or a network getting worse does not always hit the same arm
 Each arm starts the app cold, and if a tap leads to another page the app is
 brought back and its controls are read again.
 
+If the phone is disconnected during an arm, that arm is thrown away and done
+again once the phone is back; the manifest lists every such interruption. If it
+stays away the session stops, and --resume goes on with the arms still missing.
+
 Run it while C1's perturbation engine is stressing the app under test:
 
     ../.venv/bin/python run_exp02.py --actions 60 --seed 2026 \\
@@ -33,6 +37,7 @@ from dataclasses import asdict
 from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
+from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions, wait_until_usable)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
@@ -81,6 +86,47 @@ def schedule(arms, runs, seed):
         order.shuffle(block)
         plan += [(run, seed + run - 1, arm) for arm in block]
     return plan
+
+
+PHONE_WAIT_S = 120.0
+MAX_TRIES = 3
+# What must be the same for a session to be continued.
+SAME = ("device", "package", "px_per_mm", "seed", "runs", "actions", "profile",
+        "strength", "stressor", "arm_names", "relaunch")
+
+
+def resumed(now, before):
+    """The manifest of a session cut short, if this call has the same settings."""
+    if "finished_utc" in before:
+        raise SystemExit("this session is complete; there is nothing to resume")
+    other = [k for k in SAME if now[k] != before.get(k)]
+    if other:
+        raise SystemExit("cannot resume with other settings: " + ", ".join(
+            f"{k} was {before.get(k)!r}, now {now[k]!r}" for k in other))
+    return before
+
+
+def run_plan(plan, manifest, one_arm, wait_until_back, save):
+    """Do every arm of the plan that the manifest does not hold yet."""
+    done = {(a["run"], a["arm"]) for a in manifest["arms"]}
+    for run, seed, name in plan:
+        if (run, name) in done:
+            continue
+        for attempt in range(1, MAX_TRIES + 1):
+            try:
+                manifest["arms"].append(one_arm(run, seed, name))
+                save()                   # a session cut short keeps what it has
+                break
+            except PhoneGone as gone:
+                manifest["interrupted"].append(
+                    {"run": run, "arm": name,
+                     "at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                save()
+                print(f"[exp02] the phone was disconnected ({gone}); "
+                      f"run {run} {name} is thrown away and done again")
+                if attempt == MAX_TRIES or not wait_until_back():
+                    raise SystemExit("[exp02] stopped. Check the cable, then use the same "
+                                     "command with --resume to go on.") from None
 
 
 def _targets(bridge, name):
@@ -172,6 +218,8 @@ def main():
     ap.add_argument("--runs", type=int, default=5,
                     help="how often to repeat every arm; the analysis compares runs, "
                          "so one run per arm cannot show a difference (default 5)")
+    ap.add_argument("--resume", action="store_true",
+                    help="go on with a session that was cut short, with the same settings")
     ap.add_argument("--no-relaunch", action="store_true",
                     help="keep the app as it is between arms instead of starting it cold")
     ap.add_argument("--settle", type=float, default=5.0,
@@ -183,7 +231,9 @@ def main():
     package = args.package or app_in_front(bridge)
 
     out_dir = Path("results/exp-02") / args.session
-    if out_dir.exists() and any(out_dir.iterdir()):
+    if args.resume and not (out_dir / "manifest.json").exists():
+        raise SystemExit(f"{out_dir} has no manifest.json, so there is nothing to resume")
+    if not args.resume and out_dir.exists() and any(out_dir.iterdir()):
         raise SystemExit(f"{out_dir} already holds results — pick a new --session "
                          "rather than overwriting evidence")
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -200,26 +250,34 @@ def main():
         "px_per_mm": round(px_per_mm, 3),
         "seed": args.seed,
         "runs": args.runs,
+        "actions": args.actions,
         "profile": args.profile,
         "strength": args.strength,
         "stressor": args.stressor,
+        "arm_names": [a.strip() for a in args.arms.split(",") if a.strip()],
+        "relaunch": not args.no_relaunch,
         "arms": [],
+        "interrupted": [],
     }
-    names = [a.strip() for a in args.arms.split(",") if a.strip()]
+    names = manifest["arm_names"]
     for name in names:
         if name not in ARMS:
             raise SystemExit(f"unknown arm {name!r}; choose from {', '.join(ARMS)}")
     plan = schedule(names, args.runs, args.seed)
     print("[exp02] order: " + ", ".join(f"{r}:{n}" for r, _, n in plan))
+    if args.resume:
+        manifest = resumed(manifest, json.loads(
+            (out_dir / "manifest.json").read_text(encoding="utf-8")))
+        print(f"[exp02] resuming: {len(manifest['arms'])} of {len(plan)} arms are done")
 
     def save():
         with open(out_dir / "manifest.json", "w", encoding="utf-8") as fh:
             json.dump(manifest, fh, indent=2)
 
-    for run, seed, name in plan:
-        manifest["arms"].append(run_arm(name, ARMS[name], run, seed, args, bridge,
-                                        package, px_per_mm, out_dir))
-        save()                       # a session cut short keeps what it has
+    run_plan(plan, manifest,
+             lambda run, seed, name: run_arm(name, ARMS[name], run, seed, args, bridge,
+                                             package, px_per_mm, out_dir),
+             lambda: bridge.device.wait_until_back(PHONE_WAIT_S), save)
     manifest["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     save()
     print(f"[exp02] session {args.session} complete -> {out_dir}/manifest.json")
@@ -228,4 +286,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PhoneGone as gone:
+        raise SystemExit(f"[exp02] the phone was disconnected ({gone}); check the cable") from None

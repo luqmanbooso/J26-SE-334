@@ -5,7 +5,8 @@ import sys
 import pytest
 
 import analyze_exp02 as an
-from run_exp02 import ARMS, device_name, schedule
+from bridge.checked_device import PhoneGone
+from run_exp02 import ARMS, SAME, device_name, resumed, run_plan, schedule
 
 
 def test_every_run_has_every_arm_once_with_the_runs_own_seed():
@@ -39,6 +40,55 @@ def test_the_correction_counts_every_comparison():
     both = [one(0.01), one(0.02), {"note": "one run per arm: nothing to test"}]
     an.correct(both)
     assert both[0]["measures"]["m"]["p_holm"] == pytest.approx(0.02)
+
+
+def _session(drops, back=True):
+    """Run a two-run plan where the listed attempts lose the phone."""
+    plan, tries, saves = schedule(ARMS, 2, 1), [], []
+    manifest = {"arms": [], "interrupted": []}
+
+    def one_arm(run, seed, name):
+        tries.append((run, name))
+        if len(tries) in drops:
+            raise PhoneGone("adb shell input tap")
+        return {"run": run, "arm": name}
+
+    try:
+        run_plan(plan, manifest, one_arm, lambda: back, lambda: saves.append(1))
+        stopped = False
+    except SystemExit:
+        stopped = True
+    return plan, manifest, tries, stopped
+
+
+def test_an_arm_that_lost_the_phone_is_done_again_and_the_loss_is_written_down():
+    plan, manifest, tries, stopped = _session(drops={2})
+    assert not stopped and len(tries) == 7
+    assert [(a["run"], a["arm"]) for a in manifest["arms"]] == [(r, n) for r, _, n in plan]
+    assert [(i["run"], i["arm"]) for i in manifest["interrupted"]] == [tries[1]]
+
+
+def test_a_session_stops_when_the_phone_stays_away_or_keeps_dropping():
+    assert _session(drops={3}, back=False)[3]
+    _, manifest, tries, stopped = _session(drops={2, 3, 4})
+    assert stopped and len(tries) == 4 and len(manifest["arms"]) == 1
+
+
+def test_a_stopped_session_goes_on_with_the_arms_still_missing():
+    plan, manifest, _, _ = _session(drops={3}, back=False)
+    asked = []
+    run_plan(plan, manifest, lambda r, s, n: asked.append((r, n)) or {"run": r, "arm": n},
+             lambda: True, lambda: None)
+    assert asked == [(r, n) for r, _, n in plan[2:]] and len(manifest["arms"]) == 6
+
+
+def test_a_session_is_not_resumed_with_other_settings():
+    before = {k: 1 for k in SAME}
+    assert resumed(dict(before), before) is before
+    with pytest.raises(SystemExit, match="strength was 1, now 2"):
+        resumed({**before, "strength": 2}, before)
+    with pytest.raises(SystemExit, match="complete"):
+        resumed(before, {**before, "finished_utc": "x"})
 
 
 def test_effect_size_and_exact_p():
