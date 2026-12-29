@@ -45,6 +45,7 @@ class ActionRecord:
     frustration: float = None  # what stress_s was made of; None for a fixed level
     urgency: float = None
     distraction: float = None
+    touch_ms: float = None    # how long the finger was asked to stay down
 
 
 @dataclass
@@ -78,7 +79,8 @@ class AdaptiveFeedbackController:
     Runs the closed loop over a sequence of targets.
 
     `dispatch(x, y, pre_delay)` performs the touch — an ADB bridge in
-    production, a recording stub in tests. `probe` measures the reaction;
+    production, a recording stub in tests. One that sets `holds = True` is also
+    given how long the finger stays down, as a fourth argument. `probe` measures the reaction;
     `cognitive` converts it into the next stress value. Swapping `cognitive`
     for StaticStress turns the whole thing back into an open-loop noise
     generator, which is exactly the ablation.
@@ -125,12 +127,13 @@ class AdaptiveFeedbackController:
         disp_x, disp_y = tap["actual"]["x"], tap["actual"]["y"]
         if self.land_taps:
             disp_x, disp_y = target["x"], target["y"]
-        input_s = self._timed_dispatch(disp_x, disp_y, tap["delay"])
+        touches = tap["touches"]
+        input_s = self._timed_dispatch(disp_x, disp_y, tap["delay"], touches[0])
         # A rage burst pounds the same point again before looking at the
         # screen — which is exactly how the behaviour presents in a human.
-        for gap in tap.get("rage_gaps", []):
+        for gap, touch_s in zip(tap.get("rage_gaps", []), touches[1:]):
             # A blocked app holds up the re-taps, not the first tap.
-            input_s = max(input_s, self._timed_dispatch(disp_x, disp_y, gap))
+            input_s = max(input_s, self._timed_dispatch(disp_x, disp_y, gap, touch_s))
         note_action = getattr(self.probe, "note_action", None)
         if note_action is not None:
             note_action(landed=tap["is_hit"] or self.land_taps, input_s=input_s)
@@ -164,6 +167,8 @@ class AdaptiveFeedbackController:
             response_ms=None if response_s is None else round(response_s * 1000.0, 1),
             faults=[{"kind": f.kind, "detail": f.detail}
                     for f in getattr(observation, "faults", ())],
+            touch_ms=(round(touches[0] * 1000.0, 1)
+                      if getattr(self.dispatch, "holds", False) else None),
             **mind,
         )
         self.timeline.append(record)
@@ -175,11 +180,17 @@ class AdaptiveFeedbackController:
             self.notify(record)
         return record
 
-    def _timed_dispatch(self, x, y, pre_delay):
-        """Dispatch one tap; return what it cost beyond the planned wait."""
+    def _timed_dispatch(self, x, y, pre_delay, touch_s):
+        """Dispatch one tap; return what it cost beyond the planned wait and
+        the time the finger was meant to stay down."""
         started = self.clock()
-        self.dispatch(x, y, pre_delay)
-        return max(0.0, self.clock() - started - pre_delay)
+        if getattr(self.dispatch, "holds", False):
+            self.dispatch(x, y, pre_delay, touch_s)
+            planned = pre_delay + touch_s
+        else:
+            self.dispatch(x, y, pre_delay)
+            planned = pre_delay
+        return max(0.0, self.clock() - started - planned)
 
     def run(self, targets):
         """Perform one action per target in order; return the timeline."""

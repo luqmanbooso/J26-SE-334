@@ -67,6 +67,20 @@ class TimingModel:
     _SQRT_2_PI_E = math.sqrt(2.0 * math.pi * math.e)
     MIN_RELATIVE_SIGMA_MM = 0.01  # guards a degenerate zero-size target
 
+    # Touch duration: how long the finger rests on the glass during a tap. The
+    # median and spread are read off the box plot of single taps in Nishida et
+    # al. (2023, Fig. 8A: median about 75 ms, quartiles about 58 and 92 ms, on
+    # smartphones). They did not vary stress; that a hurried touch is shorter
+    # and less even is this model's assumption, through the shared coupling.
+    TOUCH_MEDIAN_S = 0.075
+    TOUCH_SHAPE = 0.34              # ln(92/58) / 1.349, from the quartiles
+    SENSITIVITY_TOUCH_HASTE = 0.20
+    SENSITIVITY_TOUCH_SPREAD = 0.20
+    # Their whiskers run from about 15 to 150 ms. From 400 ms Android calls it a
+    # long press, a different action, and a slow device overruns the time asked
+    # for: 300 ms was no longer a click on a busy emulator, so stop at 200.
+    TOUCH_RANGE_S = (0.020, 0.200)
+
     def __init__(self, base_time=0.3, shape=0.18, coupling=None, rng=None):
         # base_time: median pre-movement (decision) interval at rest, in
         #            seconds. Movement time is added on top by movement_time;
@@ -79,6 +93,18 @@ class TimingModel:
         self.shape = shape
         self.coupling = coupling if coupling is not None else StressCoupling()
         self.rng = rng if rng is not None else np.random.default_rng()
+        # A child generator: touch durations draw nothing from the shared one,
+        # so every seeded run made before they existed still reproduces.
+        self._touch_rng = self.rng.spawn(1)[0]
+
+    def touch_duration(self, stress):
+        """Return how long one tap holds the screen, in seconds."""
+        median = self.TOUCH_MEDIAN_S / self.coupling.factor(
+            stress, self.SENSITIVITY_TOUCH_HASTE)
+        shape = self.TOUCH_SHAPE * self.coupling.factor(
+            stress, self.SENSITIVITY_TOUCH_SPREAD)
+        held = self._touch_rng.lognormal(mean=math.log(median), sigma=shape)
+        return float(np.clip(held, *self.TOUCH_RANGE_S))
 
     def generate_delay(self, stress):
         """Return one pre-action delay in seconds, floored at MIN_DELAY."""

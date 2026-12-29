@@ -58,12 +58,21 @@ class ADBBridge:
                 "width": width, "height": height, "bounds": (x1, y1, x2, y2),
                 "text": text, "resource_id": res_id}
 
-    def execute_tap(self, x: float, y: float, pre_delay: float = 0.0):
-        """Wait out the simulated human delay, then dispatch the tap."""
+    def execute_tap(self, x: float, y: float, pre_delay: float = 0.0,
+                    touch_s: float = None):
+        """Wait out the simulated human delay, then dispatch the tap.
+
+        `input tap` lifts the finger at once. To hold it for `touch_s` seconds
+        the tap is sent as a swipe that goes nowhere, which Android still
+        reports to the app as a click as long as it stays under a long press.
+        """
         if pre_delay > 0:
             import time
             time.sleep(pre_delay)
-        self.device.tap(x, y)
+        if touch_s:
+            self.device.swipe(x, y, x, y, duration_ms=touch_s * 1000.0)
+        else:
+            self.device.tap(x, y)
 
     def execute_swipe(self, path, duration_s: float, pre_delay: float = 0.0):
         """Dispatch a synthesized gesture.

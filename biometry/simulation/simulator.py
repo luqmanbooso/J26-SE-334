@@ -74,6 +74,9 @@ class BiometricSimulator:
             "hesitation": round(hesitation, 4),
             "movement": round(movement, 4),
             "rage_gaps": [round(g, 4) for g in rage_gaps],
+            # how long the finger holds the screen: this tap, then each re-tap
+            "touches": [round(self.timing_model.touch_duration(stress), 4)
+                        for _ in range(1 + len(rage_gaps))],
         }
 
     def _movement_time(self, target_x, target_y, width, height, stress, prev_x, prev_y):

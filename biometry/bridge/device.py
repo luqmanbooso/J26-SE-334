@@ -18,8 +18,11 @@ class AdbDispatcher:
         self.bridge = bridge
         self.dispatched = 0
 
-    def __call__(self, x, y, pre_delay=0.0):
-        self.bridge.execute_tap(x, y, pre_delay)
+    holds = True    # accepts how long the finger stays down
+
+    def __call__(self, x, y, pre_delay=0.0, touch_s=None):
+        held = {} if touch_s is None else {"touch_s": touch_s}
+        self.bridge.execute_tap(x, y, pre_delay, **held)
         self.dispatched += 1
 
     def swipe(self, path, duration_s, pre_delay=0.0):
