@@ -173,6 +173,8 @@ def main():
         relaunch=lambda: bridge.launch_package(package),
         set_text=bridge.set_text,
         raw_tap=lambda x, y: bridge.execute_tap(x, y),
+        raw_swipe=lambda path: bridge.execute_swipe(path, path[-1][2] / 1000.0),
+        dump=bridge.dump_ui_hierarchy,
         fingerprint_fn=lambda: ahash(bridge.device.screencap(as_pil=True)),
         current_package=lambda: foreground_package(bridge.device),
         current_activity=lambda: foreground_activity(bridge.device),
@@ -205,9 +207,9 @@ def main():
     with open(rel_path, "w", encoding="utf-8") as fh:
         json.dump(rel, fh, indent=2)
 
-    print(f"\n[replay] {result.taps} taps, {result.backs} backs, {result.relaunches} relaunches, "
+    print(f"\n[replay] {result.taps} taps, {result.swipes} swipes, {result.backs} backs, {result.relaunches} relaunches, "
           f"{result.verified} verified, {result.drifts} drifts, {result.resyncs} resyncs "
-          f"in {elapsed:.1f}s ({elapsed / max(1, result.taps):.2f}s/tap)")
+          f"in {elapsed:.1f}s ({elapsed / max(1, result.taps + result.swipes):.2f}s/action)")
     print(f"[replay] stopped: {result.stop_reason}")
     print(f"[replay] reliability: {rel.get('level', '?').upper()} — {rel.get('message', '')}")
     print(f"wrote {log_path}, {args.out}_timeline.json and {rel_path}")

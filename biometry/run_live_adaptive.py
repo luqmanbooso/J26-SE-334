@@ -63,6 +63,8 @@ def main():
     ap.add_argument("--sequential", action="store_true",
                     help="legacy mode: cycle the initial screen's targets in "
                          "place instead of exploring (parity with run_exp02)")
+    ap.add_argument("--scroll-pages", type=int, default=5,
+                    help="how far down a list to scroll, in heights of the list; 0 = never")
     ap.add_argument("--max-depth", type=int, default=None,
                     help="deepest screen to descend to; omit for unlimited (default)")
     ap.add_argument("--signature", choices=["auto", "structural", "frame", "full"],
@@ -271,6 +273,7 @@ def main():
             # screen by activity name (robust, pixel-free) rather than a screenshot.
             activity=lambda: foreground_activity(bridge.device),
             strategy=persona.exploration,
+            max_scroll_pages=args.scroll_pages,
             seed=args.seed,
         )
         print("[live] exploring "
@@ -297,7 +300,7 @@ def main():
             "px_per_mm": px_per_mm,
             "map": {"profile": args.profile, "seed": args.seed,
                     "signature": args.signature, "stop_reason": result.stop_reason,
-                    "taps": result.actions},
+                    "taps": result.actions - result.swipes, "swipes": result.swipes},
             "fingerprints": result.fingerprints,
             "steps": result.plan,
         }
@@ -307,7 +310,8 @@ def main():
               f"({len(result.plan)} actions, {len(result.fingerprints)} fingerprints)")
 
         print(f"\n[explore] {result.screens_discovered} screens discovered, "
-              f"{result.screens_exhausted} exhausted, {result.actions} taps, "
+              f"{result.screens_exhausted} exhausted, "
+              f"{result.actions - result.swipes} taps, {result.swipes} swipes, "
               f"{result.navigations} navigations, {result.relaunches} relaunches")
         print(f"[explore] stopped: {result.stop_reason}")
         print(f"wrote {log_path} and {args.out}_traversal.json")

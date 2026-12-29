@@ -574,7 +574,7 @@ FLAT = {"A": [("Small", "s", _sized(0, 60), None),
 def _order(strategy, seed=0):
     explorer = _explorer(FakeAppGraph(FLAT, "A"), strategy=strategy, seed=seed)
     root = explorer.dump()
-    return [e.element_id for e in explorer._ordered_targets(root, "A")]
+    return [e.element_id for _, e in explorer._ordered_targets(root, "A")]
 
 
 def test_strategies_reorder_a_screen_but_never_put_exits_first():

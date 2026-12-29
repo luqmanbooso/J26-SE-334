@@ -159,7 +159,7 @@ class AdaptiveFeedbackController:
         )
         return self._finish(record, (tap["actual"]["x"], tap["actual"]["y"]))
 
-    def swipe(self, x1, y1, x2, y2, label="", mapped_path=None):
+    def swipe(self, x1, y1, x2, y2, label="", mapped_path=None, rest_s=0.0):
         """Perform one swipe from (x1, y1) towards (x2, y2), distorted by the
         persona, and fold the app's reaction back in.
 
@@ -167,12 +167,20 @@ class AdaptiveFeedbackController:
         `land_taps` it is sent again as it was, because the taps that follow
         were recorded for exactly the distance that swipe scrolled; the record
         still holds the persona's own gesture.
+        rest_s: how long the finger stays still before letting go. A finger that
+        lets go while moving throws the list; one that rests drags it, so it
+        stops where the finger did.
         """
         if self._started is None:
             self._started = self.clock()
         mind = self._mind()
         gesture = self.simulator.simulate_swipe(x1, y1, x2, y2, mind["stress_s"])
-        path, duration_s = gesture["path"], gesture["duration_s"]
+        path, duration_s = list(gesture["path"]), gesture["duration_s"]
+        if rest_s > 0:
+            ex, ey, t_ms = path[-1]
+            path.append((ex, ey, round(t_ms + rest_s * 1000.0, 2)))
+            duration_s += rest_s
+        touch_ms = round(duration_s * 1000.0, 1)
         if self.land_taps and mapped_path:
             path = [tuple(p) for p in mapped_path]
             duration_s = path[-1][2] / 1000.0
@@ -190,7 +198,7 @@ class AdaptiveFeedbackController:
             hit_flag=not gesture["released_early"],
             error_px=round(math.hypot(ex - x2, ey - y2), 2),
             delay_s=gesture["delay"],
-            touch_ms=round(gesture["duration_s"] * 1000.0, 1),
+            touch_ms=touch_ms,
             sent_as=sent_as or "",
             sent_path=[list(p) for p in path],
             **mind,

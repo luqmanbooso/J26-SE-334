@@ -113,7 +113,8 @@ def build_report(timeline_json_path, out_html_path=None, threshold=HIGH_STRESS,
     spans = _episodes(records, threshold)
     n = len(records)
     stresses = [float(r.get("stress_s", 0.0) or 0.0) for r in records]
-    misses = sum(1 for r in records if not r.get("hit_flag", True))
+    taps = [r for r in records if r.get("gesture", "tap") == "tap"]
+    misses = sum(1 for r in taps if not r.get("hit_flag", True))   # a swipe cannot miss
     rage_episodes = sum(1 for r in records if (r.get("rage_taps", 0) or 0) > 0)
     peak = max(stresses) if stresses else 0.0
     mean = (sum(stresses) / n) if n else 0.0
@@ -121,8 +122,8 @@ def build_report(timeline_json_path, out_html_path=None, threshold=HIGH_STRESS,
     summary = {
         "run_id": meta.get("run_id", "—"),
         "persona_id": meta.get("persona_id", "—"),
-        "taps": n,
-        "miss_rate": (100.0 * misses / n) if n else 0.0,
+        "taps": len(taps),
+        "miss_rate": (100.0 * misses / len(taps)) if taps else 0.0,
         "mean_stress": mean,
         "peak_stress": peak,
         "rage_episodes": rage_episodes,

@@ -52,11 +52,14 @@ Documented limits (by design):
   * Off-screen targets are not scrolled into view.
 """
 import hashlib
+import math
 import time
 from dataclasses import dataclass, field
 
-from bridge.hierarchy import (parse_hierarchy, placeholder_for, structural_signature,
+from bridge.hierarchy import (parse_hierarchy, placeholder_for, scroll_view,
+                              structural_signature,
                               tappable_targets, text_fields)
+from engine.scrolling import MOVED_PX, ScrollMemory, landmarks
 
 
 class _LostPlace(Exception):
@@ -98,6 +101,7 @@ class ExplorationResult:
     screens: list = field(default_factory=list)   # structured screen graph
     plan: list = field(default_factory=list)       # ordered device-action stream (for replay)
     fingerprints: dict = field(default_factory=dict)  # frame sig -> screen fingerprint
+    swipes: int = 0                                # how many of `actions` were swipes
 
     def to_dict(self):
         return {
@@ -105,7 +109,8 @@ class ExplorationResult:
             "counters": {
                 "screens_discovered": self.screens_discovered,
                 "screens_exhausted": self.screens_exhausted,
-                "taps": self.actions,
+                "taps": self.actions - self.swipes,
+                "swipes": self.swipes,
                 "navigations": self.navigations,
                 "relaunches": self.relaunches,
             },
@@ -113,12 +118,20 @@ class ExplorationResult:
         }
 
 
-def _element_key(element):
-    """A target's identity within a screen, stable across re-dumps."""
+def _element_key(element, scrolled=0.0):
+    """A target's identity within a screen, stable across re-dumps. `scrolled` is
+    how far the list it sits in has moved, so that scrolling does not change it."""
     return (element.resource_id, element.element_id,
-            int(round(element.x)), int(round(element.y)),
+            int(round(element.x)), int(math.floor(element.y + scrolled + 0.5)),
             int(round(element.width)), int(round(element.height)))
 
+
+# How long the finger rests at the end of a scroll. Android takes a finger that
+# has been still for 40 ms as stopped, so the list is dragged and not thrown.
+SCROLL_REST_S = 0.10
+
+# How many swipes to spend finding a list again that was thrown out of sight.
+MAX_COME_BACK = 8
 
 _EXIT_WORDS = ("back", "up", "home", "close", "cancel", "dismiss",
                "navigate", "return", "previous", "arrow")
@@ -159,7 +172,13 @@ class AppExplorer:
                  stable_tries=3, stable_interval=0.4, dump_retries=3,
                  type_text=None, fill_forms=False,
                  confirm_stay=False, stay_grace_s=None, fingerprint=None, activity=None,
-                 strategy="in-order", seed=0):
+                 strategy="in-order", seed=0, max_scroll_pages=5):
+        # max_scroll_pages: how far down a list to go, in heights of the list, so
+        # an endless feed ends. 0 turns scrolling off, as does a dispatcher that
+        # cannot swipe.
+        self.max_scroll_pages = max_scroll_pages
+        self._scroll = {}             # frame -> ScrollMemory
+        self.swipes = 0
         # max_actions / max_depth default to None = unlimited: the walk runs
         # until the reachable app is exhausted. Termination holds on a finite
         # app regardless — each (screen, target) is tapped once and exhausted
@@ -230,7 +249,7 @@ class AppExplorer:
         # activity name — robust and pixel-free, unlike the screenshot fingerprint,
         # which is unreliable on photo-heavy screens (and a stuck shade corrupts).
         self.activity = activity
-        self._plan = []               # ordered actions: tap / back / relaunch / settext
+        self._plan = []               # ordered actions: tap / swipe / back / relaunch / settext
         self._fingerprints = {}       # frame -> fingerprint string
 
     def _record(self, kind, **data):
@@ -287,8 +306,9 @@ class AppExplorer:
     def _line(self, depth, text):
         self._log.append("{}{}".format("  " * depth, text))
 
-    def _emit(self, depth, index, label, event, record):
-        self._line(depth, "tap[{:>3}] {:<30} {}".format(index, "'" + label + "'", event))
+    def _emit(self, depth, index, label, event, record, kind="tap"):
+        self._line(depth, "{}[{:>3}] {:<30} {}".format(
+            kind, index, "'" + label + "'", event))
         if self.reporter is not None:
             self.reporter(index, label, record, event, depth)
 
@@ -340,22 +360,169 @@ class AppExplorer:
         controls moved to the end, so a screen's real content is tapped before
         any control that would leave it. `sorted` is stable, so document order
         is preserved within each rank."""
-        targets = self._targets(root)
+        keyed = [(k, e) for k, e in self._keyed(root, frame)
+                 if not self._memory(frame).wait_for(e)]
 
-        def is_exit(element):
-            return ((frame, _element_key(element)) in self.exits
-                    or _looks_like_exit(element))
+        def is_exit(key, element):
+            return (frame, key) in self.exits or _looks_like_exit(element)
 
-        return sorted(targets, key=lambda e: (1 if is_exit(e) else 0,
-                                              self._preference(e)))
+        return sorted(keyed, key=lambda ke: (1 if is_exit(*ke) else 0,
+                                             self._preference(ke[1], ke[0])))
 
-    def _preference(self, element):
+    # --- scrolling ----------------------------------------------------------
+
+    def _view(self, root):
+        """The scrolling part of a dump, or None if there is none we can swipe."""
+        if (not self.max_scroll_pages
+                or getattr(self.controller, "swipe", None) is None
+                or getattr(self.controller.dispatch, "swipe", None) is None):
+            return None
+        return scroll_view(root)
+
+    def _memory(self, frame):
+        return self._scroll.setdefault(frame, ScrollMemory())
+
+    def _locate(self, root, frame):
+        """Read back how far this screen's list is scrolled."""
+        memory, view = self._memory(frame), self._view(root)
+        if not memory.locate(view):
+            memory.restart(view)
+        return memory
+
+    def _keyed(self, root, frame):
+        """(key, element) for every target, keyed by its place in the list."""
+        view, memory = self._view(root), self._memory(frame)
+        inside = view.inside if view is not None else ()
+        return [(_element_key(e, memory.offset if e in inside else 0.0), e)
+                for e in self._targets(root)]
+
+    def _is_frame(self, root, frame):
+        """Is this dump `frame`, wherever its list happens to stand?"""
+        if self._identity(root) == frame:
+            return True
+        if not self._memory(frame).recognises(self._view(root)):
+            return False
+        self._adopt(root, frame)
+        return True
+
+    def _adopt(self, root, frame):
+        """A scrolled state is the same screen, not a new one."""
+        base = self.base_signature(root)
+        if base not in self.visited:
+            self._canon.setdefault(base, frame)
+
+    def _scroll_on(self, root, frame, depth):
+        """Everything on show has been tried: move the list to show more.
+        Returns the new dump, or None when there is nowhere left to go."""
+        memory = self._memory(frame)
+        if memory.view is None:
+            return None
+        if not memory.at_end:
+            if memory.offset < self.max_scroll_pages * memory.view.height:
+                return self._scroll_once(frame, "down", depth)
+            memory.at_end = True         # far enough; now take the cut-off row too
+            return root
+        direction = memory.direction_of(self.seen[frame] - self.tried[frame])
+        return None if direction is None else self._scroll_once(frame, direction, depth)
+
+    def _swipe(self, view, frame, direction):
+        """One swipe along the list. Returns its record and the settled dump."""
+        x = (view.x1 + view.x2) / 2.0
+        ys = (view.y1 + 0.8 * view.height, view.y1 + 0.2 * view.height)
+        y1, y2 = ys if direction == "down" else ys[::-1]
+        label = "scroll " + direction
+        self._record("swipe", screen_sig=frame, label=label, x1=x, y1=y1, x2=x, y2=y2,
+                     rest_s=SCROLL_REST_S, fp=self._fp_now(),
+                     activity=self._activity_now())
+        step = self._plan[-1]
+        record = self.controller.swipe(x, y1, x, y2, label=label, rest_s=SCROLL_REST_S)
+        step["path"] = record.sent_path  # replay needs the same distance
+        self.actions_used += 1
+        self.swipes += 1
+        self.sleep(self.settle_s)
+        root = self._stable_dump()
+        step["list"] = landmarks(self._view(root))   # lets replay see how far it went
+        if self._left_the_app():
+            step["exits_app"] = True
+            raise _LostPlace("a swipe opened another app")
+        return record, root
+
+    def _scroll_once(self, frame, direction, depth, again=True):
+        """Swipe once and find out where the list is now. Returns the new dump."""
+        memory = self._memory(frame)
+        view, before = memory.view, memory.offset
+        record, root = self._swipe(view, frame, direction)
+        index, label = self.actions_used - 1, "scroll " + direction
+        now = self._view(root)
+
+        if now is None or not now.same_place(view):
+            memory.blocked(direction)
+            memory.at_end = True
+            if self._identity(root) == frame:
+                self._emit(depth, index, label, "stay", record, kind="swipe")
+                return root
+            self._emit(depth, index, label, "opened something else, back", record,
+                       kind="swipe")
+            return self._back_to(frame)
+
+        travel = 0.6 * view.height * (1 if direction == "down" else -1)
+        found = memory.locate(now, expected=before + travel)
+        back = "up" if direction == "down" else "down"
+        for _ in range(MAX_COME_BACK):   # went too far: come back until it is known
+            if found or not self._budget_left():
+                break
+            last = now
+            _, root = self._swipe(now, frame, back)
+            now = self._view(root)
+            if now is None or now == last:
+                break                    # it will not go further back
+            found = memory.locate(now, expected=before)
+        if not found:
+            memory.restart(now, at_end=True)
+            self._emit(depth, index, label, "list changed", record, kind="swipe")
+            return root
+
+        moved = memory.offset - before
+        if abs(moved) > MOVED_PX:
+            self._adopt(root, frame)
+            self._emit(depth, index, label, "moved {:+.0f} px".format(moved), record,
+                       kind="swipe")
+            return root
+        self._emit(depth, index, label, "did not move", record, kind="swipe")
+        if self.confirm_stay and again and self._budget_left():
+            return self._scroll_once(frame, direction, depth, again=False)
+        memory.blocked(direction)
+        return root
+
+    def _bring_into_view(self, root, key):
+        """Scroll until the control `key` shows. Returns (dump, element or None)."""
+        frame = self._identity(root)
+        memory = self._locate(root, frame)
+        for _ in range(4 * self.max_scroll_pages + 1):
+            element = next((e for k, e in self._keyed(root, frame) if k == key), None)
+            if element is not None:
+                return root, element
+            if memory.view is None or key not in memory.keys or not self._budget_left():
+                break
+            direction = memory.direction_to(memory.keys[key])
+            if direction is None:
+                break
+            before = memory.offset
+            try:
+                root = self._scroll_once(frame, direction, 0)
+            except _LostPlace:
+                break
+            if abs(memory.offset - before) <= MOVED_PX:
+                break
+        return root, None
+
+    def _preference(self, element, key=None):
         """Rank of a control within its screen; lower is tried earlier. Depends
         on the control alone, so a revisited screen keeps its order."""
         if self.strategy == "largest-first":
             return -element.area
         if self.strategy == "random":
-            key = f"{self.seed}|{_element_key(element)}".encode()
+            key = f"{self.seed}|{key or _element_key(element)}".encode()
             return int.from_bytes(hashlib.sha256(key).digest()[:8], "big")
         return 0
 
@@ -389,7 +556,7 @@ class AppExplorer:
         self.sleep(self.settle_s)
         if not self._left_the_app():
             root = self._stable_dump()
-            if self._identity(root) == frame:
+            if self._is_frame(root, frame):
                 return root                      # the app's Back was LIFO
         return self._replay_back_to(frame)       # non-LIFO Back: repair by replay
 
@@ -418,7 +585,7 @@ class AppExplorer:
         self.relaunch()
         self._record("relaunch")
         root = self._replay(list(self.paths[frame]), start=self._await_ready())
-        if root is None or self._identity(root) != frame:
+        if root is None or not self._is_frame(root, frame):
             raise _LostPlace("replay to {} failed".format(self._name(frame)))
         return root
 
@@ -521,11 +688,16 @@ class AppExplorer:
             while True:
                 if not self._budget_left():
                     raise _BudgetSpent
+                memory = self._locate(root, frame)
                 targets = self._ordered_targets(root, frame)
-                self.seen[frame].update(_element_key(e) for e in targets)
-                screen = self._screen(frame, len(targets))
+                self.seen[frame].update(k for k, _ in targets)
+                if memory.view is not None:
+                    memory.keys.update((k, e.y + memory.offset) for k, e in targets
+                                       if memory.holds(e))
+                screen = self._screen(frame, len(self.seen[frame]) if memory.keys
+                                      else len(targets))
                 if self.first_target is None and targets:
-                    self.first_target = targets[0].as_target()
+                    self.first_target = targets[0][1].as_target()
 
                 # Optionally fill any text fields once before tapping, so a
                 # login/sign-up screen whose submit only needs non-empty boxes
@@ -536,16 +708,19 @@ class AppExplorer:
                         root = filled
                         continue
 
-                nxt = next((e for e in targets
-                            if _element_key(e) not in self.tried[frame]), None)
+                key, nxt = next(((k, e) for k, e in targets
+                                 if k not in self.tried[frame]), (None, None))
                 if nxt is None:
+                    scrolled = self._scroll_on(root, frame, depth)
+                    if scrolled is not None:
+                        root = scrolled
+                        continue
                     self.exhausted.add(frame)
                     screen["exhausted"] = True
                     self._line(depth, "{} exhausted ({} targets)".format(
-                        self._name(frame), len(targets)))
+                        self._name(frame), screen["targets"]))
                     return
 
-                key = _element_key(nxt)
                 self.tried[frame].add(key)
                 # Fingerprint the screen *as it looks right now*, before the tap.
                 # A per-step fingerprint (not just one per screen) lets replay
@@ -553,6 +728,7 @@ class AppExplorer:
                 self._record("tap", screen_sig=frame,
                              label=(nxt.element_id or nxt.resource_id or "?")[:60],
                              target=nxt.as_target(), fp=self._fp_now(),
+                             in_list=memory.holds(nxt),
                              activity=self._activity_now())
                 record = self.controller.act(nxt.as_target())
                 self.actions_used += 1
@@ -587,8 +763,9 @@ class AppExplorer:
                 # controls stay, navigation controls and dialog buttons vanish —
                 # so fold this new state into the current screen and carry on.
                 if (self.merge_swaps and new_base not in self._canon
-                        and any(_element_key(e) == key for e in self._targets(new_root))):
+                        and any(k == key for k, _ in self._keyed(new_root, frame))):
                     self._canon[new_base] = frame
+                    memory.at_end = False       # other content, maybe a longer list
                     self._emit(depth, index, label, "swap (same screen)", record)
                     root = new_root
                     continue
@@ -655,12 +832,13 @@ class AppExplorer:
         for key in path:
             if not self._budget_left():
                 return None
-            element = next((e for e in self._targets(root)
-                            if _element_key(e) == key), None)
+            root, element = self._bring_into_view(root, key)
             if element is None:
                 return None
-            self._record("tap", label=(element.element_id or "?")[:60],
+            frame = self._identity(root)
+            self._record("tap", screen_sig=frame, label=(element.element_id or "?")[:60],
                          target=element.as_target(), fp=self._fp_now(),
+                         in_list=self._memory(frame).holds(element),
                          activity=self._activity_now())
             self.controller.act(element.as_target())
             self.actions_used += 1
@@ -695,7 +873,7 @@ class AppExplorer:
             self._record("relaunch")
             self._stack = []
             root = self._replay(list(self.paths[frame]), start=self._await_ready())
-            if root is None or self._identity(root) != frame:
+            if root is None or not self._is_frame(root, frame):
                 unreachable.add(frame)
                 self._line(0, "  recovery: route to {} no longer valid; skipping".format(
                     self._name(frame)))
@@ -715,8 +893,9 @@ class AppExplorer:
 
     def _result(self, reason):
         self._line(0, "=== summary: {} screens discovered, {} exhausted, {} taps, "
-                      "{} navigations, {} relaunches; stopped: {}".format(
-                          len(self.visited), len(self.exhausted), self.actions_used,
+                      "{} swipes, {} navigations, {} relaunches; stopped: {}".format(
+                          len(self.visited), len(self.exhausted),
+                          self.actions_used - self.swipes, self.swipes,
                           self.navigations, self.relaunches, reason))
         screens = [self._screens[s] for s in
                    sorted(self._screens, key=lambda s: self._screens[s]["id"])]
@@ -726,6 +905,7 @@ class AppExplorer:
             screens_discovered=len(self.visited),
             screens_exhausted=len(self.exhausted),
             actions=self.actions_used,
+            swipes=self.swipes,
             navigations=self.navigations,
             relaunches=self.relaunches,
             first_target=self.first_target,

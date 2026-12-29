@@ -58,15 +58,17 @@ def plot_timeline(timeline, target, title=None, path=None):
     top.set_title(title or "Cognitive state and input distortion over a run", fontsize=12)
 
     # --- where the taps landed ---
+    # A swipe has no target to hit or miss, so only taps are drawn here.
+    taps = [r for r in records if getattr(r, "gesture", "tap") == "tap"]
     half_w, half_h = target["width"] / 2.0, target["height"] / 2.0
     bottom.add_patch(patches.Rectangle(
         (target["x"] - half_w, target["y"] - half_h), target["width"], target["height"],
         linewidth=1.6, edgecolor="#2c3e50", facecolor="#ecf0f1", alpha=0.65, zorder=1))
-    scatter = bottom.scatter([r.x for r in records], [r.y for r in records],
-                             c=stress, cmap="viridis", vmin=0, vmax=1,
+    scatter = bottom.scatter([r.x for r in taps], [r.y for r in taps],
+                             c=[r.stress_s for r in taps], cmap="viridis", vmin=0, vmax=1,
                              s=26, alpha=0.8, zorder=2, edgecolors="none")
     bottom.plot(target["x"], target["y"], "k+", markersize=13, markeredgewidth=1.8, zorder=3)
-    misses = [r for r in records if not r.hit_flag]
+    misses = [r for r in taps if not r.hit_flag]
     if misses:
         bottom.scatter([r.x for r in misses], [r.y for r in misses],
                        facecolors="none", edgecolors="#C01919", s=70, linewidths=1.1,
