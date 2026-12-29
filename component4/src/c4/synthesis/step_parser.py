@@ -57,6 +57,7 @@ class StepParser:
                 steps.append(
                     SynthStep.model_validate(
                         {
+                            "index": len(steps),
                             **dict(item),
                             "action": action.value,
                             "target": target_dict,
@@ -91,6 +92,41 @@ class StepParser:
             )
             if step.source_event_id not in event_ids:
                 step.source_event_id = None
+        return steps
+
+
+    def validate_coverage(self, steps: list[SynthStep], journey: FailureJourney) -> list[SynthStep]:
+        """Require the steps to cover every replayable journey event, in order.
+
+        Each matched step is linked to its event through ``source_event_id``, so the
+        link comes from the match and not from what the model wrote.
+
+        An event is replayable when it has a supported action and, for tap, input and
+        navigate, a locator. The steps may use fewer locator keys than the event has, but
+        every value must come from that event.
+        """
+        expected = [
+            (action, set(event.locator.values()), event.event_id)
+            for event in journey.events
+            for action in [canonicalize_action(event.action)]
+            if action is not CanonicalAction.UNKNOWN
+            and (event.locator or action in {CanonicalAction.SCROLL, CanonicalAction.BACK})
+        ]
+        position, missing = 0, []
+        for action, values, event_id in expected:
+            for index in range(position, len(steps)):
+                step = steps[index]
+                if step.action == action.value and set(step.target.values()) <= values:
+                    step.source_event_id = event_id
+                    position = index + 1
+                    break
+            else:
+                missing.append(event_id)
+        if missing:
+            raise StepParsingError(
+                f"Steps omit {len(missing)} of {len(expected)} journey events "
+                f"(output one step per event, in order); missing: {', '.join(missing[:8])}"
+            )
         return steps
 
 

@@ -141,10 +141,10 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
     preflight_chips = ctk.CTkLabel(setup, text="", text_color=theme["text_muted"])
     preflight_chips.pack(anchor="w")
 
-    journeys_card = card("B  Journeys", "Turn Sentry or Crashlytics telemetry into reproducible flows")
+    journeys_card = card("B  Journeys", "Turn Sentry, Crashlytics or step-trace files into reproducible flows")
     row(journeys_card, "Telemetry", variables["telemetry"], True)
     ctk.CTkOptionMenu(journeys_card, variable=variables["source"],
-                      values=["sentry", "crashlytics"]).pack(anchor="w", pady=3)
+                      values=["sentry", "crashlytics", "trace"]).pack(anchor="w", pady=3)
     journey_menu = ctk.CTkOptionMenu(journeys_card, variable=variables["journey"], values=["(none)"])
     journey_menu.pack(anchor="w", pady=3)
     journey_list = ctk.CTkTextbox(journeys_card, height=110, state="disabled")
@@ -219,12 +219,16 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
     script_box.configure(state="disabled")
     button(test, "Generate test", lambda: run_async(action_buttons,
         lambda: controller.generate_test(variables["journey"].get(), variables["model"].get(),
-            variables["ollama"].get(), c3_var.get(), variables["config"].get(), selected_c3()), _show_test))
-    button(test, "Run on device", lambda: run_async(action_buttons,
-        lambda: controller.run_test(
+            variables["ollama"].get(), c3_var.get(), variables["config"].get(), selected_c3(),
+            progress=lambda message: root.after(0, lambda: variables["status"].set(message))), _show_test))
+    def _run_on_device():
+        variables["status"].set("Running on device, this can take a few minutes...")
+        run_async(action_buttons, lambda: controller.run_test(
             variables["journey"].get(), variables["config"].get(), str(out_root / "runs"),
             model=variables["model"].get(), ollama_url=variables["ollama"].get(),
-            use_c3=c3_var.get(), c3_verdict_id=selected_c3()), _show_run))
+            use_c3=c3_var.get(), c3_verdict_id=selected_c3()), _show_run)
+
+    button(test, "Run on device", _run_on_device)
     ctk.CTkCheckBox(test, text="Run + heal", variable=heal_var).pack(side="left", padx=5)
     status_label(test)
     run_link = ctk.CTkLabel(test, text="", text_color=theme["primary"])
@@ -251,7 +255,7 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
                 variables["status"].set(f"Error: {error}")
                 return
             run_async(action_buttons, lambda: controller.heal_last_failure(
-                result, "lexical", threshold, verify=True, config_path=variables["config"].get()), _show_heal)
+                result, controller.preferred_embedder(), threshold, verify=True, config_path=variables["config"].get()), _show_heal)
 
     healing = card("D  Healing result", "Auditable confidence, narrowing, candidates, diff, and versions")
     healing_box = ctk.CTkTextbox(healing, height=190, state="disabled", font=ctk.CTkFont(family="Consolas", size=10))
@@ -271,7 +275,9 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
             f"{result.status}: {result.original_locator} -> {result.healed_locator}\n"
             f"confidence={result.confidence} threshold={result.threshold} margin={result.margin}\n"
             f"candidates={result.candidates_total} -> {result.candidates_after_narrowing}\n"
-            f"rules={result.rule_counts}\n\n{result.healed_script_diff}"
+            f"rules={result.rule_counts}\n"
+            f"baseline: {'previous passing run used, unchanged elements removed (R6)' if result.baseline_used else 'none, rule R6 skipped'}"
+            f"\n\n{result.healed_script_diff}"
         )
         healing_box.configure(state="normal")
         healing_box.delete("1.0", "end")
@@ -286,7 +292,7 @@ def build_c4_view(parent, theme: dict, log: Callable[[str], None] = print, root=
     button(offline, "Load sample", _load_sample, theme["warning"])
     button(offline, "Heal (no device)", lambda: run_async(action_buttons,
         lambda: controller.offline_heal(variables["script"].get(), int(variables["step"].get()),
-            variables["hierarchy"].get(), variables["baseline"].get() or None, "lexical"), _show_heal))
+            variables["hierarchy"].get(), variables["baseline"].get() or None, controller.preferred_embedder()), _show_heal))
 
     logs = card("F  Log", "Panel messages are also sent to the shared HEART log")
     log_box = ctk.CTkTextbox(logs, height=80, state="disabled", font=ctk.CTkFont(family="Consolas", size=10))

@@ -6,8 +6,10 @@ import difflib
 import json
 import re
 import shutil
+from importlib.util import find_spec
 from dataclasses import dataclass, field
 from pathlib import Path
+from collections.abc import Callable
 from typing import Any
 from urllib.request import urlopen
 
@@ -16,7 +18,7 @@ from c4.c3_interface.inbox_client import InboxC3Client, inbox_path, list_inbox
 from c4.execution.models import ExecutionResult
 from c4.execution.service import ExecutionService
 from c4.healing.engine import HealingEngine
-from c4.execution.models import FailureKind
+from c4.execution.models import ExecutionStatus, FailureKind
 from c4.healing.baseline import BaselineStore
 from c4.healing.models import HealingConfig
 from c4.healing.service import HealingService
@@ -25,6 +27,7 @@ from c4.ingestion import TelemetryIngestionService
 from c4.journeys.export import journey_to_document, load_hint_rules, load_journeys, write_journeys
 from c4.schemas import EventSource, FailureJourney
 from c4.sessionization import SessionizationService
+from c4.sessionization.config import SessionizationConfig
 from c4.synthesis.qwen_client import OllamaQwenClient
 from c4.store.repository import TestRepository
 from c4.synthesis.service import SynthesisResult, SynthesisService
@@ -101,6 +104,7 @@ class HealView:
     top_candidates: list[dict[str, Any]] = field(default_factory=list)
     healed_script_diff: str = ""
     rerun_status: str | None = None
+    baseline_used: bool = False
     verified: bool = False
     versions: list[int] = field(default_factory=list)
     reason: str | None = None
@@ -176,7 +180,9 @@ class C4DemoController:
                 raise ValueError(
                     f"No {source} events could be parsed ({len(report.quarantined)} records quarantined)"
                 )
-            journeys = SessionizationService().process(report.events)
+            # Scripted traces are replayed from a fresh launch, so keep their early steps.
+            config = SessionizationConfig(max_actions=30) if source == "trace" else None
+            journeys = SessionizationService(config).process(report.events)
             if not journeys:
                 raise ValueError("No failure journeys found: the telemetry contains no error events")
             write_journeys(journeys, out_dir, load_hint_rules())
@@ -215,7 +221,7 @@ class C4DemoController:
 
     def generate_test(
         self, journey_id: str, model: str, ollama_url: str, use_c3: bool, config_path: str,
-        c3_verdict_id: str | None = None,
+        c3_verdict_id: str | None = None, progress: Callable[[str], None] | None = None,
     ) -> TestView:
         try:
             journey = self._journey(journey_id)
@@ -224,7 +230,9 @@ class C4DemoController:
             c3_client = None
             if use_c3:
                 c3_client = self.c3_client or InboxC3Client(self.c3_inbox, c3_verdict_id)
-            service = SynthesisService(llm, target=target, use_c3=use_c3, c3_client=c3_client)
+            service = SynthesisService(
+                llm, target=target, use_c3=use_c3, c3_client=c3_client, progress=progress
+            )
             result = service.synthesize(journey)
             self.syntheses[journey_id] = result
             reason = result.reason
@@ -252,8 +260,11 @@ class C4DemoController:
                 return RunView("error", error=synthesis.reason or f"Synthesis status: {synthesis.status}")
             target = load_target_config(config_path)
             service = self.execution_service or ExecutionService(target=target)
-            result = service.execute(synthesis, runs_dir=runs_dir)
+            result = service.execute(synthesis, runs_dir=runs_dir, capture_baseline=True)
             folder = str(Path(runs_dir) / result.run_id)
+            if result.status is ExecutionStatus.PASSED and (Path(folder) / "baseline").is_dir():
+                # A passing run describes the current release; later failing runs heal against it.
+                BaselineStore(Path(runs_dir) / "baselines").save_from_run(self._safe_id(journey_id), Path(folder))
             artifacts = [str(path) for path in Path(folder).glob("*")] if Path(folder).exists() else []
             return RunView(
                 result.status.value,
@@ -284,9 +295,15 @@ class C4DemoController:
             config = HealingConfig(embedder=selected.name, confidence_threshold=threshold)
             engine = HealingEngine(config, selected)
             if not verify:
+                baseline_xml = None
+                if run_view.run_folder:
+                    baseline_xml = BaselineStore(Path(run_view.run_folder).parent / "baselines").load(
+                        self._safe_id(test_id or synthesis.journey_id), failure.step_index or 0, synthesis.script
+                    )
                 decision = engine.heal(
                     synthesis.script or "", failure.step_index or 0,
                     Path(failure.page_source_path).read_text(encoding="utf-8"),
+                    baseline_hierarchy_xml=baseline_xml,
                 )
                 view = self._heal_view(decision, synthesis.script or "")
                 view.rerun_status = "not_run"
@@ -300,8 +317,9 @@ class C4DemoController:
                 TestRepository(runs_root / "repository"),
                 config,
             )
-            safe_id = re.sub(r"[^A-Za-z0-9_.-]+", "_", test_id or synthesis.journey_id).strip("._") or "journey"
-            outcome = service.heal_and_rerun(synthesis, result, run_dir, safe_id)
+            outcome = service.heal_and_rerun(
+                synthesis, result, run_dir, self._safe_id(test_id or synthesis.journey_id)
+            )
             if not outcome.rounds:
                 return HealView(outcome.final_status, rerun_status=outcome.final_status,
                                 reason="No healing round was attempted")
@@ -349,6 +367,11 @@ class C4DemoController:
             app_version=document.app_version, source_file=source_file,
         )
 
+    @staticmethod
+    def preferred_embedder() -> str:
+        """Sentence-BERT when it is installed, otherwise the lexical embedder."""
+        return "sbert" if find_spec("sentence_transformers") else "lexical"
+
     def _embedder(self, value: Embedder | str | None) -> Embedder:
         selected = value or self.embedder or "lexical"
         if isinstance(selected, str):
@@ -366,6 +389,10 @@ class C4DemoController:
             return False
 
     @staticmethod
+    def _safe_id(value: str) -> str:
+        return re.sub(r"[^A-Za-z0-9_.-]+", "_", value).strip("._") or "journey"
+
+    @staticmethod
     def _heal_view(decision: Any, original: str) -> HealView:
         healed = decision.healed_script or ""
         top = [
@@ -380,4 +407,5 @@ class C4DemoController:
             dict(decision.rule_counts), top,
             "".join(difflib.unified_diff(original.splitlines(True), healed.splitlines(True),
                                          fromfile="original", tofile="healed")) if healed else "",
+            baseline_used=decision.r6_applied,
         )

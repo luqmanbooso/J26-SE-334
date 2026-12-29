@@ -19,6 +19,7 @@ class HealingConfig(BaseModel):
     max_candidates_ranked: int = Field(default=300, ge=1)
     top_k_reported: int = Field(default=5, ge=1)
     max_heal_rounds: int = Field(default=3, ge=1)
+    c3_veto_confidence: float = Field(default=0.8, ge=0.0, le=1.0)
     embedder: Literal["sbert", "lexical"] = "sbert"
     sbert_model: str = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -31,6 +32,7 @@ class HealingStatus(str, Enum):
     REFUSED_AMBIGUOUS = "refused_ambiguous"
     REFUSED_NOT_UNIQUE = "refused_not_unique"
     REFUSED_NO_CANDIDATES = "refused_no_candidates"
+    REFUSED_VISUAL_DEFECT = "refused_visual_defect"
     NOT_APPLICABLE = "not_applicable"
 
 

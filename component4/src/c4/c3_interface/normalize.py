@@ -17,10 +17,13 @@ _DEFECT_KEYS = {
     "other_defect",
 }
 
+_ALIASES = {"suspected_unresponsive": "frozen_state"}
+
 
 def normalize_defect_type(value: object) -> str:
     """Return a canonical defect key for arbitrary Component 3 labels."""
     normalized = re.sub(r"[\s-]+", "_", str(value or "").strip().lower())
+    normalized = _ALIASES.get(normalized, normalized)
     return normalized if normalized in _DEFECT_KEYS else "other_defect"
 
 

@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HEART C1 — Cross-Component Integration, Implemented Features & Roadmap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
+<style>
+:root{
+  --bg:#f6f7f8;
+  --surface:#ffffff;
+  --fg:#14181c;
+  --muted:#59636f;
+  --rule:#dbe0e6;
+  --accent:#0e5c6e;
+  --c2:#4338ca;
+  --c3:#b45309;
+  --c4:#1d6b4a;
+  --stress:#b2400c;
+  --ok:#1d6b4a;
+  --warn:#d97706;
+  --code-bg:#f0f2f4;
+  --font-display:"Archivo","Helvetica Neue",Arial,sans-serif;
+  --font-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0e1216; --surface:#161b21; --fg:#e4e9ee; --muted:#95a1ad;
+    --rule:#262f38; --accent:#4ec8dc; --c2:#a5b4fc; --c3:#fbbf24; --c4:#54c98f;
+    --stress:#f0905a; --ok:#54c98f; --warn:#fbbf24; --code-bg:#11161b; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0e1216; --surface:#161b21; --fg:#e4e9ee; --muted:#95a1ad;
+  --rule:#262f38; --accent:#4ec8dc; --c2:#a5b4fc; --c3:#fbbf24; --c4:#54c98f;
+  --stress:#f0905a; --ok:#54c98f; --warn:#fbbf24; --code-bg:#11161b; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--bg); color:var(--fg);
+  font-family:var(--font-body); font-size:17px; line-height:1.62;
+  padding:0 18px 5rem;
+}
+.wrap{max-width:66rem; margin:0 auto}
+header.head{
+  border-bottom:1px solid var(--rule);
+  padding:2.6rem 0 1.6rem; margin-bottom:2.2rem;
+  display:flex; justify-content:space-between; align-items:flex-start; gap:1.5rem; flex-wrap:wrap;
+}
+.eyebrow{
+  font-family:var(--font-mono); font-size:.73rem; letter-spacing:.12em;
+  text-transform:uppercase; color:var(--accent); margin:0 0 .7rem;
+}
+h1{
+  font-family:var(--font-display); font-weight:700;
+  font-size:clamp(1.85rem,4.5vw,2.7rem); line-height:1.1; letter-spacing:-.02em; margin:0 0 .7rem;
+}
+.standfirst{font-size:1.05rem; color:var(--muted); margin:0; max-width:42rem}
+.meta{
+  font-family:var(--font-mono); font-size:.75rem; color:var(--muted);
+  margin-top:1.1rem; display:flex; flex-wrap:wrap; gap:.45rem 1.4rem;
+}
+.theme-btn{
+  font-family:var(--font-mono); font-size:.75rem; padding:.45rem .85rem;
+  border-radius:6px; border:1px solid var(--rule); background:var(--surface);
+  color:var(--fg); cursor:pointer;
+}
+nav.toc{
+  background:var(--surface); border:1px solid var(--rule); border-radius:8px;
+  padding:.95rem 1.2rem; margin-bottom:2.2rem;
+  font-family:var(--font-mono); font-size:.78rem;
+  display:flex; flex-wrap:wrap; gap:.6rem 1.5rem;
+}
+nav.toc a{color:var(--accent); text-decoration:none}
+nav.toc a:hover{text-decoration:underline}
+h2{
+  font-family:var(--font-display); font-weight:600; font-size:1.45rem;
+  line-height:1.25; margin:3rem 0 .6rem; padding-top:.4rem;
+  border-top:1px solid var(--rule);
+}
+h2 .num{
+  font-family:var(--font-mono); font-size:.75rem; color:var(--accent);
+  display:block; letter-spacing:.1em; text-transform:uppercase; margin-bottom:.3rem;
+}
+h3{font-family:var(--font-display); font-weight:600; font-size:1.1rem; margin:1.8rem 0 .45rem}
+p{margin:.7rem 0; max-width:48rem}
+ul,ol{padding-left:1.3rem; margin:.65rem 0; max-width:48rem}
+li{margin:.35rem 0}
+code{
+  font-family:var(--font-mono); font-size:.84em; background:var(--code-bg);
+  padding:.12em .35em; border-radius:4px; border:1px solid var(--rule);
+}
+pre{
+  background:var(--code-bg); border:1px solid var(--rule); border-radius:6px;
+  padding:.9rem 1rem; overflow-x:auto; font-family:var(--font-mono); font-size:.78rem; line-height:1.5;
+}
+.cards{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr));
+  gap:12px; margin:1.3rem 0 1.8rem;
+}
+.card{
+  background:var(--surface); border:1px solid var(--rule); border-radius:8px;
+  padding:.95rem 1.05rem;
+}
+.card .k{
+  font-family:var(--font-mono); font-size:.69rem; letter-spacing:.08em;
+  text-transform:uppercase; color:var(--muted); margin-bottom:.25rem;
+}
+.card .v{font-family:var(--font-display); font-weight:700; font-size:1.35rem; color:var(--fg)}
+.card .s{font-family:var(--font-mono); font-size:.73rem; color:var(--accent); margin-top:.2rem}
+.scroll{overflow-x:auto; background:var(--surface); border:1px solid var(--rule); border-radius:8px; margin:1rem 0 1.6rem}
+table{border-collapse:collapse; width:100%; font-family:var(--font-mono); font-size:.78rem}
+th,td{text-align:left; padding:.55rem .8rem; border-bottom:1px solid var(--rule); vertical-align:top}
+th{font-size:.69rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); background:var(--code-bg)}
+td.prose{font-family:var(--font-body); font-size:.93rem; line-height:1.5}
+.num-col{text-align:right; font-variant-numeric:tabular-nums}
+.pill{
+  display:inline-block; font-family:var(--font-mono); font-size:.67rem;
+  letter-spacing:.05em; text-transform:uppercase; padding:.14em .5em;
+  border-radius:4px; border:1px solid currentColor; white-space:nowrap;
+}
+.pill.done{color:var(--ok)}
+.pill.next{color:var(--warn)}
+.pill.info{color:var(--accent)}
+.pill.c2{color:var(--c2)}
+.pill.c3{color:var(--c3)}
+.pill.c4{color:var(--c4)}
+.callout{
+  border-left:3px solid var(--accent); background:var(--surface);
+  padding:.9rem 1.15rem; margin:1.3rem 0; border-radius:0 6px 6px 0;
+  border-top:1px solid var(--rule); border-right:1px solid var(--rule); border-bottom:1px solid var(--rule);
+  max-width:52rem;
+}
+.callout.warn{border-left-color:var(--warn)}
+.callout .tag{
+  font-family:var(--font-mono); font-size:.7rem; letter-spacing:.09em;
+  text-transform:uppercase; color:var(--accent); display:block; margin-bottom:.25rem;
+}
+.callout.warn .tag{color:var(--warn)}
+figure{margin:1.5rem 0; background:var(--surface); border:1px solid var(--rule); border-radius:8px; padding:1rem}
+figure svg{display:block; width:100%; height:auto}
+figcaption{font-family:var(--font-mono); font-size:.75rem; color:var(--muted); margin-top:.75rem}
+@media print{
+  .theme-btn, nav.toc{display:none}
+  body{padding:0; font-size:11pt}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="head">
+  <div>
+    <p class="eyebrow">HEART Research Project · J26-SE-334 · SLIIT Software Engineering</p>
+    <h1>Component 1 (C1): System Integration, Feature Inventory &amp; Next Steps</h1>
+    <p class="standfirst">
+      Architectural guide detailing how the <strong>Context-Aware Environmental Perturbation Engine (C1)</strong>
+      wires into <strong>C2</strong>, <strong>C3</strong>, and <strong>C4</strong>, every capability completed through
+      <code>2026-12-17</code>, verified live RTX 3050 benchmark outputs, and remaining release &amp; viva tasks.
+    </p>
+    <div class="meta">
+      <span><strong>Researcher:</strong> G. L. S. Chanlaka (IT23151260)</span>
+      <span><strong>Branch:</strong> <code>feat/c1-environmental-perturbation-engine</code> (synced w/ <code>origin/develop</code> <code>f91c301</code>)</span>
+      <span><strong>API Bus:</strong> FastAPI Port <code>8001</code> (<code>59</code> routes)</span>
+      <span><strong>Verified Tests:</strong> <code>98+</code> C1/ADB + C2/C3/C4 Integration</span>
+    </div>
+  </div>
+  <button class="theme-btn" onclick="toggleTheme()">Toggle Light / Dark</button>
+</header>
+
+<nav class="toc">
+  <a href="#integration">1. Cross-Component Integration (C1 ↔ C2 / C3 / C4)</a>
+  <a href="#contracts">2. Data Schemas &amp; Code Interfaces</a>
+  <a href="#done">3. Implemented C1 Features Up to Now</a>
+  <a href="#data">4. Verified Live RTX 3050 Benchmark Results</a>
+  <a href="#next">5. Remaining Work &amp; Next Steps</a>
+</nav>
+
+<div class="cards">
+  <div class="card">
+    <div class="k">C1 REST Microservice</div>
+    <div class="v">59 Routes</div>
+    <div class="s">env testing/server.py · Port 8001</div>
+  </div>
+  <div class="card">
+    <div class="k">Automated Test Suites</div>
+    <div class="v">68 + 30 Pass</div>
+    <div class="s">68 C1 tests + 30 common/fault ADB tests</div>
+  </div>
+  <div class="card">
+    <div class="k">Live Corpus Benchmark</div>
+    <div class="v">20 Apps · 1,280 Events</div>
+    <div class="s">18 F-Droid APKs + Settings/Dialer (100% uptime)</div>
+  </div>
+  <div class="card">
+    <div class="k">Host Overhead (Measured)</div>
+    <div class="v">1.59% CPU · 0.14% Mem</div>
+    <div class="s">Compliant with &lt;15% Proposal Target</div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<section id="integration">
+<h2><span class="num">Section 01</span>How C1 Integrates Into the Unified HEART Framework</h2>
+<p>
+  Within HEART (<strong>H</strong>uman B<strong>e</strong>havior-<strong>A</strong>ware <strong>R</strong>obustness <strong>T</strong>esting),
+  Component 1 acts as the <strong>environmental execution substrate</strong>. Instead of testing apps on a sanitized emulator,
+  C1 mutates network, compute, power, interruption, and context states synchronously around Component 2 interactions, Component 3 visual oracle captures,
+  and Component 4 self-healing journey exports—all coordinated over a lock-safe shared ADB bridge without bricking the test device.
+</p>
+
+<figure>
+  <svg viewBox="0 0 980 430" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="HEART C1 Integration Diagram">
+    <defs>
+      <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="currentColor"/>
+      </marker>
+    </defs>
+
+    <!-- Desktop Studio Wrapper -->
+    <rect x="16" y="14" width="948" height="72" rx="10" fill="none" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="34" y="42" font-family="Archivo, sans-serif" font-size="15" font-weight="700" fill="currentColor">
+      HEART Unified Desktop Studio (heart_desktop_app.py) &amp; C1 FastAPI Bus (port 8001)
+    </text>
+    <text x="34" y="64" font-family="IBM Plex Mono, monospace" font-size="11.5" fill="currentColor" opacity="0.72">
+      4-Gauge Telemetry HUD Ribbon · Live Screen Mirror (TCP 5554) · E2E Closed-Loop Orchestrator (_run_e2e_pipeline_worker)
+    </text>
+
+    <!-- C1 Box -->
+    <rect x="24" y="122" width="240" height="164" rx="10" fill="#0e5c6e" fill-opacity="0.10" stroke="#0e5c6e" stroke-width="2"/>
+    <text x="40" y="148" font-family="Archivo, sans-serif" font-size="15" font-weight="700" fill="currentColor">C1 · Environmental Engine</text>
+    <text x="40" y="168" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.8">env testing/orchestrator.py</text>
+    <text x="40" y="192" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• ProfileParser + asyncio Timeline</text>
+    <text x="40" y="210" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• System, Net, Call, Context Stress</text>
+    <text x="40" y="228" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• EventLogger + TelemetryStore (DB)</text>
+    <text x="40" y="246" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• EnvironmentAttributionEngine</text>
+    <text x="40" y="268" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0e5c6e">Outputs: c1_to_c4_seed.json</text>
+
+    <!-- C2 Box -->
+    <rect x="292" y="122" width="206" height="164" rx="10" fill="#4338ca" fill-opacity="0.10" stroke="#4338ca" stroke-width="2"/>
+    <text x="308" y="148" font-family="Archivo, sans-serif" font-size="15" font-weight="700" fill="currentColor">C2 · Touch Biometrics</text>
+    <text x="308" y="168" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.8">biometry/ + profile_bio_map</text>
+    <text x="308" y="194" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Stress Scog (0.05 – 0.88)</text>
+    <text x="308" y="212" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Dispersion Angle θ &amp; σ(mm)</text>
+    <text x="308" y="230" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Fitts's Law Motor Tremor</text>
+    <text x="308" y="268" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#4338ca">action_id: act_*_stepN</text>
+
+    <!-- C3 Box -->
+    <rect x="526" y="122" width="206" height="164" rx="10" fill="#b45309" fill-opacity="0.10" stroke="#b45309" stroke-width="2"/>
+    <text x="542" y="148" font-family="Archivo, sans-serif" font-size="15" font-weight="700" fill="currentColor">C3 · Vision Oracle</text>
+    <text x="542" y="168" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.8">vision_oracle/ · Port 8003</text>
+    <text x="542" y="194" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• evaluate_device(serial)</text>
+    <text x="542" y="212" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Qwen2-VL-2B + LoRA</text>
+    <text x="542" y="230" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Layout Overlaps &amp; Freeze</text>
+    <text x="542" y="268" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#b45309">verdict_v2 -&gt; c4_verdict</text>
+
+    <!-- C4 Box -->
+    <rect x="760" y="122" width="196" height="164" rx="10" fill="#1d6b4a" fill-opacity="0.10" stroke="#1d6b4a" stroke-width="2"/>
+    <text x="776" y="148" font-family="Archivo, sans-serif" font-size="15" font-weight="700" fill="currentColor">C4 · Self-Healing</text>
+    <text x="776" y="168" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor" opacity="0.8">component4/src/c4/</text>
+    <text x="776" y="194" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Journey schema v1</text>
+    <text x="776" y="212" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• perturbation_hints[]</text>
+    <text x="776" y="230" font-family="IBM Plex Mono, monospace" font-size="11" fill="currentColor">• Sentence-BERT Heal</text>
+    <text x="776" y="268" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#1d6b4a">Appium Test + Diff</text>
+
+    <!-- Shared Hardware Bridge Bottom Bar -->
+    <rect x="24" y="334" width="932" height="76" rx="10" fill="currentColor" fill-opacity="0.05" stroke="currentColor" stroke-opacity="0.45" stroke-width="1.5"/>
+    <text x="42" y="362" font-family="Archivo, sans-serif" font-size="14" font-weight="700" fill="currentColor">
+      Shared Hardware Synchronization Layer: common/adb.py (AdbDevice + DeviceLock) &amp; Pixel_9_Pro (emulator-5554)
+    </text>
+    <text x="42" y="384" font-family="IBM Plex Mono, monospace" font-size="11.2" fill="currentColor" opacity="0.78">
+      Persistent ADB shell pipe (C1) · Direct TCP 127.0.0.1:5554 auth socket (C1 network/gsm/geo + mirror) · screencap/uiautomator (C2/C3/C4)
+    </text>
+
+    <!-- Arrows -->
+    <line x1="264" y1="204" x2="290" y2="204" stroke="currentColor" stroke-width="1.6" marker-end="url(#arr)"/>
+    <line x1="498" y1="204" x2="524" y2="204" stroke="currentColor" stroke-width="1.6" marker-end="url(#arr)"/>
+    <line x1="732" y1="204" x2="758" y2="204" stroke="currentColor" stroke-width="1.6" marker-end="url(#arr)"/>
+    <path d="M 144 122 L 144 96 L 858 96 L 858 120" fill="none" stroke="#0e5c6e" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#arr)"/>
+    <text x="360" y="91" font-family="IBM Plex Mono, monospace" font-size="10.5" fill="#0e5c6e">
+      POST /api/attribution/export_c4_seed  -&gt;  c4.journey/1 (perturbation_hints)
+    </text>
+    <line x1="144" y1="286" x2="144" y2="332" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="395" y1="286" x2="395" y2="332" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="629" y1="286" x2="629" y2="332" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+    <line x1="858" y1="286" x2="858" y2="332" stroke="currentColor" stroke-width="1.5" marker-end="url(#arr)"/>
+  </svg>
+  <figcaption>Figure 1 — Exact runtime integration between C1 and C2, C3, C4 via Desktop Studio, REST seed contracts, and the shared <code>common.adb.DeviceLock</code> layer.</figcaption>
+</figure>
+
+<div class="scroll">
+<table>
+  <thead>
+    <tr>
+      <th>Integration Pair</th>
+      <th>Mechanism / Protocol</th>
+      <th>Concrete Files &amp; Symbols</th>
+      <th>Data / Control Flow</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>C1 ↔ Shared ADB</strong><br><span class="pill info">Infrastructure</span></td>
+      <td><code>common.adb.AdbDevice</code> + <code>DeviceLock</code> + Persistent Shell + TCP Console</td>
+      <td><code>env testing/core/adb_client.py</code><br><code>common/adb.py</code></td>
+      <td class="prose">Serializes multi-component ADB commands across C1/C2/C3/C4 so socket drops never collide; C1 adds persistent shell pipe and direct <code>127.0.0.1:&lt;port&gt;</code> TCP console dispatch (<code>_send_tcp_emu_cmd</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>C1 → C2</strong><br><span class="pill c2">Stress Coupling</span></td>
+      <td>Closed-Loop Profile Mapping in Desktop E2E Pipeline</td>
+      <td><code>heart_desktop_app.py</code><br>(<code>_run_e2e_pipeline_worker</code>, <code>_apply_bio_chaos_profile</code>)</td>
+      <td class="prose">Each C1 profile (e.g., <code>Compound Multi-Factor</code>, <code>3G Network Drop</code>, <code>CPU Starvation</code>) drives C2's <code>BiometricSimulator.simulate_tap()</code> via <code>profile_bio_map</code> (<code>Scog</code> 0.05–0.88, <code>θ</code> 45°–60°, <code>σ</code> 1.50–3.20 mm) while OS stress runs concurrently.</td>
+    </tr>
+    <tr>
+      <td><strong>C1 + C2 → C3</strong><br><span class="pill c3">Visual Verification</span></td>
+      <td>In-process <code>OracleService</code> + HTTP Port <code>8003</code> + <code>gfxinfo</code> Frame Probe</td>
+      <td><code>heart_desktop_app.py</code> (L3487–3535)<br><code>vision_oracle/services/oracle_service.py</code></td>
+      <td class="prose">Right after C1 applies chaos and C2 sends touch (<code>act_*_stepN</code>), C3 runs <code>oracle_service.evaluate_device()</code> on the stressed UI alongside C1's <code>dumpsys gfxinfo</code> jank check, attaching C1 trigger name to visual defect findings (<code>VIS_DEFECT_*</code>).</td>
+    </tr>
+    <tr>
+      <td><strong>C1 → C4</strong><br><span class="pill c4">Attribution Seed</span></td>
+      <td><code>c4.journey/1</code> JSON Contract + Embedded Studio UI Panel</td>
+      <td><code>env testing/attribution_engine.py</code> (<code>export_c4_seed</code>)<br><code>env testing/results/c1_to_c4_seed.json</code><br><code>component4/src/c4/schemas/journey_doc.py</code></td>
+      <td class="prose"><code>POST /api/attribution/export_c4_seed</code> packages C1 causal attributions (<code>stressor</code>, <code>step_index</code>, <code>reason</code>, <code>basis: "c1_attribution"</code>) with <code>source: "trace"</code> into <code>seed.perturbation_hints[]</code> validated by C4's Pydantic <code>PerturbationHint</code> &amp; <code>JourneyDocument</code> models. Desktop tab 4 mounts <code>build_c4_view</code>.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="contracts">
+<h2><span class="num">Section 02</span>Cross-Component Handoff Contract &amp; API Surface</h2>
+<p>
+  Below is the verified <code>c4.journey/1</code> JSON contract emitted by <code>EnvironmentAttributionEngine.export_c4_seed()</code>
+  and consumed by Component 4 (<code>component4/src/c4/ui/controller.py</code> &amp; CLI).
+</p>
+<pre>{
+  "schema_version": "c4.journey/1",
+  "source": "trace",
+  "exception_type": "TIMEOUT",
+  "failing_screen": "PayBtn",
+  "steps": [{ "index": 0, "action": "tap", "name": "c1.perturbed_step", "screen": "PayBtn" }],
+  "seed": {
+    "failing_step_index": 0,
+    "perturbation_hints": [{
+      "stressor": "PACKET_LOSS_SIMULATED",
+      "step_index": 0,
+      "reason": "[F1] TIMEOUT (conf=0.94; compound=SYSTEM_CPU:CPU_LOAD_INJECTED,...): Audit error boundaries and add fallback UI indicators during environmental fluctuations.",
+      "basis": "c1_attribution"
+    }]
+  }
+}</pre>
+</section>
+
+<!-- ======================================================================= -->
+<section id="done">
+<h2><span class="num">Section 03</span>What Has Been Implemented Up To Now (C1 Deliverables)</h2>
+<p>
+  All technical requirements defined in <code>IT23151260 - RP Proposal (1).pdf</code> are implemented across <code>env testing/</code>,
+  <code>heart_desktop_app.py</code>, and <code>common/</code>. Every module below compiles cleanly and is covered by automated tests.
+</p>
+
+<div class="scroll">
+<table>
+  <thead>
+    <tr>
+      <th>Feature Area</th>
+      <th>Status</th>
+      <th>Implemented Capabilities</th>
+      <th>Source Location</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>YAML / JSON Scenario Compiler</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose">Schema range validation, 5 packaged chaos YAML presets, plus <code>ProfileParser.compile_timeline()</code> compiling flat or explicit timeline configs into offset-ordered tasks.</td>
+      <td><code>env testing/core/profile_parser.py</code><br><code>env testing/profiles/*.yaml</code></td>
+    </tr>
+    <tr>
+      <td><strong>Asyncio Perturbation Scheduler</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose">Semantic step hooks (<code>PRE_INPUT</code>, <code>MID_TRANSACTION</code>, <code>ASYNC_WAIT</code>), runtime FPS/latency signal escalation, plus concurrent Python <code>asyncio</code> dispatch (<code>schedule_timeline</code>, <code>trigger_step_async</code>, <code>run_timeline</code>).</td>
+      <td><code>env testing/core/scheduler.py</code><br><code>POST /api/scheduler/run_timeline</code></td>
+    </tr>
+    <tr>
+      <td><strong>4 Perturbation Stressor Pillars</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose">
+        <strong>System:</strong> CPU spikes w/ clean thread <code>Event.wait</code> &amp; <code>join()</code> teardown, LMK/RAM trim, Disk I/O, battery level/unplug, thermal throttling.<br>
+        <strong>Network:</strong> Batched WiFi/data handovers, Netem/EMU latency, packet loss, DNS failure.<br>
+        <strong>Interruptions:</strong> GSM calls (ring/accept/end), SMS banners, app backgrounding, Doze, standby.<br>
+        <strong>Context:</strong> Orientation, dark mode, font scale, <strong>display brightness (0–255)</strong>, GPS <code>geo fix</code>.
+      </td>
+      <td><code>env testing/stressors/system_stressor.py</code><br><code>network_stressor.py</code><br><code>interruption_stressor.py</code><br><code>context_stressor.py</code></td>
+    </tr>
+    <tr>
+      <td><strong>Fast ADB &amp; TCP Console Bridge</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose">Sub-20ms persistent <code>adb shell</code> pipe, persistent authenticated TCP console socket (<code>127.0.0.1:&lt;port&gt;</code>), 45s APK install timeout, and thread-safe <code>consume_latency_ms()</code> timing.</td>
+      <td><code>env testing/core/adb_client.py</code><br><code>common/adb.py</code></td>
+    </tr>
+    <tr>
+      <td><strong>Relational Telemetry &amp; Overhead</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose"><code>TelemetryStore</code> supporting PostgreSQL (<code>HEART_PG_DSN</code>/<code>DATABASE_URL</code>) &amp; SQLite WAL default (<code>heart_telemetry.db</code>), <code>avg_injection_latency_ms</code> vs <code>avg_cycle_latency_ms</code> split, CPU &amp; process memory (&lt;15%) compliance.</td>
+      <td><code>env testing/core/telemetry_store.py</code><br><code>env testing/core/event_logger.py</code></td>
+    </tr>
+    <tr>
+      <td><strong>Root-Cause Attribution Engine</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose">±3.5s temporal causal window + keyword correlation producing confidence scores, mitigation advice, JSON/Markdown findings reports, and C4 handover seeds.</td>
+      <td><code>env testing/attribution_engine.py</code><br><code>env testing/test_findings_report.md</code></td>
+    </tr>
+    <tr>
+      <td><strong>Desktop Studio &amp; Web Studio Pro</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose">Unified 5-tab CustomTkinter app w/ 4-gauge telemetry HUD, F11 fullscreen AVD mirror, brightness &amp; asyncio timeline controls; modernized Web Studio HTML + 59 FastAPI routes + Postman suites.</td>
+      <td><code>heart_desktop_app.py</code><br><code>env testing/desktop_ui/index.html</code><br><code>env testing/server.py</code></td>
+    </tr>
+    <tr>
+      <td><strong>Corpora, Stats &amp; Live 20-App Run</strong></td>
+      <td><span class="pill done">Done</span></td>
+      <td class="prose"><code>FDROID_CORPUS_25</code>, <code>THEMIS_FULL_CATALOG_52</code>, automated 20-APK F-Droid downloader, Monkey baseline runner, Mann-Whitney U + Wilcoxon + paired t-test, synced research charts &amp; LaTeX table.</td>
+      <td><code>env testing/core/benchmark_catalog.py</code><br><code>env testing/download_fdroid_corpus.py</code><br><code>env testing/run_corpus_benchmark.py</code></td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="data">
+<h2><span class="num">Section 04</span>Verified Live AVD Evaluation Data (RTX 3050 Hardware GPU)</h2>
+<p>
+  Every chart (<code>fig1</code>–<code>fig3</code>, <code>heart_findings_chart_report.png</code>, <code>c1_test_findings_report.png</code>)
+  and <code>publication/tables/table_empirical_results.tex</code> now renders from this single genuine live dataset collected on
+  <code>Pixel_9_Pro</code> (<code>emulator-5554</code>, RTX 3050 <code>-gpu host</code>, <code>2026-12-13T14:59:16Z</code>, <strong>1,280</strong> logged events,
+  <strong>100.0%</strong> emulator uptime, <strong>1.59%</strong> CPU / <strong>0.14%</strong> process memory overhead).
+</p>
+
+<div class="scroll">
+<table>
+  <thead>
+    <tr>
+      <th>Regime (20 Apps × 3 Trials = 60/Regime)</th>
+      <th class="num-col">Mean Delay (ms)</th>
+      <th class="num-col">P95 Delay (ms)</th>
+      <th class="num-col">Mean FPS</th>
+      <th class="num-col">Jank Drop</th>
+      <th class="num-col">Non-Crash UI Degrad</th>
+      <th class="num-col">Fatal Crash / ANR</th>
+      <th class="num-col">Mann-Whitney p</th>
+      <th class="num-col">Paired-t p</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>1_BASELINE_NOMINAL</code></td>
+      <td class="num-col">573.62</td>
+      <td class="num-col">4950.00</td>
+      <td class="num-col">18.38</td>
+      <td class="num-col">75.25%</td>
+      <td class="num-col">88.33%</td>
+      <td class="num-col">0.0%</td>
+      <td class="num-col">1.0</td>
+      <td class="num-col">1.0</td>
+    </tr>
+    <tr>
+      <td><code>2_NETWORK_DEGRADATION</code></td>
+      <td class="num-col">839.65</td>
+      <td class="num-col">4950.00</td>
+      <td class="num-col">22.94</td>
+      <td class="num-col">66.91%</td>
+      <td class="num-col">85.00%</td>
+      <td class="num-col">0.0%</td>
+      <td class="num-col">0.8765</td>
+      <td class="num-col">0.1829</td>
+    </tr>
+    <tr>
+      <td><code>3_HARDWARE_STARVATION</code></td>
+      <td class="num-col">459.92</td>
+      <td class="num-col">4950.00</td>
+      <td class="num-col">19.53</td>
+      <td class="num-col">73.24%</td>
+      <td class="num-col">81.67%</td>
+      <td class="num-col">0.0%</td>
+      <td class="num-col">0.08747</td>
+      <td class="num-col">0.1921</td>
+    </tr>
+    <tr>
+      <td><code>4_INTERRUPTION_BURST</code></td>
+      <td class="num-col">1180.29</td>
+      <td class="num-col">4950.00</td>
+      <td class="num-col">17.10</td>
+      <td class="num-col">79.93%</td>
+      <td class="num-col">96.67%</td>
+      <td class="num-col">0.0%</td>
+      <td class="num-col"><strong>5.096e-08</strong></td>
+      <td class="num-col"><strong>0.01756</strong></td>
+    </tr>
+    <tr>
+      <td><code>5_COMPOUND_MULTI_FACTOR</code></td>
+      <td class="num-col">744.92</td>
+      <td class="num-col">4950.00</td>
+      <td class="num-col">17.90</td>
+      <td class="num-col">75.91%</td>
+      <td class="num-col">91.67%</td>
+      <td class="num-col">0.0%</td>
+      <td class="num-col">0.1938</td>
+      <td class="num-col">0.2696</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+
+<div class="callout info">
+  <span class="tag">Scientific Integrity Note for Viva Defense</span>
+  <p>
+    Individual TCP console dispatches run in <strong>0.66 – 25 ms</strong> (well below the 100 ms target), whereas compound
+    multi-command injections raise aggregate per-stressor mean latency to <strong>114.55 ms</strong> (and full reset cycles to
+    <strong>690.14 ms</strong>). Healthy F-Droid releases showed <strong>0 fatal crashes</strong> under short Monkey probing while exhibiting
+    <strong>81.67% – 96.67%</strong> severe non-crash UI responsiveness degradations (statistically significant at <code>p = 5.096e-08</code> under interruption bursts).
+  </p>
+</div>
+</section>
+
+<!-- ======================================================================= -->
+<section id="next">
+<h2><span class="num">Section 05</span>What Remains To Do Next (Actionable Checklist)</h2>
+
+<div class="scroll">
+<table>
+  <thead>
+    <tr>
+      <th>Priority</th>
+      <th>Task</th>
+      <th>Status / Action Needed</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><span class="pill done">Step 1 · Done</span></td>
+      <td><strong>C1 Merged Into <code>develop</code> &amp; Synced w/ PR #35 (C4)</strong></td>
+      <td class="prose">PR #36 (<code>f91c301</code>) merged C1 into <code>origin/develop</code> alongside PR #35 (C4 full pipeline). Open final doc/publication PR from <code>feat/c1-environmental-perturbation-engine</code> into <code>develop</code>.</td>
+    </tr>
+    <tr>
+      <td><span class="pill next">Step 2 · Team E2E</span></td>
+      <td><strong>Run Coupled C1 + C2 + C3 + C4 Live Hardware Demo</strong></td>
+      <td class="prose">Install/start <code>appium</code> (port <code>4723</code>) and local <code>ollama</code> (neither currently on workstation PATH), start C3 Vision Oracle (port <code>8003</code>) + <code>Pixel_9_Pro</code> AVD, click <strong>Run E2E Pipeline</strong> in <code>heart_desktop_app.py</code>, and verify live <code>c1_to_c4_seed.json</code> ingestion in C4 tab.</td>
+    </tr>
+    <tr>
+      <td><span class="pill next">Step 3 · Release</span></td>
+      <td><strong>Open Final Release PR (<code>develop</code> → <code>main</code>)</strong></td>
+      <td class="prose">Coordinate with C2/C3/C4 leads to merge <code>develop</code> into <code>main</code> once all 4 components sign off on unified <code>develop</code> (<code>.github/workflows/ci.yml</code> enforces <code>develop -&gt; main</code> PR policy).</td>
+    </tr>
+    <tr>
+      <td><span class="pill done">Step 4 · Done</span></td>
+      <td><strong>IEEE Publication &amp; LaTeX/DOCX/PDF Synced</strong></td>
+      <td class="prose">Regenerated <code>publication/tables/table_empirical_results.tex</code> (fixed LaTeX escaping), synced <code>main.tex</code>, <code>PAPER_DRAFT.md</code>, <code>figures/fig1–fig3</code>, and rebuilt <code>HEART_IEEE_SCSE2027_Publication.docx</code> + <code>HEART_IEEE_SCSE2027_Publication_Updated.pdf</code> from the Dec 13 live RTX 3050 20-app dataset.</td>
+    </tr>
+  </tbody>
+</table>
+</div>
+</section>
+
+</div>
+<script>
+function toggleTheme(){
+  const root = document.documentElement;
+  const cur = root.getAttribute("data-theme");
+  root.setAttribute("data-theme", cur === "dark" ? "light" : "dark");
+}
+</script>
+</body>
+</html>

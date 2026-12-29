@@ -33,6 +33,7 @@ def test_defect_normalization_table_and_original_metadata() -> None:
         "unrendered asset": "unrendered_asset",
         "functional-incongruence": "functional_incongruence",
         "frozen state": "frozen_state",
+        "suspected_unresponsive": "frozen_state",
         "other defect": "other_defect",
         "not-a-real-defect": "other_defect",
     }
