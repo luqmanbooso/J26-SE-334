@@ -93,12 +93,19 @@ class ScrollMemory:
         self.offset, self.at_end, self._content = 0.0, at_end, {}
         self.locate(view)
 
-    def recognises(self, view):
-        """True if `view` is clearly this list, whatever its offset."""
-        if view is None or self.view is None or not view.same_place(self.view):
+    def recognises(self, view, expected=None):
+        """True if `view` is clearly this list, whatever its offset: at least
+        three elements, and half of all, moved together. Right after a swipe
+        much of the list is new, so there one element is enough if it stands
+        near the `expected` offset. The frame is not compared, because of two nested scroll areas Android may report only the
+        inner one once the outer is at its end."""
+        if view is None or not self._content:
             return False
         marks = _marks(view)
         votes = self._votes(marks)
+        if expected is not None and any(
+                abs(o - expected) <= 0.25 * view.height for o in votes):
+            return True
         best = max(votes.values(), default=0)
         return best >= 3 and best * 2 >= len(marks)
 

@@ -455,7 +455,10 @@ class AppExplorer:
         index, label = self.actions_used - 1, "scroll " + direction
         now = self._view(root)
 
-        if now is None or not now.same_place(view):
+        travel = 0.6 * view.height * (1 if direction == "down" else -1)
+
+        if now is None or not (now.same_place(view)
+                               or memory.recognises(now, before + travel)):
             memory.blocked(direction)
             memory.at_end = True
             if self._identity(root) == frame:
@@ -465,7 +468,6 @@ class AppExplorer:
                        kind="swipe")
             return self._back_to(frame)
 
-        travel = 0.6 * view.height * (1 if direction == "down" else -1)
         found = memory.locate(now, expected=before + travel)
         back = "up" if direction == "down" else "down"
         for _ in range(MAX_COME_BACK):   # went too far: come back until it is known

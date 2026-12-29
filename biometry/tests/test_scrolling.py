@@ -36,6 +36,7 @@ class ListApp:
         self.offset, self.detail, self.out = 0, None, False
         self.tapped, self.swiped, self.relaunches = [], 0, 0
         self.swipe_hook = None
+        self.nested = False      # reports an inner scroll area once it has moved
         self.slack = 0           # px this app's list moves less than the last one's
 
     def _boxes(self):
@@ -57,7 +58,8 @@ class ListApp:
         else:
             rows = "".join(_node(n, "row", b) for n, b in self._boxes())
             inner = (_node("Title", "title", (300, 100, 700, 250))
-                     + _node("", "list", (0, TOP, 1080, BOTTOM), False, self.cls, rows, True)
+                     + _node("", "inner" if self.nested and self.offset else "list",
+                             (0, TOP, 1080, BOTTOM), False, self.cls, rows, True)
                      + _node("Tab", "tab", (300, 2200, 700, 2350)))
         return ET.fromstring('<hierarchy>' + _node(
             "", "", (0, 0, 1080, 2400), False, "android.widget.FrameLayout", inner)
@@ -153,6 +155,14 @@ def test_a_screen_opened_from_a_low_row_is_explored_and_returned_from(forgets):
     assert sorted(app.tapped) == sorted(names(20) + ["Title", "Tab", "Detail of Row 2"])
     assert app.relaunches == 0 and result.screens_exhausted == result.screens_discovered
     assert [t for t in app.tapped if t in names(20)] == names(20)     # still once each
+
+
+def test_a_list_is_known_by_its_rows_when_its_frame_changes():
+    app = ListApp(rows=20)
+    app.nested = True
+    result = explorer(app).run()
+    assert sorted(app.tapped) == sorted(names(20) + ["Title", "Tab"])
+    assert not any("something else" in line for line in result.log_lines)
 
 
 def test_an_endless_feed_stops_at_the_page_limit():
