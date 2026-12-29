@@ -21,18 +21,22 @@ import json
 import time
 import urllib.request
 
+from engine.controller import SCHEMA_VERSION
+
 
 class OracleNotifier:
     """Posts one C2TriggerPayload per completed action to C3's oracle."""
 
     def __init__(self, base_url, session_id="live_session", settle_ms=200.0,
-                 timeout_s=2.0, sleep=time.sleep, device_serial=None):
+                 timeout_s=2.0, sleep=time.sleep, device_serial=None,
+                 app_package=None):
         self.url = base_url.rstrip("/") + "/api/oracle/trigger"
         self.session_id = session_id
         self.settle_ms = settle_ms
         self.timeout_s = timeout_s
         self.sleep = sleep
         self.device_serial = device_serial
+        self.app_package = app_package
         self.sent = 0
         self.failed = 0
         self._action_seq = 0
@@ -49,6 +53,23 @@ class OracleNotifier:
             "stress_level": record.stress_s,
             "delay_ms": self.settle_ms,     # the settle this trigger waited
             "device_serial": self.device_serial,
+            "app_package": self.app_package,
+            "action_started_epoch_ms": record.started_epoch_ms,
+            "action_completed_epoch_ms": record.completed_epoch_ms,
+            # FR9's gesture type and final point go in C3's open-ended field, so
+            # C3's format does not have to change.
+            "observation": {
+                "schema_version": SCHEMA_VERSION,
+                "gesture_type": record.gesture,
+                "final_point": ({"x": record.end_x, "y": record.end_y}
+                                if record.gesture == "swipe"
+                                else {"x": record.x, "y": record.y}),
+                "hit": record.hit_flag,
+                "repeat_taps": record.rage_taps,
+                "cognitive_state": record.cognitive_state,
+                "app_signal": record.signal,
+                "response_ms": record.response_ms,
+            },
         }
         req = urllib.request.Request(
             self.url, data=json.dumps(payload).encode("utf-8"),

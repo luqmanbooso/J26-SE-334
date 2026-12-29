@@ -196,7 +196,8 @@ def main():
     if args.oracle_url:
         notify = OracleNotifier(args.oracle_url,
                                 session_id=f"live-{args.profile}-{args.seed}",
-                                device_serial=bridge.device_id)
+                                device_serial=bridge.device_id,
+                                app_package=package)
         print(f"[live] triggering C3 oracle at {notify.url}")
 
     probe = frame_probe(bridge.device, package, args.baseline)
