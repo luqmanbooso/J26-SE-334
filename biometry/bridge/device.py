@@ -53,41 +53,43 @@ def probe_conditions(probe, baseline_path=None):
             "baseline_source": baseline_path or "provisional defaults"}
 
 
-def foreground_package(device):
-    """Package owning the current foreground window, or None if undetermined.
+def _focused(device):
+    """The 'package/Activity' that has the focus now, or None.
 
-    Reads `dumpsys window`. `mFocusedApp` is the fallback because a system
-    window (notification shade, keyguard) can hold `mCurrentFocus` without
-    owning an app. The explorer uses this to tell when Back has left the app
-    under test; the runner uses it to auto-detect the app when `--package` is
-    omitted. One parser, both call sites.
+    Only the displays part of `dumpsys window` is read. The full report opens
+    with a copy of the screen as it was at the last ANR, so after any freeze its
+    first focus line names an old page. `mFocusedApp` is the fallback because a
+    system window (notification shade, keyguard) can hold `mCurrentFocus`
+    without owning an app.
     """
-    focus = device.shell("dumpsys", "window")
+    out = device.shell("dumpsys", "window", "displays") or ""
+    if "mCurrentFocus" not in out and "mFocusedApp" not in out:
+        out = device.shell("dumpsys", "window") or ""       # no such part here
+        out = out[max(0, out.rfind("WINDOW MANAGER DISPLAY CONTENTS")):]
     for key in ("mCurrentFocus", "mFocusedApp"):
-        for line in focus.splitlines():
+        for line in out.splitlines():
             if key in line and "/" in line:
                 token = next((t for t in reversed(line.split()) if "/" in t), None)
                 if token:
-                    return token.split("/")[0].strip().lstrip("{").strip()
+                    return token.strip().strip("{},")
     return None
+
+
+def foreground_package(device):
+    """Package owning the current foreground window, or None if undetermined.
+
+    The explorer uses this to tell when Back has left the app under test; the
+    runners use it to find the app when `--package` is omitted.
+    """
+    focused = _focused(device)
+    return focused.split("/")[0] if focused else None
 
 
 def foreground_activity(device):
     """The ``package/Activity`` of the current foreground activity, or None.
 
-    Like :func:`foreground_package` but keeps the activity component, so replay can
-    verify it is on the expected *screen* without a screenshot — which a stuck
-    notification shade (or any photo-heavy screen) would corrupt. Reads the same
-    ``dumpsys window``, preferring ``mCurrentFocus`` and falling back to
-    ``mFocusedApp`` when a system window holds the focus (so the shade does not
-    hide the real activity). Returns e.g. ``com.example.app/.MainActivity``.
+    Like :func:`foreground_package` but keeps the activity, so replay can verify
+    it is on the expected *screen* without a screenshot, which a stuck shade or a
+    photo-heavy screen would corrupt. Returns e.g. ``com.example.app/.Main``.
     """
-    focus = device.shell("dumpsys", "window")
-    for key in ("mCurrentFocus", "mFocusedApp"):
-        for line in focus.splitlines():
-            if key in line and "/" in line:
-                token = next((t for t in reversed(line.split()) if "/" in t), None)
-                if token:
-                    tok = token.strip().strip("{},")
-                    return tok if "/" in tok else None
-    return None
+    return _focused(device)

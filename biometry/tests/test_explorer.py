@@ -11,7 +11,7 @@ import json
 import xml.etree.ElementTree as ET
 
 from bridge.adb_bridge import ADBBridge
-from bridge.device import foreground_package
+from bridge.device import foreground_activity, foreground_package
 from bridge.hierarchy import full_signature, structural_signature
 from engine.controller import AdaptiveFeedbackController
 from engine.explorer import AppExplorer
@@ -557,6 +557,31 @@ def test_foreground_package_parses_the_window_dump():
                 "mFocusedApp=ActivityRecord{b u0 com.foo.bar/.Act t9}\n")
     assert foreground_package(_Dev(fallback)) == "com.foo.bar"
     assert foreground_package(_Dev("nothing relevant here")) is None
+
+
+class _WindowDump:
+    """`dumpsys window` after an ANR: a copy of the old screen comes first."""
+
+    OLD = ("WINDOW MANAGER LAST ANR (dumpsys window lastanr)\n"
+           "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n"
+           "  mCurrentFocus=Window{a u0 com.old/com.old.Frozen}\n")
+    NOW = ("WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n"
+           "  mCurrentFocus=Window{b u0 com.now/com.now.Main}\n")
+
+    def __init__(self, knows_displays):
+        self.knows_displays = knows_displays
+
+    def shell(self, *args, **kwargs):
+        if args[2:] == ("displays",):
+            return self.NOW if self.knows_displays else "Bad window command"
+        return self.OLD + self.NOW
+
+
+def test_after_a_freeze_the_current_screen_is_read_not_the_frozen_one():
+    for knows_displays in (True, False):
+        device = _WindowDump(knows_displays)
+        assert foreground_package(device) == "com.now"
+        assert foreground_activity(device) == "com.now/com.now.Main"
 
 
 # --- exploration strategy (a persona's habit) ---------------------------------

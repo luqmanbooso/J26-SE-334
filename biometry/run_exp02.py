@@ -26,7 +26,8 @@ from dataclasses import asdict
 from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
-from bridge.device import (AdbDispatcher, frame_probe, probe_conditions)
+from bridge.device import (AdbDispatcher, foreground_package, frame_probe,
+                           probe_conditions)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.controller import AdaptiveFeedbackController
 from engine.visualise import plot_timeline
@@ -50,16 +51,11 @@ def read_px_per_mm(bridge):
     return dpi / 25.4
 
 
-def foreground_package(bridge):
-    """The app under test. Falls back to mFocusedApp when a system window
-    (notification shade, keyguard) holds focus without owning an app."""
-    out = bridge.device.shell("dumpsys", "window")
-    for key in ("mCurrentFocus", "mFocusedApp"):
-        for line in out.splitlines():
-            if key in line and "/" in line:
-                token = next(t for t in reversed(line.split()) if "/" in t)
-                return token.split("/")[0]
-    raise SystemExit("could not determine the foreground package; pass --package")
+def app_in_front(bridge):
+    package = foreground_package(bridge.device)
+    if package is None:
+        raise SystemExit("could not determine the foreground package; pass --package")
+    return package
 
 
 def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
@@ -136,7 +132,7 @@ def main():
 
     bridge = ADBBridge(device_id=args.device)
     px_per_mm = args.px_per_mm or read_px_per_mm(bridge)
-    package = args.package or foreground_package(bridge)
+    package = args.package or app_in_front(bridge)
 
     out_dir = Path("results/exp-02") / args.session
     if out_dir.exists() and any(out_dir.iterdir()):
