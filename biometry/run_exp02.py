@@ -65,6 +65,13 @@ def app_in_front(bridge):
     return package
 
 
+def device_name(bridge):
+    """Model and Android version. Not the serial number: results are published."""
+    def prop(name):
+        return (bridge.device.shell("getprop", name) or "").strip() or "unknown"
+    return f"{prop('ro.product.model')}, Android {prop('ro.build.version.release')}"
+
+
 def schedule(arms, runs, seed):
     """[(run, seed, arm)]: every arm once per run, each run in its own order."""
     order = random.Random(f"exp02-order-{seed}")
@@ -187,7 +194,7 @@ def main():
         "experiment": "EXP-02 coupling ablation",
         "session": args.session,
         "started_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-        "device": bridge.device_id,
+        "device": device_name(bridge),
         "package": package,
         "px_per_mm": round(px_per_mm, 3),
         "seed": args.seed,

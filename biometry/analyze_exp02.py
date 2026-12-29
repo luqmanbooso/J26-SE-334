@@ -10,9 +10,9 @@ into the session folder.
 Runs are compared, not taps. The taps of one run share a persona's mood and an
 app's state, so they are not independent, and testing them as if they were makes
 any small difference look certain. With several runs per arm each run gives one
-number per measure, and the arms are compared by Vargha and Delaney's A12 (the
+number per measure, and full-adaptive is compared with each other arm by Vargha and Delaney's A12 (the
 chance that a run of one arm scores higher than a run of the other; 0.5 is no
-difference) and an exact Mann-Whitney test, Holm-corrected over the measures.
+difference) and an exact Mann-Whitney test, Holm-corrected over every test made.
 
 The script computes; it does not conclude. Whether the numbers support,
 partially support or refute the coupling pillar of CLAIM-01 is written by the
@@ -101,9 +101,14 @@ def compare_runs(a, b):
         x, y = [r[m] for r in a], [r[m] for r in b]
         rows[m] = {"median": [statistics.median(x), statistics.median(y)],
                    "a12": round(a12(x, y), 3), "p": exact_p(x, y)}
-    for row, p in zip(rows.values(), holm([r["p"] for r in rows.values()])):
-        row["p_holm"] = p
     return {"runs": [len(a), len(b)], "measures": rows}
+
+
+def correct(comparisons):
+    """Add Holm-corrected p-values over the tests of all comparisons together."""
+    rows = [row for c in comparisons for row in c.get("measures", {}).values()]
+    for row, p in zip(rows, holm([r["p"] for r in rows])):
+        row["p_holm"] = p
 
 
 def arm_metrics(records):
@@ -211,6 +216,7 @@ def main():
         if "full-adaptive" in runs and other in runs:
             comparison[f"full-adaptive vs {other}"] = compare_runs(
                 runs["full-adaptive"], runs[other])
+    correct(list(comparison.values()))
     if "full-adaptive" in arms and "noise-only" in arms:
         a, n = arms["full-adaptive"], arms["noise-only"]
         comparison["adaptive_vs_noise"] = {

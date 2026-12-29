@@ -5,7 +5,7 @@ import sys
 import pytest
 
 import analyze_exp02 as an
-from run_exp02 import ARMS, schedule
+from run_exp02 import ARMS, device_name, schedule
 
 
 def test_every_run_has_every_arm_once_with_the_runs_own_seed():
@@ -20,6 +20,25 @@ def test_the_order_varies_between_runs_and_can_be_repeated():
     plan = schedule(ARMS, 8, 1)
     orders = {tuple(a for r, _, a in plan if r == run) for run in range(1, 9)}
     assert len(orders) > 1 and plan == schedule(ARMS, 8, 1)
+
+
+def test_results_name_the_phone_without_its_serial_number():
+    class Bridge:
+        device_id = "SERIAL123"
+
+        class device:
+            @staticmethod
+            def shell(*args):
+                return {"ro.product.model": "SM-X\n", "ro.build.version.release": "14\n"}[args[1]]
+
+    assert device_name(Bridge) == "SM-X, Android 14"
+
+
+def test_the_correction_counts_every_comparison():
+    def one(p): return {"measures": {"m": {"p": p}}}
+    both = [one(0.01), one(0.02), {"note": "one run per arm: nothing to test"}]
+    an.correct(both)
+    assert both[0]["measures"]["m"]["p_holm"] == pytest.approx(0.02)
 
 
 def test_effect_size_and_exact_p():
@@ -71,3 +90,5 @@ def test_a_session_is_analysed_by_run(tmp_path, monkeypatch, runs):
         assert result["measures"]["mean_error_px"]["a12"] == 1.0
         assert result["measures"]["mean_error_px"]["p"] == pytest.approx(2 / 20)
         assert result["measures"]["miss_rate"]["p"] == 1.0
+        # Two comparisons of six measures: twelve tests, not six.
+        assert result["measures"]["mean_error_px"]["p_holm"] == 1.0
