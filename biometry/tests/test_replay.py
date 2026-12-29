@@ -38,7 +38,7 @@ class World:
 class FakeController:
     def __init__(self, world):
         self.world = world
-        self.timeline = SimpleNamespace(records=[])
+        self.timeline = SimpleNamespace(records=[], conditions={})
 
     def act(self, target):
         self.world.tap(target["x"], target["y"])
@@ -606,3 +606,19 @@ def test_fast_forward_gives_up_rather_than_tap_on_another_page():
     eng, _ = _engine(app, plan, fingerprint_fn=None, current_activity=app.activity)
     assert not eng._fast_forward(2)
     assert app.taps == [("Home", 10, 10)]
+
+
+def test_a_lost_phone_ends_the_replay_and_is_never_called_reliable():
+    from bridge.checked_device import PhoneGone
+    eng, c = _engine(World(), _plan([_tap(n, "home", "same", 90, 90) for n in range(4)]))
+    act = c.act
+
+    def cable_out_at_the_third_tap(target):
+        if len(c.timeline.records) == 2:
+            raise PhoneGone("adb shell input tap")
+        return act(target)
+    c.act = cable_out_at_the_third_tap
+    result = eng.run()
+    assert len(c.timeline.records) == 2 and "disconnected" in result.stop_reason
+    assert result.reliability["level"] == "unreliable"
+    assert "disconnected" in c.timeline.conditions["stopped_early"]

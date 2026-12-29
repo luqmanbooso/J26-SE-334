@@ -22,6 +22,7 @@ import time
 from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
+from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions)
 from engine.controller import AdaptiveFeedbackController
@@ -231,7 +232,12 @@ def main():
                 print(f"wrote {rp}")
             except Exception as exc:
                 print(f"[replay] report skipped: {exc}")
+    if "stopped_early" in controller.timeline.conditions:
+        raise SystemExit(f"[replay] INCOMPLETE: {controller.timeline.conditions['stopped_early']}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PhoneGone as gone:
+        raise SystemExit(f"[replay] the phone was disconnected ({gone}); check the cable") from None

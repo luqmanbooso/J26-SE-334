@@ -16,6 +16,7 @@ import json
 from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
+from bridge.checked_device import PhoneGone
 from bridge.oracle_client import OracleNotifier, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions, wait_until_usable)
@@ -228,7 +229,12 @@ def main():
               f"({seq_actions} taps)")
         for i in range(seq_actions):
             target = targets[i % len(targets)]
-            record = controller.act(target.as_target())
+            try:
+                record = controller.act(target.as_target())
+            except PhoneGone as gone:
+                controller.timeline.conditions["stopped_early"] = (
+                    f"the phone was disconnected ({gone})")
+                break
             _row(i, record.cognitive_state, record.stress_s, record.ui_delay_ms,
                  record.hit_flag, target.element_id[:30], record.signal)
         ref_target = targets[0].as_target()
@@ -323,7 +329,12 @@ def main():
         print(f"wrote {args.out}_timeline.json and {args.out}_timeline.png")
     else:
         print(f"wrote {args.out}_timeline.json (no actions recorded; figure skipped)")
+    if "stopped_early" in controller.timeline.conditions:
+        raise SystemExit(f"[live] INCOMPLETE: {controller.timeline.conditions['stopped_early']}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PhoneGone as gone:
+        raise SystemExit(f"[live] the phone was disconnected ({gone}); check the cable") from None

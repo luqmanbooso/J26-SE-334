@@ -38,7 +38,7 @@ from engine.events import DOWN, MOVE, UP
 _ACTION = {DOWN: 0, UP: 1, MOVE: 2}
 
 # Each injected step costs some time on top of its UserWait: ~1 ms on the API-34
-# emulator, ~2.4 ms on a Galaxy A22. The scheduler subtracts it so cumulative
+# emulator, ~2.1 ms on a Galaxy A22. The scheduler subtracts it so cumulative
 # timing holds; `measured_overhead` finds it for the device in hand.
 DEFAULT_STEP_OVERHEAD_MS = 1.0
 MAX_STEP_OVERHEAD_MS = 6.0

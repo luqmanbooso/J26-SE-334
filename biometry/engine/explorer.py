@@ -62,6 +62,7 @@ import math
 import time
 from dataclasses import dataclass, field
 
+from bridge.checked_device import PhoneGone
 from bridge.hierarchy import (parse_hierarchy, placeholder_for, scroll_view,
                               structural_signature,
                               tappable_targets, text_fields)
@@ -651,9 +652,14 @@ class AppExplorer:
 
     def run(self):
         """Explore the reachable app, then replay-recover any screen left with
-        untried targets. Returns a result."""
-        reason = self._walk()
-        reason = self._recover(reason)
+        untried targets. Returns a result. If the phone is disconnected the walk
+        ends there: what it did until then is real and is kept."""
+        try:
+            reason = self._walk()
+            reason = self._recover(reason)
+        except PhoneGone as gone:
+            reason = f"the phone was disconnected ({gone})"
+            self.controller.timeline.conditions["stopped_early"] = reason
         return self._result(reason)
 
     def _walk(self):

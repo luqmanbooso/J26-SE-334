@@ -15,7 +15,7 @@ from engine.events import compile_path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(
     os.path.abspath(__file__)))))
 
-from common.adb import AdbDevice, NoDeviceError  # noqa: E402
+from bridge.checked_device import CheckedDevice, NoDeviceError  # noqa: E402
 
 
 # Quick and slow swipes cost a little differently, so the correction is the
@@ -35,7 +35,7 @@ class ADBBridge:
         adb_std_path = os.path.expanduser(r"~\AppData\Local\Android\Sdk\platform-tools")
         if os.path.exists(adb_std_path) and adb_std_path not in os.environ.get("PATH", ""):
             os.environ["PATH"] = adb_std_path + os.pathsep + os.environ.get("PATH", "")
-        self.device = device if device is not None else AdbDevice(serial=device_id)
+        self.device = device if device is not None else CheckedDevice(serial=device_id)
         self._screen = None         # (width, height), read before the first swipe
         self._step_costs = []       # what a swipe step costs here, from the first few
         self.dump_max_age = dump_max_age

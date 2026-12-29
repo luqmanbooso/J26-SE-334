@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
+from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            wait_until_usable)
 from bridge.frame_probe import FrameProbe, HealthBaseline
@@ -114,4 +115,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PhoneGone as gone:
+        raise SystemExit(f"[calibrate] the phone was disconnected ({gone}); check the cable") from None

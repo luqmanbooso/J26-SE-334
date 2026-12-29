@@ -39,6 +39,7 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass, field
 
+from bridge.checked_device import PhoneGone
 from bridge.hierarchy import scroll_view
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, distance, matches
 from engine.scrolling import drift
@@ -147,6 +148,7 @@ class ReplayEngine:
 
         self._log = []
         self._taps = self._backs = self._relaunches = self._swipes = 0
+        self._phone_gone = False
         self._drifts = self._resyncs = self._verified = 0
         self._tap_index = 0               # taps actually executed (for reporter)
         self._just_filled = False         # a form was just typed into (skip next verify)
@@ -501,7 +503,11 @@ class ReplayEngine:
         is re-anchored; a blind run that was disrupted is flagged unreliable so a
         stuck replay can never quietly pass for a clean one."""
         disruptions = self._relaunches + self._drifts
-        if disruptions == 0:
+        if self._phone_gone:
+            level = "unreliable"
+            msg = ("The phone was disconnected and the walk ended there. The taps before that "
+                   "are real, but the run is not complete; do not compare it with a full one.")
+        elif disruptions == 0:
             level = "ok"
             msg = "Clean walk — no relaunches or drift; taps landed on the mapped screens."
         elif (self.verify or self.verify_activity) and self._verified > 0:
@@ -525,6 +531,16 @@ class ReplayEngine:
 
     # --- the walk -----------------------------------------------------------
     def run(self):
+        try:
+            reason = self._walk()
+        except PhoneGone as gone:
+            reason = f"stopped: the phone was disconnected ({gone})"
+            self._line("  " + reason)
+            self._phone_gone = True
+            self.controller.timeline.conditions["stopped_early"] = reason
+        return self._result(reason)
+
+    def _walk(self):
         reason = "replayed the compiled plan"
         i = 0
         while i < len(self.steps):
@@ -619,6 +635,9 @@ class ReplayEngine:
                     break
             i += 1
 
+        return reason
+
+    def _result(self, reason):
         self._line("=== replay: {} taps, {} swipes, {} backs, {} relaunches, {} verified, "
                    "{} drifts, {} resyncs; {}".format(
                        self._taps, self._swipes, self._backs, self._relaunches, self._verified,
