@@ -54,6 +54,9 @@ class BehaviorProfile:
     patience: int = 5
     # Stress with nothing wrong: what the persona brings along.
     stress_baseline: float = 0.05
+    # Time pressure at rest, and share of the time attention is elsewhere.
+    urgency: float = 0.0
+    distraction: float = 0.0
     # Which control of a screen is tried next, one of STRATEGIES.
     exploration: str = STRATEGIES[0]
 
@@ -62,13 +65,16 @@ class BehaviorProfile:
 _KEYS = {
     "description": "description",
     "stress_baseline": "stress_baseline",
+    "urgency": "urgency",
+    "distraction": "distraction",
     "exploration": "exploration",
     "skill": {"finger_sd_mm": "sigma_absolute_mm", "decision_time_s": "base_time"},
     "tolerance": {"patience": "patience", "escalate_rate": "escalate_rate",
                   "settle_rate": "settle_rate"},
 }
 _RANGES = {
-    "stress_baseline": (0.0, 0.9), "sigma_absolute_mm": (0.1, 10.0),
+    "stress_baseline": (0.0, 0.9), "urgency": (0.0, 1.0), "distraction": (0.0, 0.9),
+    "sigma_absolute_mm": (0.1, 10.0),
     "base_time": (0.05, 5.0), "patience": (1, 100),
     "escalate_rate": (0.0, 1.0), "settle_rate": (0.0, 1.0),
 }
@@ -184,5 +190,7 @@ def build_engine(profile, seed=None, px_per_mm=16.0, strength="exaggerated"):
         settle_rate=profile.settle_rate,
         patience=profile.patience,
         baseline=profile.stress_baseline,
+        urgency=profile.urgency,
+        distraction=profile.distraction,
         rng=cog_rng)
     return simulator, cognitive

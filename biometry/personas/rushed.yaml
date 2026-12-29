@@ -1,6 +1,8 @@
 name: rushed
 description: In a hurry and easily provoked - fast cadence, goes for the big buttons first.
 stress_baseline: 0.05
+urgency: 0.40
+distraction: 0.00
 skill:
   finger_sd_mm: 1.50
   decision_time_s: 0.16

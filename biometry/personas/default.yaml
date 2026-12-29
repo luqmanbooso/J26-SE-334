@@ -1,6 +1,8 @@
 name: default
 description: The engine's standard parameters, unmodified.
 stress_baseline: 0.05
+urgency: 0.00
+distraction: 0.00
 skill:
   finger_sd_mm: 1.50
   decision_time_s: 0.30

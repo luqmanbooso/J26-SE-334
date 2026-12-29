@@ -42,6 +42,9 @@ class ActionRecord:
     signal: str = ""          # why it provoked: slow, frames, jank, frozen, crash...
     response_ms: float = None # how long the app took to finish reacting
     faults: list = field(default_factory=list)  # crashes and ANRs logged meanwhile
+    frustration: float = None  # what stress_s was made of; None for a fixed level
+    urgency: float = None
+    distraction: float = None
 
 
 @dataclass
@@ -108,6 +111,8 @@ class AdaptiveFeedbackController:
             self._started = self.clock()
 
         stress = self.cognitive.stress
+        mind = {d: getattr(self.cognitive, d, None)
+                for d in ("frustration", "urgency", "distraction")}
         prev_x, prev_y = self._previous_point or (None, None)
         tap = self.simulator.simulate_tap(
             target["x"], target["y"], target["width"], target["height"],
@@ -133,10 +138,9 @@ class AdaptiveFeedbackController:
         provocation = self.probe.provocation(observation)
 
         state_before = getattr(self.cognitive, "state", None)
-        # No evidence about the app is not evidence that it is fine: hold the
-        # state instead of settling it.
-        if provocation is not None:
-            self.cognitive.update(provocation)
+        # None is no evidence about the app, which is not evidence that it is
+        # fine: the model then holds its frustration instead of settling it.
+        self.cognitive.update(provocation)
         response_s = getattr(observation, "response_s", None)
 
         record = ActionRecord(
@@ -160,6 +164,7 @@ class AdaptiveFeedbackController:
             response_ms=None if response_s is None else round(response_s * 1000.0, 1),
             faults=[{"kind": f.kind, "detail": f.detail}
                     for f in getattr(observation, "faults", ())],
+            **mind,
         )
         self.timeline.append(record)
         self._previous_point = (tap["actual"]["x"], tap["actual"]["y"])
