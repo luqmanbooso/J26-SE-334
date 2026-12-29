@@ -557,3 +557,39 @@ def test_foreground_package_parses_the_window_dump():
                 "mFocusedApp=ActivityRecord{b u0 com.foo.bar/.Act t9}\n")
     assert foreground_package(_Dev(fallback)) == "com.foo.bar"
     assert foreground_package(_Dev("nothing relevant here")) is None
+
+
+# --- exploration strategy (a persona's habit) ---------------------------------
+
+def _sized(i, height):
+    return (300, 200 + i * 300, 700, 200 + i * 300 + height)
+
+
+FLAT = {"A": [("Small", "s", _sized(0, 60), None),
+              ("Large", "l", _sized(1, 240), None),
+              ("Medium", "m", _sized(2, 120), None),
+              ("Close", "x", _sized(3, 280), None)]}
+
+
+def _order(strategy, seed=0):
+    explorer = _explorer(FakeAppGraph(FLAT, "A"), strategy=strategy, seed=seed)
+    root = explorer.dump()
+    return [e.element_id for e in explorer._ordered_targets(root, "A")]
+
+
+def test_strategies_reorder_a_screen_but_never_put_exits_first():
+    assert _order("in-order") == ["Small", "Large", "Medium", "Close"]
+    assert _order("largest-first") == ["Large", "Medium", "Small", "Close"]
+    orders = {tuple(_order("random", seed)) for seed in range(20)}
+    assert len(orders) > 1 and all(o[-1] == "Close" for o in orders)
+
+
+def test_a_random_order_is_the_same_every_time_the_screen_is_seen():
+    assert _order("random", 5) == _order("random", 5)
+
+
+def test_every_strategy_still_covers_the_whole_app():
+    for strategy in ("in-order", "largest-first", "random"):
+        fake = FakeAppGraph(TREE, "A")
+        result = _explorer(fake, strategy=strategy).run()
+        assert result.actions >= 10, strategy

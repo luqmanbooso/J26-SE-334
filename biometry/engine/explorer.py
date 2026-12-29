@@ -51,6 +51,7 @@ Documented limits (by design):
     content state it can't reproduce is marked unreachable and skipped.
   * Off-screen targets are not scrolled into view.
 """
+import hashlib
 import time
 from dataclasses import dataclass, field
 
@@ -157,11 +158,16 @@ class AppExplorer:
                  min_side=20.0, max_frac=0.95, ready_tries=12, ready_interval=1.0,
                  stable_tries=3, stable_interval=0.4, dump_retries=3,
                  type_text=None, fill_forms=False,
-                 confirm_stay=False, stay_grace_s=None, fingerprint=None, activity=None):
+                 confirm_stay=False, stay_grace_s=None, fingerprint=None, activity=None,
+                 strategy="in-order", seed=0):
         # max_actions / max_depth default to None = unlimited: the walk runs
         # until the reachable app is exhausted. Termination holds on a finite
         # app regardless — each (screen, target) is tapped once and exhausted
         # screens are not re-entered — so a cap is only a budget.
+        # strategy: which control a persona tries next: "in-order" (as listed),
+        # "largest-first" or "random" (reproducible from `seed`).
+        self.strategy = strategy
+        self.seed = seed
         self.controller = controller
         self.dump = dump
         self.press_back = press_back
@@ -330,16 +336,28 @@ class AppExplorer:
         return self._canon.get(base, base)
 
     def _ordered_targets(self, root, frame):
-        """This screen's targets with likely *exit* controls moved to the end, so
-        a screen's real content is tapped before any control that would leave it.
-        `sorted` is stable, so document order is preserved within each rank."""
+        """This screen's targets in the persona's order, with likely *exit*
+        controls moved to the end, so a screen's real content is tapped before
+        any control that would leave it. `sorted` is stable, so document order
+        is preserved within each rank."""
         targets = self._targets(root)
 
         def is_exit(element):
             return ((frame, _element_key(element)) in self.exits
                     or _looks_like_exit(element))
 
-        return sorted(targets, key=lambda e: 1 if is_exit(e) else 0)
+        return sorted(targets, key=lambda e: (1 if is_exit(e) else 0,
+                                              self._preference(e)))
+
+    def _preference(self, element):
+        """Rank of a control within its screen; lower is tried earlier. Depends
+        on the control alone, so a revisited screen keeps its order."""
+        if self.strategy == "largest-first":
+            return -element.area
+        if self.strategy == "random":
+            key = f"{self.seed}|{_element_key(element)}".encode()
+            return int.from_bytes(hashlib.sha256(key).digest()[:8], "big")
+        return 0
 
     def _tried_total(self):
         return sum(len(v) for v in self.tried.values())

@@ -19,6 +19,7 @@ import argparse
 import json
 import os
 import time
+from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
@@ -28,15 +29,15 @@ from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import PROFILES, STRENGTHS, build_engine
+from models.profiles import STRENGTHS, build_engine, get_profile, persona_argument
 
 
 def main():
     ap = argparse.ArgumentParser(description="Replay a compiled traversal plan fast, as a persona.")
     ap.add_argument("--plan", required=True, help="the <out>_plan.json produced by a map run")
     ap.add_argument("--device", default=None, help="adb device serial")
-    ap.add_argument("--profile", default="default", choices=sorted(PROFILES),
-                    help="behaviour persona for the replay")
+    ap.add_argument("--profile", default="default", type=persona_argument,
+                    help="a persona from personas/, or the path of a persona YAML file")
     ap.add_argument("--static", action="store_true",
                     help="use a fixed stress level (--stress) instead of the adaptive source")
     ap.add_argument("--stress", type=float, default=0.9,
@@ -126,7 +127,7 @@ def main():
         dispatch=AdbDispatcher(bridge),
         run_id=f"replay-{'static' if args.static else args.profile}",
         persona_id=args.profile,
-        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha,
+        conditions={"persona": asdict(get_profile(args.profile)), "strength": args.strength, "alpha": simulator.coupling.alpha,
                     **probe_conditions(probe, args.baseline)},
         # Land taps on their targets so the saved traversal is actually followed;
         # the timeline still records the persona's distorted aim + timing. Use

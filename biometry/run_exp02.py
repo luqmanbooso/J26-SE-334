@@ -22,6 +22,7 @@ arm order and timing — so the analysis can state its own provenance.
 import argparse
 import json
 import time
+from dataclasses import asdict
 from pathlib import Path
 
 from bridge.adb_bridge import ADBBridge
@@ -30,7 +31,7 @@ from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.controller import AdaptiveFeedbackController
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import STRENGTHS, build_engine
+from models.profiles import STRENGTHS, build_engine, get_profile, persona_argument
 
 ARMS = {
     # name -> fixed stress level, or None for the adaptive chain
@@ -80,7 +81,7 @@ def run_arm(name, level, args, bridge, package, px_per_mm, out_dir):
         dispatch=AdbDispatcher(bridge),
         run_id=f"exp02-{name}",
         persona_id=args.profile,
-        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha,
+        conditions={"persona": asdict(get_profile(args.profile)), "strength": args.strength, "alpha": simulator.coupling.alpha,
                     **probe_conditions(probe, args.baseline)},
     )
 
@@ -116,7 +117,8 @@ def main():
     ap.add_argument("--device", default=None)
     ap.add_argument("--package", default=None)
     ap.add_argument("--px-per-mm", type=float, default=None)
-    ap.add_argument("--profile", default="default")
+    ap.add_argument("--profile", default="default", type=persona_argument,
+                    help="a persona from personas/, or the path of a persona YAML file")
     ap.add_argument("--baseline", default=None,
                     help="healthy floors for this app, from calibrate_probe.py")
     ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),

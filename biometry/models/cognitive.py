@@ -28,6 +28,15 @@ TARGET_STRESS = {
 }
 
 
+def _targets_from(baseline):
+    calm = TARGET_STRESS[CognitiveState.CALM]
+    if baseline is None or baseline == calm:
+        return dict(TARGET_STRESS)
+    room = (1.0 - baseline) / (1.0 - calm)
+    return {state: baseline + (target - calm) * room
+            for state, target in TARGET_STRESS.items()}
+
+
 class StaticStress:
     """A fixed stress level. The non-adaptive source used by the ablation's
     noise-only and static-stress variants, and by the batch experiments."""
@@ -65,20 +74,23 @@ class CognitiveStateModel:
     PROVOKING = 0.4
 
     def __init__(self, escalate_rate=0.55, settle_rate=0.35, ease=0.25, rng=None,
-                 patience=5):
+                 patience=5, baseline=None):
         # escalate_rate: transition chance at full provocation.
         # settle_rate:   transition chance at zero provocation.
         # ease:          fraction of the gap to the target closed per update.
         # patience:      provoking updates tolerated before escalating for
         #                certain; None leaves it to chance alone.
+        # baseline:      stress when calm. The rungs above keep their relative
+        #                spacing in the room that is left up to 1.
         self.escalate_rate = escalate_rate
         self.settle_rate = settle_rate
         self.ease = ease
         self.patience = patience
         self._endured = 0       # provoking updates since the last rise
         self.rng = rng if rng is not None else np.random.default_rng()
+        self.targets = _targets_from(baseline)
         self.state = CognitiveState.CALM
-        self.stress = TARGET_STRESS[CognitiveState.CALM]
+        self.stress = self.targets[CognitiveState.CALM]
 
     @property
     def rung(self):
@@ -108,7 +120,7 @@ class CognitiveStateModel:
         elif draw < p_up + p_down:
             self.state = LADDER[self.rung - 1]
 
-        target = TARGET_STRESS[self.state]
+        target = self.targets[self.state]
         self.stress += (target - self.stress) * min(1.0, self.ease * dt)
         self.stress = float(np.clip(self.stress, 0.0, 1.0))
         return self.stress

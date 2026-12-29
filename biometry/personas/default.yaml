@@ -1,0 +1,11 @@
+name: default
+description: The engine's standard parameters, unmodified.
+stress_baseline: 0.05
+skill:
+  finger_sd_mm: 1.50
+  decision_time_s: 0.30
+tolerance:
+  patience: 5
+  escalate_rate: 0.55
+  settle_rate: 0.35
+exploration: in-order

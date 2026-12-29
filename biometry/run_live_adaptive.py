@@ -14,6 +14,7 @@ first screen's targets in place (kept for parity with the ablation harness).
 import argparse
 import json
 import time
+from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
 from bridge.oracle_client import OracleNotifier
@@ -26,7 +27,7 @@ from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import PROFILES, STRENGTHS, build_engine
+from models.profiles import STRENGTHS, build_engine, get_profile, persona_argument
 
 
 def main():
@@ -43,8 +44,8 @@ def main():
                     help="device scale; read from the device when omitted")
     ap.add_argument("--package", default=None,
                     help="app under test; read from the foreground window when omitted")
-    ap.add_argument("--profile", default="default", choices=sorted(PROFILES),
-                    help="named behaviour profile (IF-Orchestrator-to-C2)")
+    ap.add_argument("--profile", default="default", type=persona_argument,
+                    help="a persona from personas/, or the path of a persona YAML file")
     ap.add_argument("--baseline", default=None,
                     help="healthy floors for this app, from calibrate_probe.py")
     ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
@@ -183,6 +184,7 @@ def main():
         simulator, _ = build_engine("default", seed=args.seed, px_per_mm=px_per_mm)
         source = StaticStress(0.0)
         print("[live] accurate map mode: persona ignored, tapping calmly (stress 0.0, default motor)")
+    persona = get_profile("default" if args.accurate else args.profile)
     print(f"[live] behaviour profile: {args.profile}, stress strength: {args.strength}")
 
     notify = None
@@ -201,7 +203,7 @@ def main():
         notify=notify,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
-        conditions={"strength": args.strength, "alpha": simulator.coupling.alpha,
+        conditions={"persona": asdict(persona), "strength": args.strength, "alpha": simulator.coupling.alpha,
                     **probe_conditions(probe, args.baseline)},
     )
 
@@ -268,6 +270,8 @@ def main():
             # ...and the foreground activity per tap, so replay can verify the
             # screen by activity name (robust, pixel-free) rather than a screenshot.
             activity=lambda: foreground_activity(bridge.device),
+            strategy=persona.exploration,
+            seed=args.seed,
         )
         print("[live] exploring "
               f"(actions={'unlimited' if args.actions is None else args.actions}, "
