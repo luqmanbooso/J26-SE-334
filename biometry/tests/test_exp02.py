@@ -6,7 +6,7 @@ import pytest
 
 import analyze_exp02 as an
 from bridge.checked_device import PhoneGone
-from run_exp02 import ARMS, SAME, device_name, resumed, run_plan, schedule
+from run_exp02 import ARMS, DEFAULT_RUNS, SAME, device_name, resumed, run_plan, schedule
 
 
 def test_every_run_has_every_arm_once_with_the_runs_own_seed():
@@ -107,6 +107,16 @@ def test_exact_p_agrees_with_scipy():
     a, b = [3.1, 4.2, 5.5, 6.1, 2.0], [1.0, 2.5, 3.0, 1.5, 4.0]
     expected = stats.mannwhitneyu(a, b, alternative="two-sided", method="exact").pvalue
     assert an.exact_p(a, b) == pytest.approx(expected)
+
+
+def test_the_default_number_of_runs_can_show_a_difference_and_five_could_not():
+    def best(n):
+        low, high = list(range(n)), list(range(n, 2 * n))
+        rows = [{"measures": {m: {"p": an.exact_p(high, low)} for m in an.MEASURES}}
+                for _ in range(2)]
+        an.correct(rows)
+        return rows[0]["measures"]["miss_rate"]["p_holm"]
+    assert best(5) > 0.05 and best(DEFAULT_RUNS) < 0.01
 
 
 def test_holm_correction():

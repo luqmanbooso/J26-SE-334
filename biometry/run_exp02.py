@@ -10,7 +10,7 @@ If full-adaptive looks like noise-only on a misbehaving app, the coupling
 pillar of CLAIM-01 is refuted; this harness exists to make that answer cheap
 to obtain and honest to report either way.
 
-Every arm is repeated (--runs, five by default). One repetition is a block: all
+Every arm is repeated (--runs, eight by default). One repetition is a block: all
 arms once, with the same seed, in an order drawn anew for each block, so that a
 phone getting warmer or a network getting worse does not always hit the same arm.
 Each arm starts the app cold, and if a tap leads to another page the app is
@@ -89,6 +89,9 @@ def schedule(arms, runs, seed):
     return plan
 
 
+# With five runs per arm even arms fully apart give p = 0.095 after correction
+# for the twelve tests made; with eight, 0.002. See analyze_exp02.py.
+DEFAULT_RUNS = 8
 PHONE_WAIT_S = 120.0
 MAX_TRIES = 3
 # What must be the same for a session to be continued.
@@ -216,9 +219,9 @@ def main():
                     help="subfolder under results/exp-02/, e.g. pilot-1")
     ap.add_argument("--arms", default=",".join(ARMS),
                     help="comma list; default runs all three")
-    ap.add_argument("--runs", type=int, default=5,
+    ap.add_argument("--runs", type=int, default=DEFAULT_RUNS,
                     help="how often to repeat every arm; the analysis compares runs, "
-                         "so one run per arm cannot show a difference (default 5)")
+                         "so one run per arm cannot show a difference (default 8)")
     ap.add_argument("--resume", action="store_true",
                     help="go on with a session that was cut short, with the same settings")
     ap.add_argument("--no-relaunch", action="store_true",
