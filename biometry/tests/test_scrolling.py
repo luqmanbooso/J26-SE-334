@@ -198,6 +198,39 @@ def test_a_list_thrown_too_far_is_brought_back():
     assert set(names(60)) <= set(app.tapped)
 
 
+class BouncyApp(ListApp):
+    """Its list goes 23 px past the end, and comes back on the next swipe with
+    every other row one pixel taller, as on a Galaxy A22 on 2026-12-30."""
+
+    settled = False
+
+    def _boxes(self):
+        for name, (x1, y1, x2, y2) in super()._boxes():
+            taller = self.settled and y2 < BOTTOM and int(name.split()[1]) % 2
+            yield name, (x1, y1, x2, y2 + (1 if taller else 0))
+
+    def swipe(self, path, duration_s, pre_delay=0.0):
+        end = self.rows * ROW - (BOTTOM - TOP)
+        if self.offset > end:
+            self.offset, self.settled = end, True
+            self.swiped += 1
+            return "curve"
+        super().swipe(path, duration_s, pre_delay)
+        if self.offset == end:
+            self.offset = end + 23
+        return "curve"
+
+
+def test_a_list_that_bounces_at_its_end_is_finished_and_not_tapped_again():
+    app = BouncyApp(rows=20)
+    result = explorer(app).run()
+    assert app.settled
+    assert sorted(app.tapped) == sorted(names(20) + ["Title", "Tab"])
+    assert result.stop_reason.startswith("exhausted")
+    assert "bounced back 23 px" in "\n".join(result.log_lines)
+    assert result.swipes == explorer(ListApp(rows=20)).run().swipes      # no extra one
+
+
 def test_a_list_that_is_replaced_while_scrolling_does_not_keep_the_walk_going():
     app = ListApp(rows=20)
 

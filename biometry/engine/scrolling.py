@@ -10,6 +10,7 @@ from collections import Counter
 
 EDGE_PX = 1.0            # a control this close to the list's edge is cut off there
 MOVED_PX = 2.0           # less than this is no movement
+SAME_PX = 3              # a control this little off in place or size is the same one
 BIG_FRACTION = 0.4       # a cut-off control this tall is still easy to hit
 
 
@@ -110,6 +111,14 @@ class ScrollMemory:
         return best >= 3 and best * 2 >= len(marks)
 
     # --- controls -----------------------------------------------------------
+
+    def known(self, key):
+        """The key this control was first met under. A list that bounces at its
+        end redraws rows a pixel taller or half a pixel off."""
+        if key in self.keys:
+            return key
+        return next((k for k in self.keys if k[:2] == key[:2] and all(
+            abs(a - b) <= SAME_PX for a, b in zip(k[2:], key[2:]))), key)
 
     def holds(self, element):
         return self.view is not None and element in self.view.inside

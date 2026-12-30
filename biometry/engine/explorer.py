@@ -416,8 +416,8 @@ class AppExplorer:
         """(key, element) for every target, keyed by its place in the list."""
         view, memory = self._view(root), self._memory(frame)
         inside = view.inside if view is not None else ()
-        return [(_element_key(e, memory.offset if e in inside else 0.0), e)
-                for e in self._targets(root)]
+        return [(memory.known(_element_key(e, memory.offset)) if e in inside
+                 else _element_key(e), e) for e in self._targets(root)]
 
     def _is_frame(self, root, frame):
         """Is this dump `frame`, wherever its list happens to stand?"""
@@ -473,7 +473,7 @@ class AppExplorer:
     def _scroll_once(self, frame, direction, depth, again=True):
         """Swipe once and find out where the list is now. Returns the new dump."""
         memory = self._memory(frame)
-        view, before = memory.view, memory.offset
+        view, before, swipes = memory.view, memory.offset, self.swipes
         record, root = self._swipe(view, frame, direction)
         index, label = self.actions_used - 1, "scroll " + direction
         now = self._view(root)
@@ -508,12 +508,17 @@ class AppExplorer:
             return root
 
         moved = memory.offset - before
+        onward = moved if direction == "down" else -moved
         if abs(moved) > MOVED_PX:
             self._adopt(root, frame)
+        # Back after being thrown too far is still a move; back from one swipe
+        # is a list that had been pulled past its end.
+        if onward > MOVED_PX or (abs(moved) > MOVED_PX and self.swipes - swipes > 1):
             self._emit(depth, index, label, "moved {:+.0f} px".format(moved), record,
                        kind="swipe")
             return root
-        self._emit(depth, index, label, "did not move", record, kind="swipe")
+        self._emit(depth, index, label, "did not move" if abs(moved) <= MOVED_PX else
+                   "bounced back {:.0f} px".format(-onward), record, kind="swipe")
         if self.confirm_stay and again and self._budget_left():
             return self._scroll_once(frame, direction, depth, again=False)
         memory.blocked(direction)
