@@ -12,11 +12,13 @@ the app recursively. `--sequential` restores the old behaviour of cycling the
 first screen's targets in place (kept for parity with the ablation harness).
 """
 import argparse
+import atexit
 import json
 from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
+from bridge.freezer import AppFreezer, parse_actions
 from bridge.oracle_client import OracleNotifier, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions, wait_until_usable)
@@ -121,6 +123,11 @@ def main():
     ap.add_argument("--stay-grace", type=float, default=None,
                     help="seconds to wait before re-checking an apparent no-op tap "
                          "(default: max(1.0, 2*settle); raise it for a very slow app)")
+    ap.add_argument("--pause-app", default=None, metavar="ACTIONS", type=parse_actions,
+                    help="pause the app on purpose around these actions (e.g. 3-7) to "
+                         "demonstrate the loop; debug builds only, not for experiments")
+    ap.add_argument("--pause-s", type=float, default=2.6,
+                    help="how long the app stays paused after the touch (at most 4)")
     ap.add_argument("--out", default="results/live_run")
     ap.add_argument("--store", nargs="?", const=str(SHARED_STORE), default=None,
                     help="also save the run to the group's database (or the one named)")
@@ -201,16 +208,24 @@ def main():
         print(f"[live] triggering C3 oracle at {notify.url}")
 
     probe = frame_probe(bridge.device, package, args.baseline)
+    dispatch, paused = AdbDispatcher(bridge), {}
+    if args.pause_app:
+        freezer = AppFreezer(bridge.device, package, args.pause_app, args.pause_s)
+        freezer.check()
+        atexit.register(freezer.release)     # also after Ctrl-C or a lost phone
+        probe, dispatch, paused = freezer.watch(probe), freezer.wrap(dispatch), freezer.conditions()
+        print(f"[live] DEMONSTRATION: the app is paused for {args.pause_s:g} s "
+              f"at actions {sorted(args.pause_app)}")
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=source,
         probe=probe,
-        dispatch=AdbDispatcher(bridge),
+        dispatch=dispatch,
         notify=notify,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
         conditions={"persona": asdict(persona), "strength": args.strength, "alpha": simulator.coupling.alpha,
-                    **probe_conditions(probe, args.baseline)},
+                    **probe_conditions(probe, args.baseline), **paused},
     )
 
     def _row(index, state, stress_s, ui_delay_ms, hit, label, signal, suffix=""):
