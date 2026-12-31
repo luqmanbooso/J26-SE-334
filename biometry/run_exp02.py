@@ -39,7 +39,8 @@ from pathlib import Path
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions, wait_until_usable)
+                           frame_probe, probe_conditions, wait_until_usable,
+                           warn_if_disturbed)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.caution import leave_alone
 from engine.controller import AdaptiveFeedbackController
@@ -231,6 +232,7 @@ def main():
     args = ap.parse_args()
 
     bridge = ADBBridge(device_id=args.device)
+    warn_if_disturbed(bridge.device)
     px_per_mm = args.px_per_mm or read_px_per_mm(bridge)
     package = args.package or app_in_front(bridge)
 

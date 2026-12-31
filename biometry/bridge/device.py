@@ -125,3 +125,18 @@ def wait_until_usable(bridge, package, timeout_s=30.0, every_s=0.5,
         if clock() >= end:
             return False
         sleep(every_s)
+
+
+def warn_if_disturbed(device):
+    """Say so if messages can pop up; True if they can.
+
+    A pop-up covers the top of the screen for a few seconds. A tap meant for a
+    button there would answer or open a private message instead, and a recording
+    would show it. Unknown (None, or a phone without the setting) says nothing.
+    """
+    on = (device.shell("settings", "get", "global", "zen_mode") or "").strip()
+    if on != "0":
+        return False
+    print("[phone] WARNING: Do Not Disturb is off. A message can pop up under a tap; "
+          "turn it on before running on a phone in use")
+    return True

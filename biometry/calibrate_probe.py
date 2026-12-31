@@ -18,7 +18,7 @@ from pathlib import Path
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           wait_until_usable)
+                           wait_until_usable, warn_if_disturbed)
 from bridge.frame_probe import FrameProbe, HealthBaseline
 from bridge.fault_monitor import FaultMonitor
 from bridge.hierarchy import parse_hierarchy, tappable_targets
@@ -68,6 +68,7 @@ def main():
     args = ap.parse_args()
 
     bridge = ADBBridge(device_id=args.device)
+    warn_if_disturbed(bridge.device)
     device = bridge.device
     package = args.package or foreground_package(device)
     if not package:

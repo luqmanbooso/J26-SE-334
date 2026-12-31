@@ -21,7 +21,8 @@ from bridge.checked_device import PhoneGone
 from bridge.freezer import AppFreezer, parse_actions
 from bridge.oracle_client import OracleNotifier, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions, wait_until_usable)
+                           frame_probe, probe_conditions, wait_until_usable,
+                           warn_if_disturbed)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
 from engine.caution import leave_alone
@@ -143,6 +144,7 @@ def main():
     args.stable_interval = _pick(args.stable_interval, 0.2, 0.4)
 
     bridge = ADBBridge(device_id=args.device)
+    warn_if_disturbed(bridge.device)
 
     # The spatial model is calibrated in millimetres against published data, so
     # the pixel scale has to be this device's, not an assumed one. Android

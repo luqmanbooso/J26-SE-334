@@ -1,6 +1,6 @@
 """The two adapters that put a real phone behind the engine's callables."""
 from bridge.device import (AdbDispatcher, foreground_activity, live_probe,
-                           wait_until_usable)
+                           wait_until_usable, warn_if_disturbed)
 
 
 class FakeBridge:
@@ -91,3 +91,14 @@ def test_waiting_gives_up_when_the_app_never_shows_a_button():
 def test_a_page_has_one_name_however_android_writes_it():
     short, long = StartingApp(("com.app/.Main", 1)), StartingApp(("com.app/com.app.Main", 1))
     assert foreground_activity(short) == foreground_activity(long) == "com.app/com.app.Main"
+
+
+def test_messages_that_can_pop_up_are_announced(capsys):
+    class Phone:
+        def __init__(self, zen): self.zen = zen
+        def shell(self, *_): return self.zen
+
+    assert warn_if_disturbed(Phone("0\n")) is True
+    assert "Do Not Disturb is off" in capsys.readouterr().out
+    assert not any(warn_if_disturbed(Phone(z)) for z in ("1\n", "2", "null", "", None))
+    assert capsys.readouterr().out == ""
