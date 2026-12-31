@@ -44,30 +44,44 @@ def plot_timeline(timeline, target, title=None, path=None):
     top.grid(alpha=0.25, linestyle="--")
 
     response = top.twinx()
-    response.plot(steps, delays, color="#6D28D9", linewidth=1.1,
+    # A frozen app gives no first response to measure, only the time until it had
+    # finished reacting. Without the bars a freeze would be a gap in the line.
+    finished = [(i, r.response_ms) for i, r in enumerate(records) if r.response_ms is not None]
+    if finished:
+        response.bar(*zip(*finished), width=0.5, color="#6D28D9", alpha=0.18, linewidth=0)
+    response.plot(steps, delays, color="#6D28D9", linewidth=1.1, marker=".",
                   alpha=0.75, label="UI response (ms)")
-    response.set_ylabel("UI response (ms)", color="#6D28D9")
+    highest = max([ms for _, ms in finished] + [d for d in delays if d is not None], default=0)
+    response.set_ylim(0, 1.32 * highest or 1)       # leaves room for the legend
+    response.set_ylabel("app (ms)" if finished else "UI response (ms)", color="#6D28D9")
     response.tick_params(axis="y", colors="#6D28D9")
 
     handles = [plt.Line2D([], [], color="#0E7C86", lw=2.2, label="stress $s$"),
-               plt.Line2D([], [], color="#6D28D9", lw=1.1, label="UI response (ms)")]
+               plt.Line2D([], [], color="#6D28D9", lw=1.1, marker=".", label="UI response (ms)")]
+    if finished:
+        handles.append(patches.Patch(color="#6D28D9", alpha=0.3,
+                                     label="until the app had finished reacting (ms)"))
     handles += [patches.Patch(color=c, alpha=0.3, label=n)
                 for n, c in STATE_COLOUR.items()
                 if any(r.cognitive_state == n for r in records)]
-    top.legend(handles=handles, loc="upper left", fontsize=8, ncol=2)
+    response.legend(handles=handles, loc="upper left", fontsize=8, ncol=2)
     top.set_title(title or "Cognitive state and input distortion over a run", fontsize=12)
 
     # --- where the taps landed ---
     # A swipe has no target to hit or miss, so only taps are drawn here.
     taps = [r for r in records if getattr(r, "gesture", "tap") == "tap"]
-    half_w, half_h = target["width"] / 2.0, target["height"] / 2.0
-    bottom.add_patch(patches.Rectangle(
-        (target["x"] - half_w, target["y"] - half_h), target["width"], target["height"],
-        linewidth=1.6, edgecolor="#2c3e50", facecolor="#ecf0f1", alpha=0.65, zorder=1))
+    # The records do not hold the size of their buttons. One box around the taps
+    # of several buttons would make hits look like misses, so then there is none.
+    one_target = len({r.target_element_id for r in taps}) <= 1
+    if one_target:
+        half_w, half_h = target["width"] / 2.0, target["height"] / 2.0
+        bottom.add_patch(patches.Rectangle(
+            (target["x"] - half_w, target["y"] - half_h), target["width"], target["height"],
+            linewidth=1.6, edgecolor="#2c3e50", facecolor="#ecf0f1", alpha=0.65, zorder=1))
+        bottom.plot(target["x"], target["y"], "k+", markersize=13, markeredgewidth=1.8, zorder=3)
     scatter = bottom.scatter([r.x for r in taps], [r.y for r in taps],
                              c=[r.stress_s for r in taps], cmap="viridis", vmin=0, vmax=1,
                              s=26, alpha=0.8, zorder=2, edgecolors="none")
-    bottom.plot(target["x"], target["y"], "k+", markersize=13, markeredgewidth=1.8, zorder=3)
     misses = [r for r in taps if not r.hit_flag]
     # A map or a replay sends the finger to the middle of each button; what is
     # drawn here is the persona's aim.
@@ -84,6 +98,7 @@ def plot_timeline(timeline, target, title=None, path=None):
     bottom.set_xlabel("x (px)")
     bottom.set_ylabel("y (px)")
     bottom.set_aspect("equal", adjustable="datalim")
+    bottom.invert_yaxis()               # y grows downwards on a screen
     bottom.grid(alpha=0.25, linestyle="--")
 
     fig.tight_layout()

@@ -69,21 +69,44 @@ def test_a_replay_is_not_said_to_show_where_the_taps_landed(tmp_path):
     assert "__SPATIAL_TAB__" not in replayed + live and "__AIM_NOTE__" not in replayed + live
 
 
-def test_the_figure_of_a_replay_says_the_same():
+def _figure(*ids, sent_as="", ui_delay_ms=20.0, response_ms=None):
     import pytest
     pytest.importorskip("matplotlib")
     from engine.controller import ActionRecord, StressTimeline
     from engine.visualise import plot_timeline
+    records = [ActionRecord(
+        target_element_id=i, x=1.0, y=1.0, hit_flag=False, error_px=9.0, delay_s=0.1,
+        hesitation_s=0.0, rage_taps=0, stress_s=0.2, cognitive_state="calm",
+        provocation=0.0, ui_delay_ms=ui_delay_ms, responded=True, contended=False, t_ms=1.0,
+        response_ms=response_ms, sent_as=sent_as) for i in ids]
+    return plot_timeline(StressTimeline("r", records=records),
+                         {"x": 50, "y": 50, "width": 20, "height": 20})
 
+
+def _lower_panel(*ids, **kw):
+    return _figure(*ids, **kw).axes[1]
+
+
+def test_the_figure_of_a_replay_says_the_same():
     def words(sent_as):
-        record = ActionRecord(
-            target_element_id="A", x=1.0, y=1.0, hit_flag=False, error_px=9.0, delay_s=0.1,
-            hesitation_s=0.0, rage_taps=0, stress_s=0.2, cognitive_state="calm",
-            provocation=0.0, ui_delay_ms=20.0, responded=True, contended=False, t_ms=1.0,
-            sent_as=sent_as)
-        lower = plot_timeline(StressTimeline("r", records=[record]),
-                              {"x": 50, "y": 50, "width": 20, "height": 20}).axes[1]
+        lower = _lower_panel("A", sent_as=sent_as)
         return lower.get_title() + " | " + lower.get_legend().get_texts()[0].get_text()
 
     assert "went to the middle" in words("centre") and "aimed beside" in words("centre")
     assert words("") == " | missed the target (1)"
+
+
+def test_the_figure_draws_a_button_only_if_all_taps_were_meant_for_it():
+    assert len(_lower_panel("A", "A").patches) == 1
+    assert len(_lower_panel("A", "B").patches) == 0
+
+
+def test_the_figure_has_the_top_of_the_screen_at_the_top():
+    assert _lower_panel("A").yaxis_inverted()
+
+
+def test_a_freeze_is_drawn_and_not_left_as_a_gap():
+    """A frozen app has no first response, only the time until it was done."""
+    response = _figure("A", ui_delay_ms=None, response_ms=2640.0).axes[2]
+    assert [bar.get_height() for bar in response.patches] == [2640.0]
+    assert not _figure("A").axes[2].patches          # nothing measured, nothing drawn
