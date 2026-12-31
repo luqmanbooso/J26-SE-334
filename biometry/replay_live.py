@@ -19,7 +19,6 @@ import argparse
 import json
 import os
 import time
-from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
@@ -31,7 +30,7 @@ from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import STRENGTHS, build_engine, get_profile, persona_argument
+from models.profiles import STRENGTHS, build_engine, engine_conditions, persona_argument
 
 
 def main():
@@ -134,7 +133,7 @@ def main():
         dispatch=AdbDispatcher(bridge),
         run_id=f"replay-{'static' if args.static else args.profile}",
         persona_id=args.profile,
-        conditions={"persona": asdict(get_profile(args.profile)), "strength": args.strength, "alpha": simulator.coupling.alpha,
+        conditions={**engine_conditions(args.profile, args.strength, args.seed, simulator),
                     **probe_conditions(probe, args.baseline)},
         # Land taps on their targets so the saved traversal is actually followed;
         # the timeline still records the persona's distorted aim + timing. Use

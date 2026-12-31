@@ -14,7 +14,7 @@ exercises exactly the same engine and the ablation argument (one alpha, same
 draws) survives persona choice.
 """
 import argparse
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import numpy as np
@@ -194,3 +194,12 @@ def build_engine(profile, seed=None, px_per_mm=16.0, strength="exaggerated"):
         distraction=profile.distraction,
         rng=cog_rng)
     return simulator, cognitive
+
+
+def engine_conditions(profile, strength, seed, simulator):
+    """What a run has to write down so that the same engine can be built again."""
+    if isinstance(profile, str):
+        profile = get_profile(profile)
+    return {"persona": asdict(profile), "strength": strength, "seed": seed,
+            "alpha": simulator.coupling.alpha,
+            "px_per_mm": simulator.spatial_model.px_per_mm}

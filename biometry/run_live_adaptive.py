@@ -14,7 +14,6 @@ first screen's targets in place (kept for parity with the ablation harness).
 import argparse
 import atexit
 import json
-from dataclasses import asdict
 
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
@@ -31,7 +30,8 @@ from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import STRENGTHS, build_engine, get_profile, persona_argument
+from models.profiles import (STRENGTHS, build_engine, engine_conditions, get_profile,
+                             persona_argument)
 
 
 def main():
@@ -224,7 +224,7 @@ def main():
         notify=notify,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
-        conditions={"persona": asdict(persona), "strength": args.strength, "alpha": simulator.coupling.alpha,
+        conditions={**engine_conditions(persona, args.strength, args.seed, simulator),
                     **probe_conditions(probe, args.baseline), **paused},
     )
 
