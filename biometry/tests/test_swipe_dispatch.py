@@ -7,6 +7,7 @@ from bridge.device import AdbDispatcher
 from bridge.gesture_driver import GestureDriverError
 from engine.controller import AdaptiveFeedbackController
 from models.cognitive import StaticStress
+from models.profiles import careful_engine
 from simulation.simulator import BiometricSimulator
 
 PATH = [(10, 900, 0.0), (14, 500, 100.0), (10, 300, 200.0)]
@@ -140,6 +141,18 @@ def test_a_replayed_tap_says_that_it_went_to_the_centre():
     r = c.act({"id": "b", "x": 500, "y": 900, "width": 50, "height": 50})
     assert set(sent) == {(500, 900)} and (r.x, r.y) != (500, 900)
     assert (r.sent_as, r.sent_path) == ("centre", [[500, 900, 0.0]])
+
+
+def test_the_map_is_drawn_with_one_tap_in_the_centre_of_each_button():
+    """A replay taps centres. On a button that spans two tabs, a map drawn with
+    a natural scatter had opened the other tab, and no replay could follow it."""
+    sent = []
+    c = AdaptiveFeedbackController(careful_engine(seed=2026), StaticStress(0.0), Probe(),
+                                   lambda x, y, d: sent.append((x, y)),
+                                   clock=lambda: 0.0, land_taps=True)
+    for _ in range(400):
+        c.act({"id": "tabs", "x": 540, "y": 233, "width": 956, "height": 135})
+    assert sent == [(540, 233)] * 400
 
 
 def test_replay_scrolls_the_mapped_distance_and_records_the_personas_own():

@@ -32,8 +32,8 @@ from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import (STRENGTHS, build_engine, engine_conditions, get_profile,
-                             persona_argument)
+from models.profiles import (STRENGTHS, build_engine, careful_engine, engine_conditions,
+                             get_profile, persona_argument)
 
 
 def main():
@@ -190,14 +190,12 @@ def main():
     if args.static:
         source = StaticStress(args.stress)
     if args.accurate:
-        # Mapping must land its taps to discover the app, so ignore the persona
-        # entirely — both the cognitive stress (→ 0.0) *and* the profile's motor
-        # params (tremor etc.) → the default simulator. The plan stores clean
-        # target centres, so the chosen persona is re-applied later by
-        # replay_live.py, never baked into the map.
-        simulator, _ = build_engine("default", seed=args.seed, px_per_mm=px_per_mm)
-        source = StaticStress(0.0)
-        print("[live] accurate map mode: persona ignored, tapping calmly (stress 0.0, default motor)")
+        # A replay taps the centre of each mapped button, so the map has to
+        # record what the centre does. Even a calm hand lands beside it, and on a
+        # button that spans two tabs that opened the other one. The persona is
+        # applied later by replay_live.py, never baked into the map.
+        simulator, source = careful_engine(args.seed, px_per_mm), StaticStress(0.0)
+        print("[live] accurate map mode: persona ignored, one tap in the centre of each button")
     persona = get_profile("default" if args.accurate else args.profile)
     print(f"[live] behaviour profile: {args.profile}, stress strength: {args.strength}")
 
@@ -224,6 +222,7 @@ def main():
         probe=probe,
         dispatch=dispatch,
         notify=notify,
+        land_taps=args.accurate,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
         conditions={**engine_conditions(persona, args.strength, args.seed, simulator),
@@ -234,7 +233,7 @@ def main():
         ui = f"{ui_delay_ms:>7.1f}ms" if ui_delay_ms is not None else f"{'-':>9}"
         ui = f"{ui} {signal:<7}"
         print(f"  {index:>3} {state:<11} s={stress_s:.2f} ui={ui} "
-              f"{'hit' if hit else 'MISS'} {label:<30}{suffix}")
+              f"{'hit' if hit or args.accurate else 'MISS'} {label:<30}{suffix}")
 
     if args.sequential:
         # Quick path without a map: tap the buttons of the page in front. The

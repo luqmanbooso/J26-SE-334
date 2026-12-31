@@ -196,6 +196,14 @@ def build_engine(profile, seed=None, px_per_mm=16.0, strength="exaggerated"):
     return simulator, cognitive
 
 
+def careful_engine(seed=None, px_per_mm=16.0):
+    """The hand that draws the map: calm timing and never a burst of extra taps.
+    Its aim is the default persona's, so the controller must land the taps."""
+    simulator, _ = build_engine("default", seed=seed, px_per_mm=px_per_mm)
+    simulator.timing_model.P_RAGE_BASE = 0.0
+    return simulator
+
+
 def engine_conditions(profile, strength, seed, simulator):
     """What a run has to write down so that the same engine can be built again."""
     if isinstance(profile, str):
