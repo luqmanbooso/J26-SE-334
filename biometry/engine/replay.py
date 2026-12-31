@@ -49,6 +49,8 @@ from engine.scrolling import drift
 # A row showing less than this at the edge of its list is not worth aiming at.
 MIN_SHOWING_PX = 24.0
 
+FINISHED = "replayed the compiled plan"      # the only end that is not a stop
+
 
 @dataclass
 class ReplayResult:
@@ -144,6 +146,7 @@ class ReplayEngine:
         self.tap_retries = max(0, tap_retries)
         self.launch_wait_s = launch_wait_s
         self.max_resyncs = max_resyncs
+        self._lost_on_the_way = False
         self.on_drift = on_drift          # "relaunch" | "stop" | "skip"
         self.sleep = sleep
         self.reporter = reporter
@@ -410,13 +413,16 @@ class ReplayEngine:
         restarts = [i for i, s in enumerate(prefix) if s["kind"] == "relaunch"]
         prefix = prefix[restarts[-1] + 1:] if restarts else prefix
         self._do_relaunch()
-        previous = None
+        previous = self._last_tap_step = None
         for step in prefix:
             k = step["kind"]
             if (k in ("tap", "swipe") and not step.get("exits_app")
                     and not self._await_activity(step)
+                    and not self._retry_dropped_tap(step)
                     and not self._retry_lost_back(previous, step)):
-                self._line("  fast-forward lost its way at step {}".format(step.get("n")))
+                self._line("  fast-forward lost its way at step {}: want {}, saw {}".format(
+                    step.get("n"), step.get("activity"), self._grab_activity() or "?"))
+                self._lost_on_the_way = True
                 return False
             previous = step
             if k == "tap":
@@ -425,6 +431,7 @@ class ReplayEngine:
                 t = self._target(step)
                 if t is not None:
                     self.raw_tap(t["x"], t["y"])
+                    self._last_tap_step = step
                     self.sleep(self.ff_settle_s)
             elif k == "swipe":
                 if step.get("exits_app"):
@@ -432,6 +439,7 @@ class ReplayEngine:
                 self.raw_swipe(self._path(step))
                 self.sleep(self.ff_settle_s)
                 if not self._read_shift(step):
+                    self._lost_on_the_way = True
                     return False
             elif k == "back":
                 self.press_back(); self.sleep(self.ff_settle_s)
@@ -442,6 +450,7 @@ class ReplayEngine:
     def _resync_to(self, upto_index):
         """Relaunch and fast-forward the tap prefix so the device is back on the
         screen this step expects (drift recovery). Returns True on success."""
+        self._lost_on_the_way = False
         if self.relaunch is None or self.raw_tap is None:
             return False
         self._resyncs += 1
@@ -458,11 +467,13 @@ class ReplayEngine:
         if self.on_drift == "skip":
             self._line("  drift: skipping step {}".format(i))
             return "skip"
-        if self.on_drift == "relaunch" and self._resyncs < self.max_resyncs:
+        while self.on_drift == "relaunch" and self._resyncs < self.max_resyncs:
             if self._resync_to(i):
                 self._line("  resync ok; resuming at step {}".format(i))
                 return "retry"
             self._line("  resync failed")
+            if not self._lost_on_the_way:
+                break       # the whole route worked and led elsewhere: the plan is wrong
         return "stop"
 
     def _left_the_app(self):
@@ -496,7 +507,7 @@ class ReplayEngine:
             self._fast_forward(resume_index)
         return not self._left_the_app()
 
-    def _reliability(self):
+    def _reliability(self, reason=FINISHED):
         """Plain-language verdict on whether the recorded taps can be trusted to
         describe the screens they name. Blind replay never checks the live screen,
         so any relaunch/drift means a tap may have fired onto the app's start/login
@@ -509,6 +520,11 @@ class ReplayEngine:
             level = "unreliable"
             msg = ("The phone was disconnected and the walk ended there. The taps before that "
                    "are real, but the run is not complete; do not compare it with a full one.")
+        elif reason != FINISHED:
+            level = "unreliable"
+            msg = ("The walk did not reach the end of the plan ({}). The taps before that are "
+                   "real, but the run is not complete; do not compare it with a full one.".format(
+                       reason))
         elif disruptions == 0:
             level = "ok"
             msg = "Clean walk — no relaunches or drift; taps landed on the mapped screens."
@@ -539,11 +555,12 @@ class ReplayEngine:
             reason = f"stopped: the phone was disconnected ({gone})"
             self._line("  " + reason)
             self._phone_gone = True
+        if reason != FINISHED:
             self.controller.timeline.conditions["stopped_early"] = reason
         return self._result(reason)
 
     def _walk(self):
-        reason = "replayed the compiled plan"
+        reason = FINISHED
         i = 0
         while i < len(self.steps):
             step = self.steps[i]
@@ -652,7 +669,7 @@ class ReplayEngine:
                    "{} drifts, {} resyncs; {}".format(
                        self._taps, self._swipes, self._backs, self._relaunches, self._verified,
                        self._drifts, self._resyncs, reason))
-        rel = self._reliability()
+        rel = self._reliability(reason)
         self._line("=== reliability: {} — {}".format(rel["level"].upper(), rel["message"]))
         return ReplayResult(
             timeline=self.controller.timeline,

@@ -605,7 +605,7 @@ def test_fast_forward_gives_up_rather_than_tap_on_another_page():
     plan = {"steps": [_on(0, "Home", 10, 10), _on(1, "Page", 20, 20), _on(2, "Page", 40, 40)]}
     eng, _ = _engine(app, plan, fingerprint_fn=None, current_activity=app.activity)
     assert not eng._fast_forward(2)
-    assert app.taps == [("Home", 10, 10)]
+    assert set(app.taps) == {("Home", 10, 10)}      # its own button again, never the next page's
 
 
 def test_a_lost_phone_ends_the_replay_and_is_never_called_reliable():
@@ -622,3 +622,63 @@ def test_a_lost_phone_ends_the_replay_and_is_never_called_reliable():
     assert len(c.timeline.records) == 2 and "disconnected" in result.stop_reason
     assert result.reliability["level"] == "unreliable"
     assert "disconnected" in c.timeline.conditions["stopped_early"]
+
+
+class DropsTaps(DroppedTapWorld):
+    """A -> B -> C. After each cold start, the first `drops` taps on A are lost."""
+
+    def __init__(self, drops, after_c="C"):
+        super().__init__()
+        self.act, self.drops, self.after_c, self.launches = "com.app/.Z", drops, after_c, 0
+
+    def tap(self, x, y):
+        if self.act == "com.app/.A":
+            self.advance_attempts += 1
+            if self.advance_attempts > self.drops[min(self.launches, len(self.drops)) - 1]:
+                self.act = "com.app/.B"
+        elif self.act == "com.app/.B":
+            self.act = "com.app/." + self.after_c
+
+    def relaunch(self):
+        super().relaunch()
+        self.launches += 1
+
+
+ABC = {"fingerprints": {}, "steps": [
+    _atap(0, "com.app/.A", "toB", 10, 10), _atap(1, "com.app/.B", "toC", 20, 20),
+    _atap(2, "com.app/.C", "onC", 30, 30)]}
+
+
+def test_recovery_sends_a_dropped_tap_again():
+    """Seen on the phone: recovery gave up because one onboarding tap was lost."""
+    w = DropsTaps(drops=[1])
+    eng, _ = _activity_engine(w, ABC)
+    assert eng._fast_forward(2) and w.act == "com.app/.C"
+
+
+def test_recovery_that_got_lost_on_the_way_is_tried_again():
+    w = DropsTaps(drops=[99, 0])
+    eng, _ = _activity_engine(w, ABC, on_drift="relaunch")
+    assert eng._handle_drift(2) == "retry" and w.launches == 2
+
+
+def test_recovery_is_not_repeated_when_the_route_itself_leads_elsewhere():
+    w = DropsTaps(drops=[0], after_c="Other")
+    eng, _ = _activity_engine(w, ABC, on_drift="relaunch")
+    assert eng._handle_drift(2) == "stop" and w.launches == 1
+
+
+def test_recovery_ends_after_the_allowed_tries():
+    w = DropsTaps(drops=[99])
+    eng, _ = _activity_engine(w, ABC, on_drift="relaunch", max_resyncs=3)
+    assert eng._handle_drift(2) == "stop" and w.launches == 3
+
+
+def test_a_walk_that_stopped_before_its_end_is_never_called_reliable():
+    w = DropsTaps(drops=[0], after_c="Other")
+    w.relaunch()
+    eng, c = _activity_engine(w, ABC, on_drift="relaunch")
+    res = eng.run()
+    assert res.taps == 2 and res.verified >= 2
+    assert res.reliability["level"] == "unreliable"
+    assert "step 2" in res.reliability["message"] and "step 2" in c.timeline.conditions["stopped_early"]
