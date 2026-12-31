@@ -38,6 +38,12 @@ ALLOWED_SYSTEM_PACKAGES = {
     "com.android.packageinstaller",
 }
 
+# Pre-screenshot cached dumps older than 1.0s come from before the tap and are stale.
+# Fresh post-screenshot dumps run synchronously while C2 pauses up to 10.0s before its
+# next action (Option A contract); uiautomator dump itself takes ~1.5-4.0s on hardware.
+CACHED_DUMP_MAX_SKEW_MS = 1000.0
+FRESH_DUMP_MAX_SKEW_MS = 10000.0
+
 
 def extract_foreground_package(device: AdbDevice) -> Optional[str]:
     """Retrieves current foreground package name via dumpsys window or activity."""
@@ -96,6 +102,8 @@ class CaptureService:
         self,
         action_id: str,
         session_id: str = "live_session",
+        target_element_id: Optional[str] = None,
+        stress_level: Optional[float] = None,
         device_serial: Optional[str] = None,
         app_package: Optional[str] = None,
         action_started_epoch_ms: Optional[int] = None,
@@ -146,6 +154,7 @@ class CaptureService:
         hierarchy_dump_ms: Optional[float] = None
 
         # 2. Acquire screenshot bytes
+        fresh_post_capture_dump = True
         if image_bytes_override:
             image_bytes = image_bytes_override
             fg_pkg = app_package or "com.test.mock"
@@ -161,18 +170,17 @@ class CaptureService:
             t_cap_end_mono = time.monotonic()
 
             fg_pkg = extract_foreground_package(device)
-            # Hierarchy capture with skew measurement. Skew is the gap between the
-            # moment the screenshot finished and the moment the hierarchy dump
-            # finished. Timing from before the dump would leave the dump itself
-            # (seconds on a real phone) out of the skew.
+            # Option A (IF-C2-to-C3): always request a fresh post-action hierarchy dump
+            # (max_age_s=0.0) synchronously before replying to C2's 10s barrier.
             try:
                 t_hier_start = time.monotonic()
-                raw_hierarchy = device.dump_hierarchy(max_age_s=0.5)
+                raw_hierarchy = device.dump_hierarchy(max_age_s=0.0)
                 t_hier_end = time.monotonic()
                 hierarchy_dump_ms = round((t_hier_end - t_hier_start) * 1000.0, 2)
                 dumped_at = getattr(device, "last_dump_monotonic", None)
                 if not isinstance(dumped_at, (int, float)):
                     dumped_at = t_hier_end
+                fresh_post_capture_dump = dumped_at >= t_cap_end_mono
                 skew_ms = abs(dumped_at - t_cap_end_mono) * 1000.0
             except Exception as err:
                 raw_hierarchy = None
@@ -192,11 +200,16 @@ class CaptureService:
                 warnings.append(warn_msg)
 
         # 4. Hierarchy Status & Skew Evaluation
+        max_allowed_skew_ms = (
+            FRESH_DUMP_MAX_SKEW_MS if fresh_post_capture_dump else CACHED_DUMP_MAX_SKEW_MS
+        )
         if not raw_hierarchy:
             hierarchy_status = "missing"
-        elif skew_ms > 1000.0:
+        elif skew_ms > max_allowed_skew_ms:
             hierarchy_status = "stale"
-            warnings.append(f"Inter-modality skew is {skew_ms:.1f}ms (>1000ms threshold); hierarchy marked stale")
+            warnings.append(
+                f"Inter-modality skew is {skew_ms:.1f}ms (>{max_allowed_skew_ms:.0f}ms threshold); hierarchy marked stale"
+            )
         else:
             hierarchy_status = "available"
 
@@ -231,6 +244,12 @@ class CaptureService:
             inter_modality_skew_ms=round(skew_ms, 2),
             capture_started_epoch_ms=capture_started_epoch_ms,
             capture_completed_epoch_ms=capture_completed_epoch_ms,
+            target_element_id=target_element_id,
+            stress_level=stress_level,
+            action_started_epoch_ms=action_started_epoch_ms,
+            action_completed_epoch_ms=action_completed_epoch_ms,
+            observation=observation,
+            perturbation_event_ids=perturbation_event_ids,
             warnings=warnings,
         )
         self._repo.save_capture(bundle)

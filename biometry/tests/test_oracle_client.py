@@ -80,7 +80,7 @@ def test_a_dead_oracle_never_breaks_the_loop():
 
 
 def test_notifier_attaches_app_package_and_observation_when_enabled():
-    sent = []
+    sent, timeouts = [], []
 
     class FakeResp:
         status = 202
@@ -90,19 +90,25 @@ def test_notifier_attaches_app_package_and_observation_when_enabled():
     n = OracleNotifier("http://oracle:8003/", session_id="replay-tremor-42",
                        settle_ms=0, device_serial="emu-5554",
                        app_package="com.demo.shop", include_observation=True)
+    assert n.timeout_s == 10.0  # Option A: wait up to 10s for C3 screenshot + fresh dump
     import bridge.oracle_client as oc
     orig = oc.urllib.request.urlopen
-    oc.urllib.request.urlopen = lambda req, timeout: (sent.append(req), FakeResp())[1]
+    oc.urllib.request.urlopen = lambda req, timeout: (sent.append(req), timeouts.append(timeout), FakeResp())[2]
     try:
         record = build(notify=None).act(TARGET)
         assert n(record) is True
     finally:
         oc.urllib.request.urlopen = orig
 
+    assert timeouts == [10.0]
     body = json.loads(sent[0].data.decode())
     assert body["app_package"] == "com.demo.shop"
+    assert isinstance(body["action_started_epoch_ms"], int)
     assert isinstance(body["action_completed_epoch_ms"], int)
+    assert body["action_started_epoch_ms"] <= body["action_completed_epoch_ms"]
     obs = body["observation"]
+    assert obs["gesture_type"] in {"tap", "rage_burst"}
+    assert isinstance(obs["final_point"], list) and len(obs["final_point"]) == 2
     assert obs["responded"] is True
     assert obs["ui_delay_ms"] == 12.0
     assert isinstance(obs["rage_taps"], int)

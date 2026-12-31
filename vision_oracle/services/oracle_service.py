@@ -473,6 +473,23 @@ class OracleService:
                     except Exception as tc_err:
                         logger.warning("Temporal consistency check skipped for job %s: %s", job_id, tc_err)
 
+                    # Propagate C2 action metadata onto verdict_v2 and deliver confirmed defects to C4
+                    c4_handover_info = None
+                    try:
+                        from vision_oracle.services.c4_handover import (
+                            deliver_defect_to_c4,
+                            enrich_verdict_with_capture_context,
+                        )
+                        verdict_v2 = enrich_verdict_with_capture_context(capture, verdict_v2)
+                        if verdict_v2.decision == AnalysisDecision.DEFECT_DETECTED:
+                            c4_handover_info = deliver_defect_to_c4(self._repo, capture, verdict_v2)
+                            if c4_handover_info:
+                                meta = dict(verdict_v2.metadata)
+                                meta["c4_handover"] = c4_handover_info
+                                verdict_v2 = verdict_v2.model_copy(update={"metadata": meta})
+                    except Exception as ho_err:
+                        logger.warning("C4 handover export skipped for job %s: %s", job_id, ho_err)
+
                     # Post-generation cancellation check: never publish completed verdict if job was cancelled
                     if job_id in self._cancelled_jobs:
                         self._cancelled_jobs.discard(job_id)
@@ -490,6 +507,13 @@ class OracleService:
                         state=JobState.COMPLETED,
                         completed_views=verdict_v2.coverage.completed_views,
                     )
+                    try:
+                        self._repo.update_job_c4_delivery(
+                            job_id,
+                            "delivered" if c4_handover_info else "not_applicable",
+                        )
+                    except Exception:
+                        pass
 
                     # Cache in memory ledger for legacy observers (isolated so C4 failure never fails inference)
                     try:
@@ -622,6 +646,12 @@ class OracleService:
         action_id: Optional[str] = None,
         capture_ms: float = 0.0,
         device_serial: Optional[str] = None,
+        target_element_id: Optional[str] = None,
+        app_package: Optional[str] = None,
+        stress_level: Optional[float] = None,
+        action_started_epoch_ms: Optional[int] = None,
+        action_completed_epoch_ms: Optional[int] = None,
+        observation: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Synchronously evaluates screen image and hierarchy via canonical AnalysisPipeline."""
         if isinstance(image_input, str):
@@ -638,20 +668,40 @@ class OracleService:
         image_bytes = buf.getvalue()
         width, height = pil_img.size
 
+        resolved_session = session_id or "default_session"
+        resolved_action_id = action_id or (
+            action_context if (action_context and action_context.startswith("act_")) else None
+        )
+        previous_capture_id = None
+        if resolved_action_id and session_id:
+            from vision_oracle.services.capture_service import previous_session_capture_id
+            existing_caps = self._repo.list_session_captures(resolved_session)
+            previous_capture_id = previous_session_capture_id(existing_caps, device_serial)
+
+        now_epoch_ms = int(time.time() * 1000)
         capture_id = f"cap_{uuid.uuid4().hex[:12]}"
         artifact_path, sha256_hex = self._repo.save_image_artifact(capture_id, image_bytes)
 
         bundle = CaptureBundle(
             capture_id=capture_id,
-            session_id=session_id or "default_session",
-            action_id=action_id or (action_context if (action_context and action_context.startswith("act_")) else None),
+            session_id=resolved_session,
+            action_id=resolved_action_id,
+            previous_capture_id=previous_capture_id,
             device_serial=device_serial,
+            app_package=app_package,
             width=width,
             height=height,
             image_sha256=sha256_hex,
             artifact_path=str(artifact_path),
             raw_hierarchy=raw_hierarchy,
             hierarchy_status="available" if raw_hierarchy else "missing",
+            capture_started_epoch_ms=now_epoch_ms,
+            capture_completed_epoch_ms=now_epoch_ms,
+            target_element_id=target_element_id,
+            stress_level=stress_level,
+            action_started_epoch_ms=action_started_epoch_ms,
+            action_completed_epoch_ms=action_completed_epoch_ms,
+            observation=observation,
         )
         self._repo.save_capture(bundle)
 
@@ -663,6 +713,27 @@ class OracleService:
                 image=pil_img,
                 policy=policy,
             )
+
+        if resolved_action_id and previous_capture_id:
+            try:
+                verdict_v2 = self._apply_temporal_veto(bundle, pil_img, verdict_v2)
+            except Exception as tc_err:
+                logger.warning("Temporal consistency check skipped in synchronous evaluate: %s", tc_err)
+
+        try:
+            from vision_oracle.services.c4_handover import (
+                deliver_defect_to_c4,
+                enrich_verdict_with_capture_context,
+            )
+            verdict_v2 = enrich_verdict_with_capture_context(bundle, verdict_v2)
+            if resolved_action_id and verdict_v2.decision == AnalysisDecision.DEFECT_DETECTED:
+                ho_info = deliver_defect_to_c4(self._repo, bundle, verdict_v2)
+                if ho_info:
+                    meta = dict(verdict_v2.metadata)
+                    meta["c4_handover"] = ho_info
+                    verdict_v2 = verdict_v2.model_copy(update={"metadata": meta})
+        except Exception as ho_err:
+            logger.warning("C4 handover export skipped in synchronous evaluate: %s", ho_err)
 
         verdict_v2.timings_ms["capture_ms"] = capture_ms
         verdict_v2.timings_ms["total_pipeline_ms"] = round(verdict_v2.timings_ms.get("total_pipeline_ms", 0.0) + capture_ms, 2)
@@ -755,6 +826,12 @@ class OracleService:
         device: Optional[Any] = None,
         enable_sahi: bool = False,  # tile views not validated with the current adapter (see MODEL_V2_DECISIONS.md)
         action_id: Optional[str] = None,
+        target_element_id: Optional[str] = None,
+        app_package: Optional[str] = None,
+        stress_level: Optional[float] = None,
+        action_started_epoch_ms: Optional[int] = None,
+        action_completed_epoch_ms: Optional[int] = None,
+        observation: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Captures and evaluates screen from Android device via canonical AnalysisPipeline."""
         if device is None:
@@ -763,7 +840,7 @@ class OracleService:
 
         t_cap_start = time.perf_counter()
         screenshot = device.screencap(as_pil=True)
-        xml_text = device.dump_hierarchy(max_age_s=0.5)
+        xml_text = device.dump_hierarchy(max_age_s=0.0)
         t_cap_end = time.perf_counter()
         capture_ms = round((t_cap_end - t_cap_start) * 1000.0, 2)
 
@@ -782,6 +859,12 @@ class OracleService:
             action_id=action_id,
             capture_ms=capture_ms,
             device_serial=getattr(device, "serial", None),
+            target_element_id=target_element_id,
+            app_package=app_package,
+            stress_level=stress_level,
+            action_started_epoch_ms=action_started_epoch_ms,
+            action_completed_epoch_ms=action_completed_epoch_ms,
+            observation=observation,
         )
         eval_res["oracle_result"]["metadata"]["device_serial"] = getattr(device, "serial", "unknown")
         eval_res["oracle_result"]["metadata"]["viewport_resolution"] = [

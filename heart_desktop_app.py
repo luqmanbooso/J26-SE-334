@@ -3487,18 +3487,38 @@ class HeartSimpleApp(ctk.CTk):
                 if VISION_ORACLE_AVAILABLE:
                     try:
                         oracle_service = get_oracle_service()
+                        now_epoch_ms = int(time.time() * 1000)
+                        step_elapsed_ms = int(round((time.perf_counter() - step_t0) * 1000.0))
                         v_res = oracle_service.evaluate_device(
                             serial=dev_id,
                             action_context=f"e2e_step_{step_idx+1}_{target['name']}",
                             # Link the verdict to the C2 tap that produced the screen (C3 requires the act_ prefix)
                             action_id=f"act_{e2e_session_id}_step{step_idx+1}",
                             session_id=e2e_session_id,
-                            enable_sahi=False  # tile views are not validated with the current adapter
+                            enable_sahi=False,  # tile views are not validated with the current adapter
+                            target_element_id=target["name"],
+                            app_package=active_pkg,
+                            stress_level=stress,
+                            action_started_epoch_ms=max(0, now_epoch_ms - max(0, step_elapsed_ms)),
+                            action_completed_epoch_ms=now_epoch_ms,
+                            observation={
+                                "gesture_type": "tap",
+                                "final_point": [int(act_x), int(act_y)],
+                                "hit_flag": bool(is_hit),
+                                "error_px": round(err_dist, 1),
+                                "responded": True,
+                            },
                         )
                         v2 = v_res.get("verdict_v2", {})
                         decision = v2.get("decision", "inconclusive")
                         oracle_status = decision
-                        p_defect = (v2.get("metadata") or {}).get("defect_probability")
+                        v2_meta = v2.get("metadata") or {}
+                        p_defect = v2_meta.get("defect_probability")
+                        c4_ho = v2_meta.get("c4_handover")
+                        if c4_ho and c4_ho.get("latest_trace_path"):
+                            self._append_log(
+                                f"[C3 -> C4 HANDOVER] Delivered verdict {v2.get('verdict_id')} to c4_inbox & exported C4 trace: {c4_ho['latest_trace_path']}"
+                            )
                         if decision == "defect_detected":
                             has_defect = True
                             primary = v2.get("primary_finding") or (v2.get("findings", [{}])[0] if v2.get("findings") else {})

@@ -20,6 +20,8 @@ def trigger_action_capture(payload: C2TriggerPayload):
         result = capture_svc.capture_action_evidence(
             action_id=payload.action_id,
             session_id=payload.session_id,
+            target_element_id=getattr(payload, "target_element_id", None),
+            stress_level=getattr(payload, "stress_level", None),
             device_serial=getattr(payload, "device_serial", None),
             app_package=getattr(payload, "app_package", None),
             action_started_epoch_ms=getattr(payload, "action_started_epoch_ms", None),

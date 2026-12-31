@@ -179,6 +179,12 @@ class CaptureBundle(BaseModel):
     )
     capture_started_epoch_ms: Optional[int] = Field(default=None)
     capture_completed_epoch_ms: Optional[int] = Field(default=None)
+    target_element_id: Optional[str] = Field(default=None)
+    stress_level: Optional[float] = Field(default=None)
+    action_started_epoch_ms: Optional[int] = Field(default=None)
+    action_completed_epoch_ms: Optional[int] = Field(default=None)
+    observation: Optional[Dict[str, Any]] = Field(default=None)
+    perturbation_event_ids: Optional[List[str]] = Field(default=None)
     warnings: List[str] = Field(default_factory=list)
 
 

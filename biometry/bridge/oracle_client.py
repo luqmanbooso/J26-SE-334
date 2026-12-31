@@ -26,7 +26,7 @@ class OracleNotifier:
     """Posts one C2TriggerPayload per completed action to C3's oracle."""
 
     def __init__(self, base_url, session_id="live_session", settle_ms=200.0,
-                 timeout_s=2.0, sleep=time.sleep, device_serial=None,
+                 timeout_s=10.0, sleep=time.sleep, device_serial=None,
                  app_package=None, include_observation=False):
         self.url = base_url.rstrip("/") + "/api/oracle/trigger"
         self.session_id = session_id
@@ -43,7 +43,16 @@ class OracleNotifier:
     def __call__(self, record):
         """Notify C3 that one action (tap, burst or gesture) has completed."""
         self._action_seq += 1
-        completed_epoch_ms = int(time.time() * 1000)
+        completed_epoch_ms = getattr(record, "action_completed_epoch_ms", None)
+        if completed_epoch_ms is None:
+            completed_epoch_ms = int(time.time() * 1000)
+        started_epoch_ms = getattr(record, "action_started_epoch_ms", None)
+        if started_epoch_ms is None:
+            dur_ms = int(round(
+                ((getattr(record, "delay_s", 0.0) or 0.0) * 1000.0)
+                + (getattr(record, "ui_delay_ms", 0.0) or 0.0)
+            ))
+            started_epoch_ms = max(0, int(completed_epoch_ms) - max(0, dur_ms))
         if self.settle_ms > 0:
             self.sleep(self.settle_ms / 1000.0)
         payload = {
@@ -57,11 +66,21 @@ class OracleNotifier:
         if self.app_package:
             payload["app_package"] = self.app_package
         if self.include_observation:
-            payload["action_completed_epoch_ms"] = completed_epoch_ms
+            rage_taps = int(getattr(record, "rage_taps", 0) or 0)
+            gesture_type = getattr(record, "gesture_type", None) or (
+                "rage_burst" if rage_taps > 0 else "tap"
+            )
+            final_point = getattr(record, "final_point", None)
+            if final_point is None and hasattr(record, "x") and hasattr(record, "y"):
+                final_point = [round(float(record.x), 2), round(float(record.y), 2)]
+            payload["action_started_epoch_ms"] = int(started_epoch_ms)
+            payload["action_completed_epoch_ms"] = int(completed_epoch_ms)
             payload["observation"] = {
+                "gesture_type": gesture_type,
+                "final_point": list(final_point) if final_point is not None else None,
                 "responded": bool(getattr(record, "responded", True)),
                 "ui_delay_ms": getattr(record, "ui_delay_ms", None),
-                "rage_taps": int(getattr(record, "rage_taps", 0) or 0),
+                "rage_taps": rage_taps,
                 "hit_flag": bool(getattr(record, "hit_flag", True)),
                 "cognitive_state": getattr(record, "cognitive_state", None),
                 "contended": bool(getattr(record, "contended", False)),

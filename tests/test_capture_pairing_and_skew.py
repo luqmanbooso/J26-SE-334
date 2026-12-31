@@ -35,10 +35,12 @@ def _png(color=(240, 240, 240)) -> bytes:
 class FakeDevice:
     """Stands in for common.adb.AdbDevice: a screenshot, a timed dump, a cache clock."""
 
-    def __init__(self, serial="emu-1", dump_s=0.0, cached_age_s=None):
+    def __init__(self, serial="emu-1", dump_s=0.0, cached_age_s=None, simulated_fresh_s=None):
         self.serial = serial
         self.dump_s = dump_s
         self.cached_age_s = cached_age_s
+        self.simulated_fresh_s = simulated_fresh_s
+        self.last_requested_max_age_s = None
         self._last = None
         self._png = _png()
 
@@ -49,9 +51,13 @@ class FakeDevice:
         return "mCurrentFocus=Window{1 u0 com.example.app/com.example.app.Main}"
 
     def dump_hierarchy(self, max_age_s=0.0):
+        self.last_requested_max_age_s = max_age_s
         if self.cached_age_s is not None:
             # A dump taken earlier by another caller, reused from the cache.
             self._last = time.monotonic() - self.cached_age_s
+            return XML
+        if self.simulated_fresh_s is not None:
+            self._last = time.monotonic() + self.simulated_fresh_s
             return XML
         time.sleep(self.dump_s)
         self._last = time.monotonic()
@@ -92,10 +98,45 @@ def test_old_cached_dump_is_marked_stale(env):
 
 
 def test_fresh_fast_dump_is_available(env):
-    res = env["cap"].capture_action_evidence("a1", "s_fresh", device=FakeDevice(dump_s=0.0))
+    dev = FakeDevice(dump_s=0.0)
+    res = env["cap"].capture_action_evidence("a1", "s_fresh", device=dev)
+    assert dev.last_requested_max_age_s == 0.0
     bundle = env["repo"].get_capture(res["capture_id"])
     assert bundle.hierarchy_status == "available"
     assert bundle.raw_hierarchy == XML
+
+
+def test_real_phone_two_second_fresh_dump_within_c2_barrier_stays_available(env):
+    # Option A: uiautomator dump takes ~2.4s on a real phone while C2 waits up to 10s.
+    res = env["cap"].capture_action_evidence(
+        "a1",
+        "s_fresh_2400ms",
+        target_element_id="com.example.app:id/btn_pay",
+        stress_level=0.82,
+        app_package="com.example.app",
+        action_started_epoch_ms=1767139201000,
+        action_completed_epoch_ms=1767139201350,
+        observation={"gesture_type": "tap", "final_point": [512.0, 1410.0]},
+        device=FakeDevice(simulated_fresh_s=2.4),
+    )
+    bundle = env["repo"].get_capture(res["capture_id"])
+    assert bundle.hierarchy_status == "available"
+    assert bundle.raw_hierarchy == XML
+    assert bundle.target_element_id == "com.example.app:id/btn_pay"
+    assert bundle.stress_level == pytest.approx(0.82)
+    assert bundle.action_started_epoch_ms == 1767139201000
+    assert bundle.action_completed_epoch_ms == 1767139201350
+    assert bundle.observation["gesture_type"] == "tap"
+    assert bundle.observation["final_point"] == [512.0, 1410.0]
+
+
+def test_hung_fresh_dump_past_c2_ten_second_barrier_is_marked_stale(env):
+    res = env["cap"].capture_action_evidence(
+        "a1", "s_hung_11s", device=FakeDevice(simulated_fresh_s=11.0)
+    )
+    bundle = env["repo"].get_capture(res["capture_id"])
+    assert bundle.hierarchy_status == "stale"
+    assert bundle.raw_hierarchy is None
 
 
 def test_captures_chain_to_their_previous_frame(env):
