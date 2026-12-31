@@ -8,12 +8,13 @@ the device instead of a stub.
 
 By default the run *explores*: it taps every reachable target, follows
 navigations into new screens, and uses Android Back to climb out, exhausting
-the app recursively. `--sequential` restores the old behaviour of cycling the
-first screen's targets in place (kept for parity with the ablation harness).
+the app recursively. `--sequential` is quicker and draws no map: it taps the
+buttons of the page in front in turn and moves on when a tap opens another page.
 """
 import argparse
 import atexit
 import json
+import time
 
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
@@ -25,6 +26,7 @@ from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
 from engine.caution import leave_alone
 from engine.controller import AdaptiveFeedbackController
+from engine.cycle import PageCycle
 from engine.store import SHARED_STORE, save_run
 from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
@@ -65,8 +67,8 @@ def main():
                          "when set, every completed action triggers a capture "
                          "(IF-C2-to-C3)")
     ap.add_argument("--sequential", action="store_true",
-                    help="legacy mode: cycle the initial screen's targets in "
-                         "place instead of exploring (parity with run_exp02)")
+                    help="quick mode without a map: tap the buttons of the page "
+                         "in front in turn instead of exploring")
     ap.add_argument("--scroll-pages", type=int, default=5,
                     help="how far down a list to scroll, in heights of the list; 0 = never")
     ap.add_argument("--max-depth", type=int, default=None,
@@ -235,22 +237,30 @@ def main():
               f"{'hit' if hit else 'MISS'} {label:<30}{suffix}")
 
     if args.sequential:
-        # Legacy control path: cycle the first screen's targets in place. Keeps
-        # byte-for-byte parity with the ablation harness (run_exp02) which does
-        # the same, so the two runs stay directly comparable.
-        targets = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
-        if not args.allow_risky:
-            targets, _ = leave_alone(targets)
-        if not targets:
-            raise SystemExit("no tappable elements on the current screen")
-        # Cycling a fixed list "unlimited" times is meaningless, so legacy mode
-        # keeps a concrete count (the historical default when --actions is omitted).
+        # Quick path without a map: tap the buttons of the page in front. The
+        # ablation harness (run_exp02) does the same but goes back to its page.
+        def read_targets():
+            found = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
+            return found if args.allow_risky else leave_alone(found)[0]
+
+        def return_to_app():
+            bridge.launch_package(package)
+            wait_until_usable(bridge, package)
+
+        cycle = PageCycle(lambda: foreground_activity(bridge.device),
+                          read_targets, return_to_app, package)
+        # There is no end to reach here, so this mode always has a count.
         seq_actions = args.actions if args.actions is not None else 60
-        print(f"[live] sequential over {len(targets)} targets on screen "
-              f"({seq_actions} taps)")
+        print(f"[live] sequential over the page in front ({seq_actions} taps)")
+        ref_target = None
         for i in range(seq_actions):
-            target = targets[i % len(targets)]
             try:
+                time.sleep(args.settle)     # a tap may only just be opening a page
+                target = cycle.next()
+                if target is None:
+                    controller.timeline.conditions["stopped_early"] = "a page without buttons"
+                    break
+                ref_target = ref_target or target.as_target()
                 record = controller.act(target.as_target())
             except PhoneGone as gone:
                 controller.timeline.conditions["stopped_early"] = (
@@ -258,7 +268,6 @@ def main():
                 break
             _row(i, record.cognitive_state, record.stress_s, record.ui_delay_ms,
                  record.hit_flag, target.element_id[:30], record.signal)
-        ref_target = targets[0].as_target()
         title = "Live adaptive run"
     else:
         base_signature = {"auto": structural_signature,
