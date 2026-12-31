@@ -69,10 +69,16 @@ def plot_timeline(timeline, target, title=None, path=None):
                              s=26, alpha=0.8, zorder=2, edgecolors="none")
     bottom.plot(target["x"], target["y"], "k+", markersize=13, markeredgewidth=1.8, zorder=3)
     misses = [r for r in taps if not r.hit_flag]
+    # A map or a replay sends the finger to the middle of each button; what is
+    # drawn here is the persona's aim.
+    aimed = any(getattr(r, "sent_as", "") == "centre" for r in taps)
+    if aimed:
+        bottom.set_title("Where this user aimed; the taps themselves went to the middle of each button",
+                         fontsize=10)
     if misses:
         bottom.scatter([r.x for r in misses], [r.y for r in misses],
                        facecolors="none", edgecolors="#C01919", s=70, linewidths=1.1,
-                       zorder=4, label=f"missed the target ({len(misses)})")
+                       zorder=4, label=f"{'aimed beside' if aimed else 'missed'} the target ({len(misses)})")
         bottom.legend(loc="upper right", fontsize=8)
     fig.colorbar(scatter, ax=bottom, label="stress $s$ at the moment of the tap")
     bottom.set_xlabel("x (px)")

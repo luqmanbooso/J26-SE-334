@@ -51,3 +51,39 @@ def test_build_report_no_banner_without_sidecar(tmp_path):
     build_report(str(tl))
     doc = (tmp_path / "map_report.html").read_text(encoding="utf-8")
     assert 'class="banner' not in doc
+
+
+def _report(tmp_path, **tap):
+    tl = tmp_path / "t_timeline.json"
+    tl.write_text(json.dumps({**_TL, "records": [{**_TL["records"][0], **tap}]}), encoding="utf-8")
+    build_report(str(tl))
+    return (tmp_path / "t_report.html").read_text(encoding="utf-8")
+
+
+def test_a_replay_is_not_said_to_show_where_the_taps_landed(tmp_path):
+    """Its taps went to the middle of the button; the report draws the persona's aim."""
+    replayed, live = _report(tmp_path, sent_as="centre"), _report(tmp_path)
+    assert "Where this user aimed" in replayed and "Aim, not touch" in replayed
+    assert "Where taps landed" not in replayed
+    assert "Where taps landed" in live and "Aim, not touch" not in live
+    assert "__SPATIAL_TAB__" not in replayed + live and "__AIM_NOTE__" not in replayed + live
+
+
+def test_the_figure_of_a_replay_says_the_same():
+    import pytest
+    pytest.importorskip("matplotlib")
+    from engine.controller import ActionRecord, StressTimeline
+    from engine.visualise import plot_timeline
+
+    def words(sent_as):
+        record = ActionRecord(
+            target_element_id="A", x=1.0, y=1.0, hit_flag=False, error_px=9.0, delay_s=0.1,
+            hesitation_s=0.0, rage_taps=0, stress_s=0.2, cognitive_state="calm",
+            provocation=0.0, ui_delay_ms=20.0, responded=True, contended=False, t_ms=1.0,
+            sent_as=sent_as)
+        lower = plot_timeline(StressTimeline("r", records=[record]),
+                              {"x": 50, "y": 50, "width": 20, "height": 20}).axes[1]
+        return lower.get_title() + " | " + lower.get_legend().get_texts()[0].get_text()
+
+    assert "went to the middle" in words("centre") and "aimed beside" in words("centre")
+    assert words("") == " | missed the target (1)"

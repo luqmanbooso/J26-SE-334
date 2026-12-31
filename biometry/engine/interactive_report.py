@@ -140,11 +140,20 @@ def build_report(timeline_json_path, out_html_path=None, threshold=HIGH_STRESS,
     doc = _TEMPLATE.replace("__TITLE__", title)
     doc = doc.replace("__PLOTLY_SCRIPT__", _plotly_script_tag())
     doc = doc.replace("__BANNER__", _reliability_banner(reliability))
+    # In a map or a replay the finger goes to the middle of each button, so the
+    # points and misses in this report are the persona's aim, not the touches.
+    aimed = any(r.get("sent_as") == "centre" for r in taps)
+    doc = doc.replace("__SPATIAL_TAB__", "Where this user aimed" if aimed else "Where taps landed")
+    doc = doc.replace("__AIM_NOTE__", _AIM_NOTE if aimed else "")
     doc = doc.replace("__PAYLOAD__", payload)
 
     with open(out_html_path, "w", encoding="utf-8") as fh:
         fh.write(doc)
     return out_html_path
+
+
+_AIM_NOTE = """<div class="hint"><b>Aim, not touch:</b> this run followed a map, so the finger was sent to
+     the middle of every button. The positions, errors and misses here show where this user would have touched.</div>"""
 
 
 _TEMPLATE = r"""<!doctype html>
@@ -208,11 +217,12 @@ __PLOTLY_SCRIPT__
   <div class="card">
     <div class="chart-toggle">
       <button id="tab-stress" class="tab active" onclick="showChart('stress')">Stress over taps</button>
-      <button id="tab-spatial" class="tab" onclick="showChart('spatial')">Where taps landed</button>
+      <button id="tab-spatial" class="tab" onclick="showChart('spatial')">__SPATIAL_TAB__</button>
     </div>
     <div id="chart"></div>
     <div id="chart2" style="display:none"></div>
   </div>
+  __AIM_NOTE__
   <div class="hint">Hover a tap to see what it aimed at and why stress moved.
      Click a <b style="color:#dc2626">red stress band</b> (or any marker) to list the taps that drove that episode.</div>
   <h2 id="tbl-title">Taps driving stress</h2>
