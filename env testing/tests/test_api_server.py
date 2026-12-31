@@ -513,6 +513,8 @@ def test_orchestrator_live_gfxinfo_parsing(monkeypatch):
     orch.adb.is_simulated = False
 
     def fake_shell(cmd, *args, **kwargs):
+        if cmd.startswith("pidof"):
+            return "12345"
         if "gfxinfo" in cmd:
             return (
                 "Total frames rendered: 120\n"
@@ -531,6 +533,24 @@ def test_orchestrator_live_gfxinfo_parsing(monkeypatch):
     assert telem["ui_delay_ms"] == 42.0
     assert telem["fps"] == 48.0
     assert telem["error_count"] >= 1
+    assert telem["app_alive"] is True
+
+
+def test_orchestrator_live_telemetry_reports_killed_app(monkeypatch):
+    from orchestrator import PerturbationOrchestrator
+    orch = PerturbationOrchestrator(force_simulation=True)
+    orch.adb.is_simulated = False
+    calls = []
+
+    def fake_shell(cmd, *args, **kwargs):
+        calls.append(cmd)
+        return ""  # pidof finds no process: the app was killed (e.g. by LMK)
+
+    monkeypatch.setattr(orch.adb, "run_shell", fake_shell)
+    telem = orch.sample_app_telemetry("com.example.app")
+    assert telem["app_alive"] is False
+    assert telem["fps"] is None and telem["ui_delay_ms"] is None
+    assert not any("gfxinfo" in c for c in calls)
 
 
 def test_mann_whitney_u_separates_distributions():

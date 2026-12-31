@@ -1,4 +1,5 @@
 import os
+import re
 import shlex
 import shutil
 import socket
@@ -111,6 +112,21 @@ class ADBClient:
 
     def connect(self, device_id: Optional[str] = None) -> bool:
         """Explicitly switch or re-evaluate live ADB connection to given device."""
+        # Close any stale persistent shell/emulator sockets from a previous target
+        with self._shell_lock:
+            if self._shell_proc is not None:
+                try:
+                    self._shell_proc.kill()
+                except Exception:
+                    pass
+                self._shell_proc = None
+        with self._emu_lock:
+            if self._emu_sock is not None:
+                try:
+                    self._emu_sock.close()
+                except Exception:
+                    pass
+                self._emu_sock = None
         if device_id:
             self.device_id = device_id
         self.is_simulated = False
@@ -220,7 +236,10 @@ class ADBClient:
                     try:
                         proc = self._ensure_persistent_shell()
                         assert proc.stdin is not None and proc.stdout is not None
-                        proc.stdin.write(f"{shell_cmd}; echo {marker}\n")
+                        # Marker on its own line: valid after any command, including ones
+                        # ending in '&' or ';' ("cmd &; echo" is a syntax error that used to
+                        # stall the pipe for the 8 s deadline and drop the command).
+                        proc.stdin.write(f"{shell_cmd}\necho {marker}\n")
                         proc.stdin.flush()
                         out_lines: List[str] = []
                         deadline = time.monotonic() + 8.0
@@ -256,13 +275,24 @@ class ADBClient:
         finally:
             self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
 
+    @staticmethod
+    def is_emulator_serial(dev_id: Optional[str]) -> bool:
+        """Returns True for emulator serials including TCP-bridged 127.0.0.1:5555 / localhost:5555."""
+        if not dev_id:
+            return True
+        s = str(dev_id).strip()
+        return s.startswith("emulator-") or s in ("127.0.0.1:5555", "localhost:5555")
+
     def _send_tcp_emu_cmd(self, emu_cmd: str) -> Optional[str]:
         """Dispatches an emulator console command over persistent TCP socket (<15ms latency)."""
         dev_id = self.device_id or "emulator-5554"
-        if not dev_id.startswith("emulator-"):
+        if not self.is_emulator_serial(dev_id):
             return None
         try:
-            port = int(dev_id.split("-")[1])
+            if str(dev_id) in ("127.0.0.1:5555", "localhost:5555"):
+                port = 5554
+            else:
+                port = int(str(dev_id).split("-")[1])
         except Exception:
             return None
 
@@ -464,6 +494,50 @@ class ADBClient:
             "message": res
         }
 
+    def _read_live_state(self) -> Dict[str, Any]:
+        """Reads battery, network, theme, rotation and locale from the real device in one shell call.
+
+        Live mode used to return the simulator's placeholder dict (100% battery, Mountain View
+        GPS) whatever the device was doing. Fields that cannot be read are left out, not guessed.
+        """
+        sep = "__HRT_SEP__"
+        out = self.run_shell(
+            f"dumpsys battery; echo {sep}; settings get global airplane_mode_on; echo {sep}; "
+            f"cmd uimode night; echo {sep}; settings get system user_rotation; echo {sep}; "
+            f"cmd locale get-device-locale 2>/dev/null; echo {sep}; settings get system font_scale"
+        )
+        parts = [p.strip() for p in (out or "").split(sep)]
+        while len(parts) < 6:
+            parts.append("")
+        battery, airplane, night, rotation, locale, font = parts[:6]
+        state: Dict[str, Any] = {"source": "device"}
+
+        def _field(name: str) -> Optional[str]:
+            m = re.search(rf"^\s*{name}:\s*(\S+)", battery, re.MULTILINE)
+            return m.group(1) if m else None
+
+        level, temp = _field("level"), _field("temperature")
+        if level and level.isdigit():
+            state["battery_level"] = int(level)
+        if temp and temp.lstrip("-").isdigit():
+            state["battery_temp"] = int(temp)
+        plugged = [_field(f"{k} powered") for k in ("AC", "USB", "Wireless")]
+        if any(v is not None for v in plugged):
+            state["battery_unplugged"] = not any(v == "true" for v in plugged)
+        if airplane in ("0", "1"):
+            state["network_mode"] = "offline" if airplane == "1" else "online"
+        if "Night mode:" in night:
+            state["dark_mode"] = night.split(":", 1)[1].strip() == "yes"
+        if rotation.isdigit():
+            state["orientation"] = int(rotation)
+        if locale and " " not in locale:
+            state["locale"] = locale
+        try:
+            state["font_scale"] = float(font)
+        except ValueError:
+            pass
+        return state
+
     def get_device_info(self) -> Dict[str, Any]:
         """Returns live device status metadata."""
         if not self.is_simulated and self.device_id:
@@ -478,7 +552,7 @@ class ADBClient:
                 "device_id": self.device_id,
                 "is_simulated": False,
                 "target_model": model_str,
-                "state": self.simulated_state
+                "state": self._read_live_state(),
             }
 
         return {

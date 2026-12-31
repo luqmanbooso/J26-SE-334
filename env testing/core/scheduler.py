@@ -1,7 +1,17 @@
 import asyncio
+import inspect
 import time
 import threading
 from typing import Callable, Dict, List, Any, Optional
+
+
+def _accepts_context(fn: Callable[..., Any]) -> bool:
+    """True when fn takes `_context` or **kwargs; stressor methods take neither."""
+    try:
+        params = inspect.signature(fn).parameters.values()
+    except (TypeError, ValueError):
+        return False
+    return any(p.name == "_context" or p.kind is inspect.Parameter.VAR_KEYWORD for p in params)
 
 
 class PerturbationScheduler:
@@ -23,6 +33,7 @@ class PerturbationScheduler:
         action_fn: Callable[..., Any],
         params: Dict[str, Any],
         delay_sec: float = 0.0,
+        name: Optional[str] = None,
     ) -> None:
         """Registers a perturbation hook to fire at a specific semantic test step."""
         step_key = semantic_step.upper()
@@ -30,7 +41,42 @@ class PerturbationScheduler:
             "action": action_fn,
             "params": params,
             "delay": delay_sec,
+            "name": name or getattr(action_fn, "__name__", "hook"),
         })
+
+    def armed_steps(self) -> Dict[str, List[Dict[str, Any]]]:
+        """Named steps with the hooks waiting on them (action name, params, delay)."""
+        return {
+            step: [{"action": h["name"], "params": h["params"], "delay_sec": h["delay"]} for h in hooks]
+            for step, hooks in self.stage_hooks.items()
+        }
+
+    def trigger_step_detailed(self, semantic_step: str, context: Optional[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
+        """Fires the hooks registered for a step and reports each one's outcome and dispatch time."""
+        step_key = semantic_step.upper()
+        report: List[Dict[str, Any]] = []
+        for hook in self.stage_hooks.get(step_key, []):
+            if hook["delay"] > 0:
+                time.sleep(hook["delay"])
+            fn = hook["action"]
+            params = dict(hook["params"])
+            if context and _accepts_context(fn):
+                params["_context"] = context
+            t0 = time.perf_counter()
+            try:
+                result = fn(**params)
+                status = "APPLIED" if result is not False else "FAILED"
+            except Exception as e:
+                result, status = None, f"ERROR: {e}"
+                print(f"[Scheduler Error] Hook failure at step '{step_key}': {str(e)}")
+            report.append({
+                "action": hook["name"],
+                "params": hook["params"],
+                "status": status,
+                "dispatch_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "result": result,
+            })
+        return report
 
     def trigger_step(self, semantic_step: str, context: Optional[Dict[str, Any]] = None) -> List[Any]:
         """Dispatches perturbations registered for the given semantic step synchronously."""
@@ -41,17 +87,9 @@ class PerturbationScheduler:
             return results
 
         print(f"[Scheduler] Executing {len(hooks)} perturbation hook(s) for semantic step: '{step_key}'")
-        for hook in hooks:
-            if hook["delay"] > 0:
-                time.sleep(hook["delay"])
-            try:
-                fn = hook["action"]
-                params = dict(hook["params"])
-                if context:
-                    params["_context"] = context
-                results.append(fn(**params))
-            except Exception as e:
-                print(f"[Scheduler Error] Hook failure at step '{step_key}': {str(e)}")
+        for entry in self.trigger_step_detailed(semantic_step, context):
+            if not str(entry["status"]).startswith("ERROR"):
+                results.append(entry["result"])
         return results
 
     async def trigger_step_async(
@@ -70,7 +108,7 @@ class PerturbationScheduler:
                 await asyncio.sleep(hook["delay"])
             fn = hook["action"]
             params = dict(hook["params"])
-            if context:
+            if context and _accepts_context(fn):
                 params["_context"] = context
             if asyncio.iscoroutinefunction(fn):
                 return await fn(**params)
@@ -95,7 +133,7 @@ class PerturbationScheduler:
             action_name = str(entry.get("action", ""))
             fn = entry.get("callable") or registry.get(action_name)
             params = dict(entry.get("params") or {})
-            if context:
+            if context and callable(fn) and _accepts_context(fn):
                 params["_context"] = context
             t0 = time.perf_counter()
             status = "SKIPPED_UNKNOWN_ACTION"

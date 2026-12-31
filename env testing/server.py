@@ -754,6 +754,19 @@ class DarkModePayload(BaseModel):
 class FontScalePayload(BaseModel):
     scale: float = 1.3
 
+class InterruptionSchedulePayload(BaseModel):
+    kinds: Optional[List[str]] = None          # call, sms, background, trim, battery, airplane
+    interruption_type: Optional[str] = None    # or a profile-style type, e.g. "Incoming Call, Low Battery"
+    per_minute: float = 2.0
+    package_name: Optional[str] = None
+    pattern: str = "uniform"                   # uniform | poisson
+    seed: Optional[int] = None
+    duration_sec: Optional[float] = None
+
+class LocalePayload(BaseModel):
+    locale: str = "ar-EG"
+    package_name: Optional[str] = None
+
 class BrightnessPayload(BaseModel):
     level: int = 20
 
@@ -766,6 +779,14 @@ class TimelinePayload(BaseModel):
 
 class StepPayload(BaseModel):
     step: str = "MID_TRANSACTION"
+    context: Optional[Dict[str, Any]] = None
+
+class ArmProfilePayload(BaseModel):
+    profile: Dict[str, Any]
+
+class MonitorStartPayload(BaseModel):
+    package: str
+    interval_sec: float = 2.0
 
 class SignalsPayload(BaseModel):
     fps: float = 24.0
@@ -782,9 +803,17 @@ def set_cpu_stressor(payload: CpuStressorPayload):
 @app.post("/api/stressor/hardware/ram")
 def set_ram_stressor(payload: RamStressorPayload):
     t0 = time.time()
-    orchestrator.system.set_ram_pressure(payload.ram_pct, payload.package)
+    orchestrator.system.set_ram_pressure(payload.ram_pct, payload.package, trim_level=payload.trim_level)
     elapsed = round((time.time() - t0) * 1000, 2)
-    return {"status": "APPLIED", "ram_pct": payload.ram_pct, "trim_level": payload.trim_level, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+    applied_level = orchestrator.system.normalize_trim_level(payload.trim_level)
+    return {
+        "status": "APPLIED",
+        "ram_pct": payload.ram_pct,
+        "trim_level": applied_level or payload.trim_level,
+        "allocated_mb": orchestrator.system.current_state.get("ram_held_mb"),
+        "latency_ms": elapsed,
+        "rq1_pass": elapsed < 100.0,
+    }
 
 @app.post("/api/stressor/hardware/thermal")
 def set_thermal_stressor(payload: ThermalStressorPayload):
@@ -841,6 +870,25 @@ def set_network_handoff(payload: HandoverPayload):
         orchestrator.network.simulate_handover("data_only", "wifi_only", 0.5)
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "handoff": payload.handoff_type, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+
+@app.post("/api/stressor/interruption/schedule")
+def start_interruption_schedule(payload: InterruptionSchedulePayload):
+    """interruptionFreq: fires per_minute interruptions repeatedly until stopped, reset or duration_sec."""
+    kinds = payload.kinds or payload.interruption_type or "call"
+    state = orchestrator.interruption.start_interruption_schedule(
+        kinds, payload.per_minute, payload.package_name, payload.pattern, payload.seed, payload.duration_sec)
+    if not state.get("running"):
+        last = orchestrator.logger.events[-1] if orchestrator.logger.events else {}
+        raise HTTPException(status_code=422, detail=(last.get("parameters") or {}).get("error", "schedule not started"))
+    return {"status": "SCHEDULED", **state}
+
+@app.post("/api/stressor/interruption/schedule/stop")
+def stop_interruption_schedule():
+    return {"status": "STOPPED", **orchestrator.interruption.stop_interruption_schedule()}
+
+@app.get("/api/stressor/interruption/schedule")
+def get_interruption_schedule():
+    return orchestrator.interruption.get_interruption_schedule()
 
 @app.post("/api/stressor/interruption/call")
 def set_interruption_call(payload: CallPayload):
@@ -912,6 +960,19 @@ def set_context_brightness(payload: BrightnessPayload):
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "brightness": max(0, min(255, int(payload.level))), "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
+@app.post("/api/stressor/context/locale")
+def set_context_locale(payload: LocalePayload):
+    """Switches device locale (Android 16+) or one app's locale (package_name, Android 13+)."""
+    t0 = time.time()
+    ok = orchestrator.context.set_locale(payload.locale, payload.package_name)
+    elapsed = round((time.time() - t0) * 1000, 2)
+    if not ok:
+        raise HTTPException(status_code=422, detail=(
+            f"Locale '{payload.locale}' was not applied. Use a BCP 47 tag; device-wide changes need "
+            "Android 16+, otherwise pass package_name (Android 13+)."))
+    return {"status": "APPLIED", "locale": payload.locale, "package_name": payload.package_name,
+            "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+
 @app.post("/api/stressor/context/gps")
 def set_context_gps(payload: GpsPayload):
     t0 = time.time()
@@ -936,11 +997,29 @@ async def run_scheduler_timeline(payload: TimelinePayload):
         "dispatched": dispatched,
     }
 
+@app.post("/api/scheduler/arm")
+def arm_scheduler_profile(payload: ArmProfilePayload):
+    """FR-C1-05: binds a profile's step-tagged actions to named test steps (fired by trigger_step)."""
+    try:
+        result = orchestrator.arm_profile(payload.profile)
+    except ProfileValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
+    return {"status": "ARMED", **result}
+
+@app.get("/api/scheduler/armed")
+def get_armed_steps():
+    return {"armed_steps": orchestrator.scheduler.armed_steps()}
+
 @app.post("/api/scheduler/trigger_step")
 def trigger_scheduler_step(payload: StepPayload):
     t0 = time.time()
-    # Trigger compound perturbation corresponding to step
     step_key = payload.step.upper()
+    # Steps armed from a profile (POST /api/scheduler/arm) take precedence over the built-in demo presets.
+    if step_key in orchestrator.scheduler.stage_hooks:
+        fired = orchestrator.trigger_step(step_key, payload.context)
+        elapsed = round((time.time() - t0) * 1000, 2)
+        return {"status": "STEP_FIRED", "step": step_key, "source": "armed_profile", "fired": fired["fired"],
+                "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
     if step_key == "MID_TRANSACTION":
         orchestrator.system.set_cpu_load(85)
         orchestrator.network.inject_latency(1250)
@@ -956,8 +1035,8 @@ def trigger_scheduler_step(payload: StepPayload):
         orchestrator.system.set_battery(3, unplugged=True)
 
     elapsed = round((time.time() - t0) * 1000, 2)
-    orchestrator.logger.record("SCHEDULER", "STEP_HOOK_FIRED", {"step": step_key, "elapsed_ms": elapsed})
-    return {"status": "STEP_FIRED", "step": step_key, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
+    orchestrator.logger.record("SCHEDULER", "STEP_HOOK_FIRED", {"step": step_key, "elapsed_ms": elapsed, "source": "builtin_preset"})
+    return {"status": "STEP_FIRED", "step": step_key, "source": "builtin_preset", "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/scheduler/evaluate_signals")
 def evaluate_runtime_signals(payload: SignalsPayload):
@@ -975,22 +1054,41 @@ def get_app_runtime_telemetry(package: Optional[str] = None):
     """Samples live Android app responsiveness telemetry (FR-C1-07): gfxinfo FPS, jank, p95 UI delay & logcat errors."""
     return orchestrator.sample_app_telemetry(package_name=package)
 
+@app.post("/api/telemetry/monitor/start")
+def start_app_monitor(payload: MonitorStartPayload):
+    """FR-C1-07: samples the app every interval (min 2 s, FR-C1-08) into the environment timeline for C2/C3."""
+    return orchestrator.start_app_monitor(payload.package, payload.interval_sec)
+
+@app.post("/api/telemetry/monitor/stop")
+def stop_app_monitor():
+    return orchestrator.stop_app_monitor()
+
+@app.get("/api/telemetry/monitor")
+def get_app_monitor(limit: int = 60):
+    """Latest windowed app-response sample plus recent history (poll this from C2/C3)."""
+    return orchestrator.get_app_monitor(limit=limit)
+
+@app.post("/api/attribution/from_monitor")
+def attribute_monitor_failures():
+    """Attributes failures the app monitor observed (ANR, dead process, fatal errors) to stressors."""
+    failures = orchestrator.failures_from_monitor()
+    if not failures:
+        return {"total_failures_analyzed": 0, "attributed_failures_count": 0, "attributions": []}
+    return orchestrator.correlate_failures(failures)
+
 @app.get("/api/research/benchmark_data")
 def get_research_benchmark_data():
+    # Only measured data is served: no placeholder numbers that could be mistaken for results.
     res_path = os.path.join(RESULTS_DIR, "experiment_results.json")
-    if os.path.exists(res_path):
-        try:
-            with open(res_path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            pass
-    return {
-        "1_baseline_nominal": {"mean_latency_ms": 66.3, "p95_latency_ms": 91.3, "mean_fps": 58.5, "jank_frame_drop_pct": 2.5, "failure_rate_pct": 0.0},
-        "2_network_degradation": {"mean_latency_ms": 1334.4, "p95_latency_ms": 1715.8, "mean_fps": 53.4, "jank_frame_drop_pct": 11.0, "failure_rate_pct": 13.3},
-        "3_hardware_starvation": {"mean_latency_ms": 178.7, "p95_latency_ms": 225.3, "mean_fps": 31.7, "jank_frame_drop_pct": 47.2, "failure_rate_pct": 16.7},
-        "4_interruption_burst": {"mean_latency_ms": 112.8, "p95_latency_ms": 144.8, "mean_fps": 46.1, "jank_frame_drop_pct": 23.2, "failure_rate_pct": 20.0},
-        "5_compound_multi_factor": {"mean_latency_ms": 1816.8, "p95_latency_ms": 2400.0, "mean_fps": 23.0, "jank_frame_drop_pct": 61.7, "failure_rate_pct": 53.3}
-    }
+    if not os.path.exists(res_path):
+        raise HTTPException(status_code=404, detail=(
+            "No benchmark results yet. Run run_corpus_benchmark.py or "
+            "experiment_perturbation_impact.py to generate results/experiment_results.json."))
+    try:
+        with open(res_path, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError) as exc:
+        raise HTTPException(status_code=500, detail=f"experiment_results.json is unreadable: {exc}")
 
 if __name__ == "__main__":
     import uvicorn
