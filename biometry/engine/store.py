@@ -49,7 +49,10 @@ def _iso(epoch_ms):
 
 
 def save_to_store(timeline, path=SHARED_STORE, app_package=None):
-    """Add one run to the database; returns its number there."""
+    """Add one run to the database; returns its number there.
+
+    The columns hold the touch the app received; `record_json` also has the
+    persona's own, which differs in a map or a replay."""
     doc = timeline.to_dict()
     records = doc["records"]
     Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -63,11 +66,12 @@ def save_to_store(timeline, path=SHARED_STORE, app_package=None):
              json.dumps(doc["conditions"]))).lastrowid
         db.executemany(
             "INSERT INTO c2_actions VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            [(run, n, _iso(r["completed_epoch_ms"]), r["gesture"], r["x"], r["y"],
-              r["end_x"], r["end_y"], r["target_element_id"],
-              None if r["gesture"] == "none" else int(r["hit_flag"]),
+            [(run, n, _iso(r["completed_epoch_ms"]), r["gesture"], *a.sent_start,
+              *(a.sent_end if r["gesture"] == "swipe" else (None, None)),
+              r["target_element_id"],
+              None if r["gesture"] == "none" else int(a.sent_hit),
               r["stress_s"], r["cognitive_state"], r["signal"], json.dumps(r))
-             for n, r in enumerate(records)])
+             for n, (r, a) in enumerate(zip(records, timeline.records))])
     return run
 
 
@@ -78,15 +82,15 @@ def to_trace(timeline, app_package=None):
     becomes the failure; a run without one has steps and no failure.
     """
     steps, failure = [], None
-    for r in timeline.to_dict()["records"]:
+    for a, r in zip(timeline.records, timeline.to_dict()["records"]):
         if r["gesture"] == "none" or r["completed_epoch_ms"] is None:
             continue
         step = {"timestamp": _iso(r["completed_epoch_ms"]), "action": r["gesture"],
-                "text": r["target_element_id"], "x": r["x"], "y": r["y"],
+                "text": r["target_element_id"], "x": a.sent_start[0], "y": a.sent_start[1],
                 "stress_s": r["stress_s"], "cognitive_state": r["cognitive_state"],
                 "signal": r["signal"]}
         if r["gesture"] == "swipe":
-            step.update(end_x=r["end_x"], end_y=r["end_y"])
+            step.update(end_x=a.sent_end[0], end_y=a.sent_end[1])
         steps.append(step)
         if r["faults"]:
             fault = r["faults"][0]

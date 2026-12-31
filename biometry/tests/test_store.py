@@ -126,3 +126,36 @@ def test_a_broken_database_does_not_lose_the_run(controller, tmp_path, capsys):
     bad.write_text("this is not a database, only text that is long enough to be read as one")
     save_run(three_actions(controller), str(tmp_path / "run"), store=bad)
     assert (tmp_path / "run_timeline.json").exists() and "NOT saved" in capsys.readouterr().out
+
+
+def test_a_replay_reports_the_touch_the_app_received(controller, tmp_path):
+    """In a replay the finger goes to the mapped place, whatever the persona aimed at."""
+    from bridge.oracle_client import OracleNotifier
+    controller.land_taps = True
+    tap = next(r for r in (controller.act(TARGET) for _ in range(500)) if not r.hit_flag)
+    controller.timeline.records[:] = [tap]
+    swipe = controller.swipe(540, 1800, 540, 900, label="list",
+                             mapped_path=[(500, 1700, 0.0), (510, 1000, 300.0)])
+    assert (tap.x, tap.y) != (540, 1200) and (swipe.end_x, swipe.end_y) != (510, 1000)
+
+    steps = to_trace(controller.timeline)["steps"]
+    assert (steps[0]["x"], steps[0]["y"]) == (540, 1200)
+    assert [steps[1][k] for k in ("x", "y", "end_x", "end_y")] == [500, 1700, 510, 1000]
+    save_to_store(controller.timeline, tmp_path / "s.db")
+    with closing(sqlite3.connect(tmp_path / "s.db")) as db:
+        rows = db.execute("SELECT x, y, end_x, end_y, hit_flag FROM c2_actions ORDER BY n").fetchall()
+        own = json.loads(db.execute("SELECT record_json FROM c2_actions WHERE n=0").fetchone()[0])
+    assert rows[0] == (540, 1200, None, None, 1) and rows[1][:4] == (500, 1700, 510, 1000)
+    assert (own["x"], own["y"], own["hit_flag"]) == (tap.x, tap.y, False)   # the persona's is kept
+
+    sent = []
+    import urllib.request
+    real, urllib.request.urlopen = urllib.request.urlopen, lambda req, timeout: sent.append(
+        json.loads(req.data)["observation"]) or (_ for _ in ()).throw(OSError())
+    try:
+        notify = OracleNotifier("http://c3", settle_ms=0)
+        notify(tap), notify(swipe)
+    finally:
+        urllib.request.urlopen = real
+    assert sent[0]["final_point"] == {"x": 540, "y": 1200} and sent[0]["hit"] is True
+    assert sent[1]["final_point"] == {"x": 510, "y": 1000}

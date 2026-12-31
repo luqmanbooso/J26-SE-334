@@ -73,10 +73,8 @@ class OracleNotifier:
             "observation": {
                 "schema_version": SCHEMA_VERSION,
                 "gesture_type": record.gesture,
-                "final_point": ({"x": record.end_x, "y": record.end_y}
-                                if record.gesture == "swipe"
-                                else {"x": record.x, "y": record.y}),
-                "hit": record.hit_flag,
+                "final_point": dict(zip("xy", record.sent_end)),
+                "hit": record.sent_hit,
                 "repeat_taps": record.rage_taps,
                 "cognitive_state": record.cognitive_state,
                 "app_signal": record.signal,

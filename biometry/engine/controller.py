@@ -62,6 +62,25 @@ class ActionRecord:
                               # tap: "centre" if it went there instead of to x, y
     sent_path: list = None    # the (x, y, t_ms) points sent, if they are not simply x, y
 
+    # x, y and hit_flag are the persona's own gesture. A map or a replay sends
+    # another one, and that is the one the app, C3 and C4 have to be told about.
+    @property
+    def sent_start(self):
+        """Where the finger really went down."""
+        return tuple(self.sent_path[0][:2]) if self.sent_path else (self.x, self.y)
+
+    @property
+    def sent_end(self):
+        """Where the finger really came up."""
+        if self.sent_path:
+            return tuple(self.sent_path[-1][:2])
+        return (self.end_x, self.end_y) if self.gesture == "swipe" else (self.x, self.y)
+
+    @property
+    def sent_hit(self):
+        """Whether the touch that was really sent was on its target."""
+        return self.hit_flag or self.sent_as == "centre"
+
 
 @dataclass
 class StressTimeline:
