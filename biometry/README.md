@@ -26,10 +26,10 @@ read the screen -> pick a target -> distort the touch by the current stress -> s
 | FR4 touch scatter (FFitts, rotated to the movement direction) | `models/spatial.py` |
 | FR5 delays, hesitation, rage taps, touch duration | `models/timing.py` |
 | FR6 curved swipes with tremor, overshoot and early release | `models/gesture.py`, `engine/scrolling.py` |
-| FR7 touches by coordinate, never by element | `bridge/adb_bridge.py`, `bridge/gesture_driver.py` |
+| FR7 touches by coordinate, never by element | `engine/events.py`, `bridge/adb_bridge.py`, `bridge/gesture_driver.py` |
 | FR8 stress driven by how the app responds | `bridge/frame_probe.py`, `bridge/fault_monitor.py`, `engine/controller.py` |
 | FR9 action-complete trigger for Component 3 | `bridge/oracle_client.py` |
-| FR10 run log, shared database, trace for Component 4 | `engine/events.py`, `engine/store.py` |
+| FR10 run log, shared database, trace for Component 4 | `engine/controller.py`, `engine/store.py` |
 | FR11 same seed, same touches | one seed for hand and mind, `models/profiles.py` |
 
 Two points differ from the proposal's wording. FR7 names Appium; touches go out over ADB instead.
@@ -45,6 +45,9 @@ as agreed with Component 1's owner.
   `run_simulated_exp02.py` produces simulated data; its output is not a result.
 - An app that answers a tap at once and then waits for the network without drawing anything looks
   finished to the probe.
+- A replay sends its taps to the centre of each button, so that it stays on the mapped path. The log
+  holds where the persona would have touched and says `sent_as: centre`. `--raw-taps` sends the
+  persona's own taps instead, which may leave the path.
 - Exploring is slow on a real phone, because reading the screen takes seconds. Map once, then replay.
 - Touch pressure is out of scope.
 

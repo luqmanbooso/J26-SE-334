@@ -131,6 +131,17 @@ def test_a_tap_says_it_is_a_tap():
     assert r.gesture == "tap" and r.end_x is None and r.sent_path is None
 
 
+def test_a_replayed_tap_says_that_it_went_to_the_centre():
+    """The record keeps the persona's own point; without this note a reader
+    would take it for the point that was touched."""
+    sent = []
+    c, _, _ = controller(stress=0.9, land_taps=True)
+    c.dispatch = lambda x, y, d: sent.append((x, y))
+    r = c.act({"id": "b", "x": 500, "y": 900, "width": 50, "height": 50})
+    assert set(sent) == {(500, 900)} and (r.x, r.y) != (500, 900)
+    assert (r.sent_as, r.sent_path) == ("centre", [[500, 900, 0.0]])
+
+
 def test_replay_scrolls_the_mapped_distance_and_records_the_personas_own():
     c, b, _ = controller(stress=0.9, land_taps=True)
     r = c.swipe(500, 1800, 500, 900, mapped_path=[list(p) for p in PATH])

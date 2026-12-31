@@ -58,8 +58,9 @@ class ActionRecord:
     end_x: float = None       # where the swipe ended (None for a tap)
     end_y: float = None
     note: str = ""            # why an action was inconclusive
-    sent_as: str = ""         # "curve", or "straight" if only the endpoints were sent
-    sent_path: list = None    # the (x, y, t_ms) points sent to the device
+    sent_as: str = ""         # swipe: "curve", or "straight" if only the endpoints were sent;
+                              # tap: "centre" if it went there instead of to x, y
+    sent_path: list = None    # the (x, y, t_ms) points sent, if they are not simply x, y
 
 
 @dataclass
@@ -166,6 +167,8 @@ class AdaptiveFeedbackController:
             movement_s=tap.get("movement", 0.0),
             touch_ms=(round(touches[0] * 1000.0, 1)
                       if getattr(self.dispatch, "holds", False) else None),
+            sent_as="centre" if self.land_taps else "",
+            sent_path=[[disp_x, disp_y, 0.0]] if self.land_taps else None,
             started_epoch_ms=started_ms,
             completed_epoch_ms=completed_ms,
             **mind,
