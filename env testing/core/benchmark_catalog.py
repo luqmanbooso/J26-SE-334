@@ -37,7 +37,7 @@ FDROID_CORPUS_25: List[Dict[str, str]] = [
 
 # Stress scenarios written by the C1 author: which stressor to try on which app, and the kind of
 # failure it is meant to provoke. They are hypotheses to test. They are NOT entries of the Themis
-# benchmark (Su et al., ESEC/FSE 2021), whose 52 bugs have not been acquired by this project.
+# benchmark (Su et al., ESEC/FSE 2021); those are replayed by evaluation/themis_replay_experiment.py.
 STRESS_SCENARIOS: List[Dict[str, Any]] = [
     {"id": f"SCN-{i:02d}", "app_name": name, "package": pkg, "bug_type": bug, "trigger": trig}
     for i, (name, pkg, bug, trig) in enumerate([

@@ -1,79 +1,84 @@
 [
   {
-    "epoch_ms": 1798290440852,
-    "timestamp": "2026-12-26T18:37:20.852096",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732115,
+    "timestamp": "2027-01-01T13:18:52.115404",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 368.41,
+    "injection_latency_ms": 361.66,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.19,
-      "mem_percent": 91.3,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.6,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290440937,
-    "timestamp": "2026-12-26T18:37:20.937824",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732204,
+    "timestamp": "2027-01-01T13:18:52.204191",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 67.86,
+    "injection_latency_ms": 72.66,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.19,
-      "mem_percent": 91.3,
+      "cpu_percent": 4.41,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.6,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290440957,
-    "timestamp": "2026-12-26T18:37:20.957030",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732222,
+    "timestamp": "2027-01-01T13:18:52.222676",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 3.95,
+    "injection_latency_ms": 3.28,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.19,
-      "mem_percent": 91.3,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.6,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290441022,
-    "timestamp": "2026-12-26T18:37:21.022820",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732284,
+    "timestamp": "2027-01-01T13:18:52.284955",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 50.73,
+    "injection_latency_ms": 47.14,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 1.97,
-      "process_mem_percent": 0.2,
-      "mem_percent": 91.1,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.5,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290441037,
-    "timestamp": "2026-12-26T18:37:21.037842",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732299,
+    "timestamp": "2027-01-01T13:18:52.299463",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -82,32 +87,34 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.2,
-      "mem_percent": 91.2,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.5,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290441657,
-    "timestamp": "2026-12-26T18:37:21.657479",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732932,
+    "timestamp": "2027-01-01T13:18:52.932254",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 204.17,
+    "injection_latency_ms": 217.36,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.21,
-      "process_mem_percent": 0.2,
-      "mem_percent": 91.4,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.7,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290441673,
-    "timestamp": "2026-12-26T18:37:21.673272",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789732948,
+    "timestamp": "2027-01-01T13:18:52.948412",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -115,88 +122,93 @@
     "injection_latency_ms": 0.0,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 8.22,
-      "process_mem_percent": 0.2,
-      "mem_percent": 91.4,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.7,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290746289,
-    "timestamp": "2026-12-26T18:42:26.289323",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789958563,
+    "timestamp": "2027-01-01T13:22:38.563293",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 20970.69,
+    "injection_latency_ms": 279.6,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290746385,
-    "timestamp": "2026-12-26T18:42:26.385774",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789958636,
+    "timestamp": "2027-01-01T13:22:38.636166",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 78.06,
+    "injection_latency_ms": 59.13,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290746403,
-    "timestamp": "2026-12-26T18:42:26.403374",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789958651,
+    "timestamp": "2027-01-01T13:22:38.651681",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 1.43,
+    "injection_latency_ms": 0.73,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 7.4,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290746475,
-    "timestamp": "2026-12-26T18:42:26.475618",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789958710,
+    "timestamp": "2027-01-01T13:22:38.710965",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 56.2,
+    "injection_latency_ms": 44.95,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290746502,
-    "timestamp": "2026-12-26T18:42:26.502107",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789958726,
+    "timestamp": "2027-01-01T13:22:38.726620",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -205,32 +217,34 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747141,
-    "timestamp": "2026-12-26T18:42:27.141147",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959337,
+    "timestamp": "2027-01-01T13:22:39.337628",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 222.72,
+    "injection_latency_ms": 197.56,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.2,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747171,
-    "timestamp": "2026-12-26T18:42:27.171082",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959353,
+    "timestamp": "2027-01-01T13:22:39.353806",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -238,88 +252,93 @@
     "injection_latency_ms": 0.0,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 4.35,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "cpu_percent": 8.05,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747494,
-    "timestamp": "2026-12-26T18:42:27.494533",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959650,
+    "timestamp": "2027-01-01T13:22:39.650177",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 305.08,
+    "injection_latency_ms": 281.17,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.8,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747607,
-    "timestamp": "2026-12-26T18:42:27.607624",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959730,
+    "timestamp": "2027-01-01T13:22:39.730628",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 81.64,
+    "injection_latency_ms": 66.2,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 1.15,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747625,
-    "timestamp": "2026-12-26T18:42:27.625153",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959746,
+    "timestamp": "2027-01-01T13:22:39.746518",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 1.04,
+    "injection_latency_ms": 0.58,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "process_mem_percent": 0.24,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747693,
-    "timestamp": "2026-12-26T18:42:27.693935",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959803,
+    "timestamp": "2027-01-01T13:22:39.803864",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 52.98,
+    "injection_latency_ms": 43.12,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "process_mem_percent": 0.24,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290747721,
-    "timestamp": "2026-12-26T18:42:27.721671",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789959819,
+    "timestamp": "2027-01-01T13:22:39.819753",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -328,32 +347,34 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.7,
+      "process_mem_percent": 0.24,
+      "mem_percent": 73.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290748367,
-    "timestamp": "2026-12-26T18:42:28.367750",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789960445,
+    "timestamp": "2027-01-01T13:22:40.445682",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 229.2,
+    "injection_latency_ms": 212.35,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.2,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.9,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.24,
+      "mem_percent": 72.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290748387,
-    "timestamp": "2026-12-26T18:42:28.387862",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789960459,
+    "timestamp": "2027-01-01T13:22:40.459716",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -362,15 +383,16 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.13,
-      "mem_percent": 83.9,
+      "process_mem_percent": 0.24,
+      "mem_percent": 72.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290777399,
-    "timestamp": "2026-12-26T18:42:57.399751",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789989179,
+    "timestamp": "2027-01-01T13:23:09.179509",
     "category": "SYSTEM_CPU",
     "action": "CPU_LOAD_INJECTED",
     "parameters": {
@@ -383,19 +405,20 @@
       }
     },
     "status": "APPLIED",
-    "injection_latency_ms": 4993.37,
+    "injection_latency_ms": 555.38,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.14,
-      "mem_percent": 86.0,
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798290777656,
-    "timestamp": "2026-12-26T18:42:57.656526",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798789989399,
+    "timestamp": "2027-01-01T13:23:09.399307",
     "category": "SYSTEM_RAM",
     "action": "LMK_MEMORY_PRESSURE",
     "parameters": {
@@ -403,95 +426,100 @@
       "trim_level": "RUNNING_CRITICAL",
       "target_package": "com.google.android.dialer",
       "mem_total_mb": 2971,
-      "mem_available_before_mb": 1089,
+      "mem_available_before_mb": 1130,
       "allocated_mb": 640
     },
     "status": "APPLIED",
-    "injection_latency_ms": 240.12,
+    "injection_latency_ms": 201.67,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.14,
-      "mem_percent": 86.1,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291098716,
-    "timestamp": "2026-12-26T18:48:18.716202",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790229616,
+    "timestamp": "2027-01-01T13:27:09.616163",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 21049.61,
+    "injection_latency_ms": 574.36,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.11,
-      "mem_percent": 90.7,
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.25,
+      "mem_percent": 75.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291098869,
-    "timestamp": "2026-12-26T18:48:18.869087",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790229805,
+    "timestamp": "2027-01-01T13:27:09.805669",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 135.72,
+    "injection_latency_ms": 174.06,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 90.7,
+      "cpu_percent": 0.68,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.5,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291098885,
-    "timestamp": "2026-12-26T18:48:18.885832",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790229822,
+    "timestamp": "2027-01-01T13:27:09.822217",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 1.52,
+    "injection_latency_ms": 1.11,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 90.7,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.5,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291098966,
-    "timestamp": "2026-12-26T18:48:18.966244",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790229892,
+    "timestamp": "2027-01-01T13:27:09.892246",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 64.95,
+    "injection_latency_ms": 56.59,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 90.8,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.5,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291098981,
-    "timestamp": "2026-12-26T18:48:18.981260",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790229906,
+    "timestamp": "2027-01-01T13:27:09.906880",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -500,32 +528,34 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 90.8,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.5,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291099643,
-    "timestamp": "2026-12-26T18:48:19.643349",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790230576,
+    "timestamp": "2027-01-01T13:27:10.576027",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 246.72,
+    "injection_latency_ms": 254.22,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.3,
+      "cpu_percent": 0.19,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291099658,
-    "timestamp": "2026-12-26T18:48:19.658898",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790230590,
+    "timestamp": "2027-01-01T13:27:10.590823",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -533,52 +563,55 @@
     "injection_latency_ms": 0.0,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 8.38,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.3,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291099981,
-    "timestamp": "2026-12-26T18:48:19.981979",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790230954,
+    "timestamp": "2027-01-01T13:27:10.954112",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 303.62,
+    "injection_latency_ms": 346.57,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.4,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.2,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291100089,
-    "timestamp": "2026-12-26T18:48:20.089833",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790231055,
+    "timestamp": "2027-01-01T13:27:11.055959",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 93.53,
+    "injection_latency_ms": 87.9,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 1.21,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.5,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.1,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291100106,
-    "timestamp": "2026-12-26T18:48:20.106694",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790231071,
+    "timestamp": "2027-01-01T13:27:11.071735",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
@@ -587,34 +620,36 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.5,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.1,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291100189,
-    "timestamp": "2026-12-26T18:48:20.189642",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790231143,
+    "timestamp": "2027-01-01T13:27:11.143911",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 68.52,
+    "injection_latency_ms": 56.59,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.5,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.1,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291100207,
-    "timestamp": "2026-12-26T18:48:20.207361",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790231158,
+    "timestamp": "2027-01-01T13:27:11.158963",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -622,33 +657,35 @@
     "injection_latency_ms": 0.0,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 14.7,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.5,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.0,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291100876,
-    "timestamp": "2026-12-26T18:48:20.876287",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790231813,
+    "timestamp": "2027-01-01T13:27:11.813232",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 252.4,
+    "injection_latency_ms": 239.83,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.19,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.8,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 75.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291100891,
-    "timestamp": "2026-12-26T18:48:20.891501",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790231828,
+    "timestamp": "2027-01-01T13:27:11.828366",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -657,15 +694,16 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.8,
+      "process_mem_percent": 0.25,
+      "mem_percent": 75.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291130617,
-    "timestamp": "2026-12-26T18:48:50.617735",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790260779,
+    "timestamp": "2027-01-01T13:27:40.779968",
     "category": "SYSTEM_CPU",
     "action": "CPU_LOAD_INJECTED",
     "parameters": {
@@ -678,19 +716,20 @@
       }
     },
     "status": "APPLIED",
-    "injection_latency_ms": 5707.04,
+    "injection_latency_ms": 452.68,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.01,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.6,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291130829,
-    "timestamp": "2026-12-26T18:48:50.829006",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790261027,
+    "timestamp": "2027-01-01T13:27:41.027941",
     "category": "SYSTEM_RAM",
     "action": "LMK_MEMORY_PRESSURE",
     "parameters": {
@@ -698,95 +737,100 @@
       "trim_level": "RUNNING_CRITICAL",
       "target_package": "com.google.android.dialer",
       "mem_total_mb": 2971,
-      "mem_available_before_mb": 1090,
-      "allocated_mb": 640
+      "mem_available_before_mb": 1250,
+      "allocated_mb": 768
     },
     "status": "APPLIED",
-    "injection_latency_ms": 177.85,
+    "injection_latency_ms": 230.73,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.6,
+      "cpu_percent": 0.53,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.4,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291463910,
-    "timestamp": "2026-12-26T18:54:23.910788",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790498107,
+    "timestamp": "2027-01-01T13:31:38.107767",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 20582.87,
+    "injection_latency_ms": 516.04,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.11,
-      "mem_percent": 91.2,
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291464082,
-    "timestamp": "2026-12-26T18:54:24.082539",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790498223,
+    "timestamp": "2027-01-01T13:31:38.223137",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 154.13,
+    "injection_latency_ms": 100.94,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.2,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291464098,
-    "timestamp": "2026-12-26T18:54:24.098214",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790498237,
+    "timestamp": "2027-01-01T13:31:38.237486",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 1.16,
+    "injection_latency_ms": 1.24,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 8.31,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.2,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291464189,
-    "timestamp": "2026-12-26T18:54:24.189861",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790498307,
+    "timestamp": "2027-01-01T13:31:38.307307",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 76.61,
+    "injection_latency_ms": 54.87,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.2,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291464208,
-    "timestamp": "2026-12-26T18:54:24.208374",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790498322,
+    "timestamp": "2027-01-01T13:31:38.322615",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -794,33 +838,35 @@
     "injection_latency_ms": 0.0,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 7.03,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.2,
+      "cpu_percent": 8.49,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291464989,
-    "timestamp": "2026-12-26T18:54:24.989619",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790498983,
+    "timestamp": "2027-01-01T13:31:38.983165",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 366.96,
+    "injection_latency_ms": 245.67,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.1,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291465005,
-    "timestamp": "2026-12-26T18:54:25.005508",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790499000,
+    "timestamp": "2027-01-01T13:31:39.000538",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -829,87 +875,92 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.1,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291465328,
-    "timestamp": "2026-12-26T18:54:25.328127",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790499305,
+    "timestamp": "2027-01-01T13:31:39.305090",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 300.27,
+    "injection_latency_ms": 287.2,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.0,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291465413,
-    "timestamp": "2026-12-26T18:54:25.413315",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790499385,
+    "timestamp": "2027-01-01T13:31:39.385137",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 69.9,
+    "injection_latency_ms": 64.53,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.0,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291465430,
-    "timestamp": "2026-12-26T18:54:25.430271",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790499401,
+    "timestamp": "2027-01-01T13:31:39.401612",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 0.87,
+    "injection_latency_ms": 1.09,
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.0,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291465516,
-    "timestamp": "2026-12-26T18:54:25.516722",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790499462,
+    "timestamp": "2027-01-01T13:31:39.462790",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 71.58,
+    "injection_latency_ms": 42.03,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "cpu_percent": 2.12,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.0,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291465531,
-    "timestamp": "2026-12-26T18:54:25.531033",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790499478,
+    "timestamp": "2027-01-01T13:31:39.478243",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -918,32 +969,34 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.4,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.0,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291466228,
-    "timestamp": "2026-12-26T18:54:26.228739",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790500115,
+    "timestamp": "2027-01-01T13:31:40.115328",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 281.59,
+    "injection_latency_ms": 223.46,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.18,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.6,
+      "cpu_percent": 0.21,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.8,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291466239,
-    "timestamp": "2026-12-26T18:54:26.239122",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790500132,
+    "timestamp": "2027-01-01T13:31:40.132989",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -951,88 +1004,93 @@
     "injection_latency_ms": 0.0,
     "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 91.6,
+      "cpu_percent": 7.37,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.8,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291796109,
-    "timestamp": "2026-12-26T18:59:56.109875",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790722886,
+    "timestamp": "2027-01-01T13:35:22.886566",
     "category": "SYSTEM_HARDWARE",
     "action": "SYSTEM_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 22864.01,
+    "injection_latency_ms": 291.71,
     "latency_compliant": false,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 77.1,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291796252,
-    "timestamp": "2026-12-26T18:59:56.252122",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790722968,
+    "timestamp": "2027-01-01T13:35:22.968669",
     "category": "NETWORK",
     "action": "STATE_TRANSITION",
     "parameters": {
       "mode": "normal"
     },
     "status": "APPLIED",
-    "injection_latency_ms": 126.24,
-    "latency_compliant": false,
+    "injection_latency_ms": 67.06,
+    "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 2.75,
-      "process_mem_percent": 0.12,
-      "mem_percent": 77.0,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291806588,
-    "timestamp": "2026-12-26T19:00:06.588059",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790722985,
+    "timestamp": "2027-01-01T13:35:22.985426",
     "category": "NETWORK",
     "action": "NETWORK_RESET_NOMINAL",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 10322.21,
-    "latency_compliant": false,
+    "injection_latency_ms": 0.7,
+    "latency_compliant": true,
     "host_overhead": {
-      "cpu_percent": 0.04,
-      "process_mem_percent": 0.12,
-      "mem_percent": 80.9,
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291806726,
-    "timestamp": "2026-12-26T19:00:06.726163",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790723042,
+    "timestamp": "2027-01-01T13:35:23.042971",
     "category": "INTERRUPTION_DOZE",
     "action": "SYSTEM_DOZE_TRANSITION",
     "parameters": {
       "force_idle": false
     },
     "status": "APPLIED",
-    "injection_latency_ms": 121.98,
-    "latency_compliant": false,
+    "injection_latency_ms": 42.66,
+    "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 81.1,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291806742,
-    "timestamp": "2026-12-26T19:00:06.742811",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790723057,
+    "timestamp": "2027-01-01T13:35:23.057978",
     "category": "INTERRUPTION",
     "action": "INTERRUPTIONS_CLEARED",
     "parameters": {},
@@ -1041,32 +1099,34 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 81.1,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291809451,
-    "timestamp": "2026-12-26T19:00:09.451812",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790723691,
+    "timestamp": "2027-01-01T13:35:23.691455",
     "category": "CONTEXT",
     "action": "CONTEXT_RESET_DEFAULTS",
     "parameters": {},
     "status": "APPLIED",
-    "injection_latency_ms": 1488.75,
+    "injection_latency_ms": 218.43,
     "latency_compliant": false,
     "host_overhead": {
-      "cpu_percent": 0.77,
-      "process_mem_percent": 0.12,
-      "mem_percent": 81.1,
+      "cpu_percent": 0.21,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
       "compliant": true
     },
     "telemetry": {}
   },
   {
-    "epoch_ms": 1798291809467,
-    "timestamp": "2026-12-26T19:00:09.467821",
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790723706,
+    "timestamp": "2027-01-01T13:35:23.706913",
     "category": "SYSTEM",
     "action": "ENVIRONMENT_FULL_RESET",
     "parameters": {},
@@ -1075,8 +1135,579 @@
     "latency_compliant": true,
     "host_overhead": {
       "cpu_percent": 0.0,
-      "process_mem_percent": 0.12,
-      "mem_percent": 81.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790723997,
+    "timestamp": "2027-01-01T13:35:23.997232",
+    "category": "SYSTEM_HARDWARE",
+    "action": "SYSTEM_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 275.24,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790724073,
+    "timestamp": "2027-01-01T13:35:24.073405",
+    "category": "NETWORK",
+    "action": "STATE_TRANSITION",
+    "parameters": {
+      "mode": "normal"
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 60.08,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790724087,
+    "timestamp": "2027-01-01T13:35:24.087842",
+    "category": "NETWORK",
+    "action": "NETWORK_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.78,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790724145,
+    "timestamp": "2027-01-01T13:35:24.145501",
+    "category": "INTERRUPTION_DOZE",
+    "action": "SYSTEM_DOZE_TRANSITION",
+    "parameters": {
+      "force_idle": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 43.44,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790724160,
+    "timestamp": "2027-01-01T13:35:24.160243",
+    "category": "INTERRUPTION",
+    "action": "INTERRUPTIONS_CLEARED",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 8.84,
+      "process_mem_percent": 0.25,
+      "mem_percent": 74.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790724776,
+    "timestamp": "2027-01-01T13:35:24.776314",
+    "category": "CONTEXT",
+    "action": "CONTEXT_RESET_DEFAULTS",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 201.83,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.63,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790724790,
+    "timestamp": "2027-01-01T13:35:24.790281",
+    "category": "SYSTEM",
+    "action": "ENVIRONMENT_FULL_RESET",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940039,
+    "timestamp": "2027-01-01T13:39:00.039701",
+    "category": "SYSTEM_HARDWARE",
+    "action": "SYSTEM_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 279.23,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940119,
+    "timestamp": "2027-01-01T13:39:00.119634",
+    "category": "NETWORK",
+    "action": "STATE_TRANSITION",
+    "parameters": {
+      "mode": "normal"
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 63.53,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940135,
+    "timestamp": "2027-01-01T13:39:00.135618",
+    "category": "NETWORK",
+    "action": "NETWORK_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.72,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940193,
+    "timestamp": "2027-01-01T13:39:00.193529",
+    "category": "INTERRUPTION_DOZE",
+    "action": "SYSTEM_DOZE_TRANSITION",
+    "parameters": {
+      "force_idle": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 42.43,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 2.25,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940207,
+    "timestamp": "2027-01-01T13:39:00.207960",
+    "category": "INTERRUPTION",
+    "action": "INTERRUPTIONS_CLEARED",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 9.02,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940825,
+    "timestamp": "2027-01-01T13:39:00.825593",
+    "category": "CONTEXT",
+    "action": "CONTEXT_RESET_DEFAULTS",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 202.31,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790940841,
+    "timestamp": "2027-01-01T13:39:00.841056",
+    "category": "SYSTEM",
+    "action": "ENVIRONMENT_FULL_RESET",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941145,
+    "timestamp": "2027-01-01T13:39:01.145975",
+    "category": "SYSTEM_HARDWARE",
+    "action": "SYSTEM_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 285.4,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941232,
+    "timestamp": "2027-01-01T13:39:01.232096",
+    "category": "NETWORK",
+    "action": "STATE_TRANSITION",
+    "parameters": {
+      "mode": "normal"
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 69.44,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 3.02,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941248,
+    "timestamp": "2027-01-01T13:39:01.248113",
+    "category": "NETWORK",
+    "action": "NETWORK_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 1.08,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941319,
+    "timestamp": "2027-01-01T13:39:01.319472",
+    "category": "INTERRUPTION_DOZE",
+    "action": "SYSTEM_DOZE_TRANSITION",
+    "parameters": {
+      "force_idle": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 55.73,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941334,
+    "timestamp": "2027-01-01T13:39:01.334674",
+    "category": "INTERRUPTION",
+    "action": "INTERRUPTIONS_CLEARED",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941967,
+    "timestamp": "2027-01-01T13:39:01.967252",
+    "category": "CONTEXT",
+    "action": "CONTEXT_RESET_DEFAULTS",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 217.11,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.62,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790941982,
+    "timestamp": "2027-01-01T13:39:01.982369",
+    "category": "SYSTEM",
+    "action": "ENVIRONMENT_FULL_RESET",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790970571,
+    "timestamp": "2027-01-01T13:39:30.571769",
+    "category": "SYSTEM_CPU",
+    "action": "CPU_LOAD_INJECTED",
+    "parameters": {
+      "target_cpu_pct": 90,
+      "ttl_sec": 600.0,
+      "plan": {
+        "full_workers": 3,
+        "duty_fraction": 0.6,
+        "cores": 4
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 445.48,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798790970818,
+    "timestamp": "2027-01-01T13:39:30.818011",
+    "category": "SYSTEM_RAM",
+    "action": "LMK_MEMORY_PRESSURE",
+    "parameters": {
+      "ram_pct": 85,
+      "trim_level": "RUNNING_CRITICAL",
+      "target_package": "com.google.android.dialer",
+      "mem_total_mb": 2971,
+      "mem_available_before_mb": 1239,
+      "allocated_mb": 768
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 228.95,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.53,
+      "process_mem_percent": 0.25,
+      "mem_percent": 72.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791205643,
+    "timestamp": "2027-01-01T13:43:25.643879",
+    "category": "SYSTEM_HARDWARE",
+    "action": "SYSTEM_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 542.68,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791205764,
+    "timestamp": "2027-01-01T13:43:25.764425",
+    "category": "NETWORK",
+    "action": "STATE_TRANSITION",
+    "parameters": {
+      "mode": "normal"
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 103.59,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791205779,
+    "timestamp": "2027-01-01T13:43:25.779526",
+    "category": "NETWORK",
+    "action": "NETWORK_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.64,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791205843,
+    "timestamp": "2027-01-01T13:43:25.843364",
+    "category": "INTERRUPTION_DOZE",
+    "action": "SYSTEM_DOZE_TRANSITION",
+    "parameters": {
+      "force_idle": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 49.59,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791205858,
+    "timestamp": "2027-01-01T13:43:25.858513",
+    "category": "INTERRUPTION",
+    "action": "INTERRUPTIONS_CLEARED",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791206495,
+    "timestamp": "2027-01-01T13:43:26.495228",
+    "category": "CONTEXT",
+    "action": "CONTEXT_RESET_DEFAULTS",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 220.49,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "schema_version": "c1.event/1",
+    "epoch_ms": 1798791206511,
+    "timestamp": "2027-01-01T13:43:26.511061",
+    "category": "SYSTEM",
+    "action": "ENVIRONMENT_FULL_RESET",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.25,
+      "mem_percent": 73.8,
       "compliant": true
     },
     "telemetry": {}

@@ -12,7 +12,10 @@ degradation, the coupling claim is refuted. This script only produces the
 sessions; C2's analyze_exp02.py computes the per-arm metrics.
 
 Run:  python evaluation/joint_c1_c2_experiment.py [replicates] [actions]
-Output: biometry/results/exp-02/joint-<cond>-<n>/ and results/joint_c1_c2_experiment.json
+JOINT_TAG names the session folders (default "joint"). C2's harness never overwrites a session, so a
+rerun needs a new tag.
+
+Output: biometry/results/exp-02/<tag>-<cond>-<n>-<arm>/ and results/joint_c1_c2_experiment.json
 """
 from __future__ import annotations
 
@@ -35,6 +38,7 @@ from orchestrator import PerturbationOrchestrator  # noqa: E402
 PKG = "com.google.android.dialer"
 EXCLUDE = "Call,Home,Contacts,Voicemail,*,0,#,dialpad_view"   # keep arms on the dialpad; the bottom row sits above Call, so a scattered miss there dials
 STRESSOR = "C1 compound: CPU 90% (nice-19 workers) + RAM pressure 85%"
+TAG = os.environ.get("JOINT_TAG", "joint")
 LOG = os.path.join(ROOT, "results", "joint_c1_c2_events.json")
 
 
@@ -81,7 +85,7 @@ def run_session(o: PerturbationOrchestrator, cond: str, n: int, actions: int) ->
     arms, in_call, t0 = {}, {}, time.time()
     for arm in ("noise-only", "static-stress", "full-adaptive"):
         open_dialpad(o)                             # same starting screen for every arm
-        session = f"joint-{cond.lower()}-{n}-{arm}"
+        session = f"{TAG}-{cond.lower()}-{n}-{arm}"
         proc = subprocess.run(
             [sys.executable, "run_exp02.py", "--actions", str(actions), "--seed", "2026", "--arms", arm,
              "--package", PKG, "--exclude", EXCLUDE, "--session", session, "--settle", "0",
@@ -119,7 +123,7 @@ def main(replicates: int = 3, actions: int = 60, resume: bool = False) -> None:
     for r in range(1, replicates + 1):
         order += [("NOMINAL", r), ("STRESS", r)] if r % 2 else [("STRESS", r), ("NOMINAL", r)]
     out = {"design": {"package": PKG, "excluded_targets": EXCLUDE, "stressor": STRESSOR,
-                      "actions_per_arm": actions, "seed": 2026, "order": order}, "sessions": []}
+                      "actions_per_arm": actions, "seed": 2026, "order": order, "session_tag": TAG}, "sessions": []}
     path = os.path.join(ROOT, "results", "joint_c1_c2_experiment.json")
     if resume and os.path.exists(path):                 # keep finished sessions of the same design
         with open(path, encoding="utf-8") as f:
