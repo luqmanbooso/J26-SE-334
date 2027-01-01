@@ -1,0 +1,212 @@
+{
+  "apps_tested": 48,
+  "distinct_crashes": 8,
+  "scored": 4,
+  "left_out": [
+    {
+      "app": "AmazeFileManager-3.2.1-#1232.apk",
+      "signature": "java.lang.RuntimeException @ com.amaze.filemanager.services.asynctasks.LoadList.addTo(LoadList.java)",
+      "why": "no single event brings it back reliably"
+    },
+    {
+      "app": "AmazeFileManager-3.7.0-#3333.apk",
+      "signature": "java.lang.IllegalStateException @ com.amaze.filemanager.ui.fragments.MainFragment.requireMainActivity(MainFragment.java)",
+      "why": "no single event brings it back reliably"
+    },
+    {
+      "app": "AnkiDroid-debug-v2.6beta6-#4200.apk",
+      "signature": "java.lang.NullPointerException @ com.ichi2.anki.DeckPicker.onPrepareOptionsMenu(DeckPicker.java)",
+      "why": "sometimes occurs without any event"
+    },
+    {
+      "app": "Scarlet-Notes-6.9.5-#114.apk",
+      "signature": "java.lang.RuntimeException @ android.app.ActivityThread.performPauseActivityIfNeeded(ActivityThread.java)",
+      "why": "no single event brings it back reliably"
+    }
+  ],
+  "methods": {
+    "v3": {
+      "all": {
+        "correct": 2,
+        "n": 4,
+        "ci95_pct": [
+          15.0,
+          85.0
+        ]
+      },
+      "caused_by_event": {
+        "correct": 0,
+        "n": 1,
+        "ci95_pct": [
+          0.0,
+          79.3
+        ]
+      },
+      "no_event_needed": {
+        "correct": 2,
+        "n": 3,
+        "ci95_pct": [
+          20.8,
+          93.9
+        ]
+      },
+      "round_1": {
+        "correct": 2,
+        "n": 4,
+        "ci95_pct": [
+          15.0,
+          85.0
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "v2": {
+      "all": {
+        "correct": 2,
+        "n": 4,
+        "ci95_pct": [
+          15.0,
+          85.0
+        ]
+      },
+      "caused_by_event": {
+        "correct": 0,
+        "n": 1,
+        "ci95_pct": [
+          0.0,
+          79.3
+        ]
+      },
+      "no_event_needed": {
+        "correct": 2,
+        "n": 3,
+        "ci95_pct": [
+          20.8,
+          93.9
+        ]
+      },
+      "round_1": {
+        "correct": 2,
+        "n": 4,
+        "ci95_pct": [
+          15.0,
+          85.0
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "last_event": {
+      "all": {
+        "correct": 1,
+        "n": 4,
+        "ci95_pct": [
+          4.6,
+          69.9
+        ]
+      },
+      "caused_by_event": {
+        "correct": 1,
+        "n": 1,
+        "ci95_pct": [
+          20.7,
+          100.0
+        ]
+      },
+      "no_event_needed": {
+        "correct": 0,
+        "n": 3,
+        "ci95_pct": [
+          0.0,
+          56.2
+        ]
+      },
+      "round_1": {
+        "correct": 1,
+        "n": 4,
+        "ci95_pct": [
+          4.6,
+          69.9
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "v3_vs_v2": {
+    "only_v3_right": 0,
+    "only_v2_right": 0,
+    "mcnemar_exact_p": 1.0
+  },
+  "rows": [
+    {
+      "round": 1,
+      "app": "APhotoManager-0.6.4.180314-debug-#116.apk",
+      "signature": "java.lang.RuntimeException @ de.k3b.android.androFotoFinder.locationmap.MarkerLoaderTask.doInBackground(MarkerLoaderTask.java)",
+      "causes": [],
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": true,
+      "v2": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v2_ok": true,
+      "last_event": "SMS_NOTIFICATION_BANNER",
+      "last_event_ok": false
+    },
+    {
+      "round": 1,
+      "app": "AmazeFileManager-3.3.2-#1558.apk",
+      "signature": "android.os.BadParcelableException @ com.amaze.filemanager.ui.views.drawer.CustomNavigationView$SavedState.<init>(CustomNavigationView.java)",
+      "causes": [
+        "leave"
+      ],
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": false,
+      "v2": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v2_ok": false,
+      "last_event": "APP_RESUMED",
+      "last_event_ok": true
+    },
+    {
+      "round": 1,
+      "app": "AnkiDroid-2.16alpha67-debug-#11586.apk",
+      "signature": "java.lang.IllegalStateException @ leakcanary.internal.activity.db.ScopedLeaksDb$DbOpener.checkClosed(ScopedLeaksDb.kt)",
+      "causes": [],
+      "v3": "ORIENTATION_CHANGED",
+      "v3_ok": false,
+      "v2": "ORIENTATION_CHANGED",
+      "v2_ok": false,
+      "last_event": "ORIENTATION_CHANGED",
+      "last_event_ok": false
+    },
+    {
+      "round": 1,
+      "app": "markor-0.3.9-#264.apk",
+      "signature": "java.lang.IndexOutOfBoundsException @ net.gsantner.markor.ui.SearchOrCustomTextDialogCreator.showRecentDocumentsDialog(SearchOrCustomTextDialogCreator.java)",
+      "causes": [],
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": true,
+      "v2": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v2_ok": true,
+      "last_event": "APP_RESUMED",
+      "last_event_ok": false
+    }
+  ]
+}

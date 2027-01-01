@@ -54,7 +54,7 @@ module.exports = function (J) {
     ["B2 type-matched last", m2.B2_type_matched_last],
     ["B3 window only (ablation)", m2.B3_window_only],
     ["C1 v1 (first design)", m1.C1_full_engine],
-    ["C1 v2 (final)", m2.C1_full_engine],
+    ["C1 v2 (corrected)", m2.C1_full_engine],
   ];
   R.ab_n = R.ab_v2.methods.C1_full_engine.n;
   R.ab_sessions = R.ab_v2.sessions;
@@ -72,6 +72,15 @@ module.exports = function (J) {
     runsFull: full.reduce((n, b) => n + b.hits_with_c1, 0), attributed: full.reduce((n, b) => n + b.attributed_correctly, 0),
     decoy: full.reduce((n, b) => n + b.runs.filter((r) => r.hit && r.trigger === "DARK_MODE_TOGGLED").length, 0),
     p: Math.max(...full.map((b) => b.fisher_p_one_sided)), voids: tb.reduce((n, b) => n + b.void_runs, 0) };
+
+  // ---------------- crashes the engine was not developed on (v2 and v3 scored on identical records)
+  const us = J("unseen_crash_scores.json"), u1 = J("unseen_crash_experiment.json"), u2 = J("unseen_crash_experiment_round2.json");
+  const evMiss = us.rows.filter((r) => r.causes.length);
+  if (us.distinct_crashes !== 8 || us.scored !== 4 || evMiss.length !== 1 || evMiss[0].v3_ok || evMiss[0].v2_ok || u2.crashes.length !== 0
+      || us.rows.some((r) => r.v2 !== r.v3)) throw new Error("unseen-crash results changed: revise the unseen-crash text");
+  R.unseen = { apps: us.apps_tested, sessions: u1.sessions_per_app, round2: Object.keys(u2.apps).length, crashes: us.distinct_crashes,
+    scored: us.scored, v2: us.methods.v2.all.correct, v3: us.methods.v3.all.correct, ci: us.methods.v3.all.ci95_pct,
+    syn: J("attribution_benchmark_v3_engine_seed2027.json").methods.C1_full_engine.accuracy_overall_pct };
 
   R.api_endpoints = 64;
   R.abstract = "";   // filled by paper_eval.js once all numbers are known
