@@ -4839,6 +4839,7 @@ class HeartSimpleApp(ctk.CTk):
                     out_json="heart_pipeline_live_timeline.json",
                     title=f"Autonomous E2E Pipeline: Multi-Factor Chaos & Biometric Stress Trajectory ({active_pkg})"
                           + ("" if on_phone else " - PRACTICE, NO PHONE")
+                          + f"\nEffect of stress on touch: {session.strength}"
                 )
                 self._append_log("[PIPELINE TIMELINE GENERATED] results/heart_pipeline_live_timeline.png generated dynamically from test telemetry.")
             except Exception as plot_err:
