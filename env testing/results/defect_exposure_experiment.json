@@ -1,5 +1,20 @@
 {
-  "partial": true,
+  "partial": false,
+  "device": "emulator-5554",
+  "summary": {
+    "apps": 18,
+    "segments_per_arm": 9,
+    "events_per_segment": 60,
+    "seed": 4242,
+    "unique_failure_signatures_control": 9,
+    "unique_failure_signatures_treatment": 14,
+    "treatment_only_signatures": 5,
+    "environment_dependent_confirmed": 0,
+    "apps_with_failure_control": 9,
+    "apps_with_failure_treatment": 13,
+    "failure_events_control": 9,
+    "failure_events_treatment": 19
+  },
   "apps": {
     "codes.swistak.batterymonitor": {
       "order": [
@@ -8,15 +23,39 @@
       ],
       "control": {
         "failures": [],
-        "seconds": 33.2
+        "seconds": 70.2
       },
       "treatment": {
-        "failures": [],
-        "seconds": 52.0
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798782938.471   759 22668 E ActivityManager: ANR in codes.swistak.batterymonitor (codes.swistak.batterymonitor/.app.BatteryInfoActivity)",
+            "frame": "",
+            "epoch_ms": 1798782968931,
+            "signature": "ANR @ codes.swistak.batterymonitor",
+            "segment": 3,
+            "episode": "BACKGROUND_TRIM",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 133.3
       },
       "control_signatures": [],
-      "treatment_signatures": [],
-      "treatment_only_validated": []
+      "treatment_signatures": [
+        "ANR @ codes.swistak.batterymonitor"
+      ],
+      "treatment_only_validated": [
+        {
+          "signature": "ANR @ codes.swistak.batterymonitor",
+          "episode": "BACKGROUND_TRIM",
+          "repro_with_episode": "0/3",
+          "repro_without_episode": "0/3",
+          "environment_dependent": false
+        }
+      ]
     },
     "com.amaze.filemanager": {
       "order": [
@@ -25,15 +64,39 @@
       ],
       "control": {
         "failures": [],
-        "seconds": 36.6
+        "seconds": 62.9
       },
       "treatment": {
-        "failures": [],
-        "seconds": 57.2
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798783193.371   759 25035 E ActivityManager: ANR in com.amaze.filemanager (com.amaze.filemanager/.ui.activities.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798783224500,
+            "signature": "ANR @ com.amaze.filemanager",
+            "segment": 3,
+            "episode": "BACKGROUND_TRIM",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 130.3
       },
       "control_signatures": [],
-      "treatment_signatures": [],
-      "treatment_only_validated": []
+      "treatment_signatures": [
+        "ANR @ com.amaze.filemanager"
+      ],
+      "treatment_only_validated": [
+        {
+          "signature": "ANR @ com.amaze.filemanager",
+          "episode": "BACKGROUND_TRIM",
+          "repro_with_episode": "0/3",
+          "repro_without_episode": "0/3",
+          "environment_dependent": false
+        }
+      ]
     },
     "com.beemdevelopment.aegis": {
       "order": [
@@ -42,11 +105,11 @@
       ],
       "control": {
         "failures": [],
-        "seconds": 28.4
+        "seconds": 44.7
       },
       "treatment": {
         "failures": [],
-        "seconds": 51.6
+        "seconds": 78.5
       },
       "control_signatures": [],
       "treatment_signatures": [],
@@ -59,11 +122,11 @@
       ],
       "control": {
         "failures": [],
-        "seconds": 27.3
+        "seconds": 191.2
       },
       "treatment": {
         "failures": [],
-        "seconds": 56.0
+        "seconds": 87.3
       },
       "control_signatures": [],
       "treatment_signatures": [],
@@ -75,16 +138,80 @@
         "TREATMENT"
       ],
       "control": {
-        "failures": [],
-        "seconds": 33.9
+        "failures": [
+          {
+            "kind": "CRASH",
+            "exception": "coil3.network.HttpException",
+            "message": "coil3.network.HttpException: lateinit property searchItem has not been initialized",
+            "frame": "com.github.libretube.ui.activities.MainActivity.onKeyUp(r8-map-id-ef56c544540bd8b5be9c10a121da3d4d73663697faa722ec8e9a285c9904a322:33)",
+            "epoch_ms": 1798783874008,
+            "signature": "coil3.network.HttpException @ com.github.libretube.ui.activities.MainActivity.onKeyUp(r8-map-id-ef56c544540bd8b5be9c10a121da3d4d73663697faa722ec8e9a285c9904a322:33)",
+            "segment": 0,
+            "episode": null
+          }
+        ],
+        "seconds": 87.5
       },
       "treatment": {
-        "failures": [],
-        "seconds": 77.8
+        "failures": [
+          {
+            "kind": "CRASH",
+            "exception": "coil3.network.HttpException",
+            "message": "coil3.network.HttpException: lateinit property searchItem has not been initialized",
+            "frame": "com.github.libretube.ui.activities.MainActivity.onKeyUp(r8-map-id-ef56c544540bd8b5be9c10a121da3d4d73663697faa722ec8e9a285c9904a322:33)",
+            "epoch_ms": 1798783982185,
+            "signature": "coil3.network.HttpException @ com.github.libretube.ui.activities.MainActivity.onKeyUp(r8-map-id-ef56c544540bd8b5be9c10a121da3d4d73663697faa722ec8e9a285c9904a322:33)",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          },
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798783955.255   759  3580 E ActivityManager: ANR in com.github.libretube (com.github.libretube/.Default)",
+            "frame": "",
+            "epoch_ms": 1798783985686,
+            "signature": "ANR @ com.github.libretube",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          },
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798784005.484   759  4064 E ActivityManager: ANR in com.github.libretube (com.github.libretube/.Default)",
+            "frame": "",
+            "epoch_ms": 1798784035624,
+            "signature": "ANR @ com.github.libretube",
+            "segment": 3,
+            "episode": "BACKGROUND_TRIM",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 156.0
       },
-      "control_signatures": [],
-      "treatment_signatures": [],
-      "treatment_only_validated": []
+      "control_signatures": [
+        "coil3.network.HttpException @ com.github.libretube.ui.activities.MainActivity.onKeyUp(r8-map-id-ef56c544540bd8b5be9c10a121da3d4d73663697faa722ec8e9a285c9904a322:33)"
+      ],
+      "treatment_signatures": [
+        "ANR @ com.github.libretube",
+        "coil3.network.HttpException @ com.github.libretube.ui.activities.MainActivity.onKeyUp(r8-map-id-ef56c544540bd8b5be9c10a121da3d4d73663697faa722ec8e9a285c9904a322:33)"
+      ],
+      "treatment_only_validated": [
+        {
+          "signature": "ANR @ com.github.libretube",
+          "episode": "DARK_MODE",
+          "repro_with_episode": "2/3",
+          "repro_without_episode": "1/3",
+          "environment_dependent": false
+        }
+      ]
     },
     "com.owncloud.android": {
       "order": [
@@ -92,15 +219,44 @@
         "CONTROL"
       ],
       "control": {
-        "failures": [],
-        "seconds": 29.7
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798784441.325   759  7573 E ActivityManager: ANR in com.owncloud.android (com.owncloud.android/.presentation.authentication.LoginActivity)",
+            "frame": "",
+            "epoch_ms": 1798784471600,
+            "signature": "ANR @ com.owncloud.android",
+            "segment": 1,
+            "episode": null
+          }
+        ],
+        "seconds": 107.3
       },
       "treatment": {
-        "failures": [],
-        "seconds": 63.7
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798784304.257   759  6643 E ActivityManager: ANR in com.owncloud.android (com.owncloud.android/.presentation.authentication.LoginActivity)",
+            "frame": "",
+            "epoch_ms": 1798784334704,
+            "signature": "ANR @ com.owncloud.android",
+            "segment": 2,
+            "episode": "FONT_1.3_RTL",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 164.6
       },
-      "control_signatures": [],
-      "treatment_signatures": [],
+      "control_signatures": [
+        "ANR @ com.owncloud.android"
+      ],
+      "treatment_signatures": [
+        "ANR @ com.owncloud.android"
+      ],
       "treatment_only_validated": []
     },
     "de.baumann.browser": {
@@ -109,15 +265,44 @@
         "TREATMENT"
       ],
       "control": {
-        "failures": [],
-        "seconds": 32.3
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798784587.014   759  8228 E ActivityManager: ANR in de.baumann.browser (de.baumann.browser/.activity.BrowserActivity)",
+            "frame": "",
+            "epoch_ms": 1798784617042,
+            "signature": "ANR @ de.baumann.browser",
+            "segment": 5,
+            "episode": null
+          }
+        ],
+        "seconds": 85.7
       },
       "treatment": {
-        "failures": [],
-        "seconds": 62.8
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798784686.099   759  8810 E ActivityManager: ANR in de.baumann.browser (de.baumann.browser/.activity.BrowserActivity)",
+            "frame": "",
+            "epoch_ms": 1798784716544,
+            "signature": "ANR @ de.baumann.browser",
+            "segment": 3,
+            "episode": "BACKGROUND_TRIM",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 137.7
       },
-      "control_signatures": [],
-      "treatment_signatures": [],
+      "control_signatures": [
+        "ANR @ de.baumann.browser"
+      ],
+      "treatment_signatures": [
+        "ANR @ de.baumann.browser"
+      ],
       "treatment_only_validated": []
     },
     "de.danoeh.antennapod": {
@@ -127,15 +312,39 @@
       ],
       "control": {
         "failures": [],
-        "seconds": 28.9
+        "seconds": 56.6
       },
       "treatment": {
-        "failures": [],
-        "seconds": 64.3
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798784807.020   759  9821 E ActivityManager: ANR in de.danoeh.antennapod (de.danoeh.antennapod/.activity.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798784837468,
+            "signature": "ANR @ de.danoeh.antennapod",
+            "segment": 2,
+            "episode": "FONT_1.3_RTL",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 124.6
       },
       "control_signatures": [],
-      "treatment_signatures": [],
-      "treatment_only_validated": []
+      "treatment_signatures": [
+        "ANR @ de.danoeh.antennapod"
+      ],
+      "treatment_only_validated": [
+        {
+          "signature": "ANR @ de.danoeh.antennapod",
+          "episode": "FONT_1.3_RTL",
+          "repro_with_episode": "0/3",
+          "repro_without_episode": "0/3",
+          "environment_dependent": false
+        }
+      ]
     },
     "de.dennisguse.opentracks": {
       "order": [
@@ -143,15 +352,44 @@
         "TREATMENT"
       ],
       "control": {
-        "failures": [],
-        "seconds": 25.4
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798785502.113 14097 15276 E ActivityManager: ANR in de.dennisguse.opentracks (de.dennisguse.opentracks/.introduction.IntroductionActivity)",
+            "frame": "",
+            "epoch_ms": 1798785532554,
+            "signature": "ANR @ de.dennisguse.opentracks",
+            "segment": 8,
+            "episode": null
+          }
+        ],
+        "seconds": 99.8
       },
       "treatment": {
-        "failures": [],
-        "seconds": 44.7
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798785629.276 14097 16935 E ActivityManager: ANR in de.dennisguse.opentracks (de.dennisguse.opentracks/.introduction.IntroductionActivity)",
+            "frame": "",
+            "epoch_ms": 1798785659714,
+            "signature": "ANR @ de.dennisguse.opentracks",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 252.7
       },
-      "control_signatures": [],
-      "treatment_signatures": [],
+      "control_signatures": [
+        "ANR @ de.dennisguse.opentracks"
+      ],
+      "treatment_signatures": [
+        "ANR @ de.dennisguse.opentracks"
+      ],
       "treatment_only_validated": []
     },
     "dev.ukanth.ufirewall": {
@@ -160,15 +398,57 @@
         "CONTROL"
       ],
       "control": {
-        "failures": [],
-        "seconds": 36.0
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798786171.117 14097 21407 E ActivityManager: ANR in dev.ukanth.ufirewall (dev.ukanth.ufirewall/.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798786201560,
+            "signature": "ANR @ dev.ukanth.ufirewall",
+            "segment": 1,
+            "episode": null
+          }
+        ],
+        "seconds": 366.6
       },
       "treatment": {
-        "failures": [],
-        "seconds": 90.4
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798785854.742 14097 19700 E ActivityManager: ANR in dev.ukanth.ufirewall",
+            "frame": "",
+            "epoch_ms": 1798785885192,
+            "signature": "ANR @ dev.ukanth.ufirewall",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          },
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798786002.603 14097 20339 E ActivityManager: ANR in dev.ukanth.ufirewall (dev.ukanth.ufirewall/.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798786032970,
+            "signature": "ANR @ dev.ukanth.ufirewall",
+            "segment": 4,
+            "episode": "RAM_PRESSURE_85",
+            "attributed_trigger": "LMK_MEMORY_PRESSURE",
+            "confidence": 0.82,
+            "attribution_basis": "active_stressor"
+          }
+        ],
+        "seconds": 301.4
       },
-      "control_signatures": [],
-      "treatment_signatures": [],
+      "control_signatures": [
+        "ANR @ dev.ukanth.ufirewall"
+      ],
+      "treatment_signatures": [
+        "ANR @ dev.ukanth.ufirewall"
+      ],
       "treatment_only_validated": []
     },
     "org.fdroid.fdroid": {
@@ -177,16 +457,314 @@
         "TREATMENT"
       ],
       "control": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798786501.162 14097 21968 E ActivityManager: ANR in org.fdroid.fdroid (org.fdroid.fdroid/org.fdroid.IconActivity)",
+            "frame": "",
+            "epoch_ms": 1798786531612,
+            "signature": "ANR @ org.fdroid.fdroid",
+            "segment": 0,
+            "episode": null
+          }
+        ],
+        "seconds": 370.2
+      },
+      "treatment": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798786904.671 14097 22556 E ActivityManager: ANR in org.fdroid.fdroid (org.fdroid.fdroid/org.fdroid.IconActivity)",
+            "frame": "",
+            "epoch_ms": 1798786935112,
+            "signature": "ANR @ org.fdroid.fdroid",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          },
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798786972.927 14097 22727 E ActivityManager: ANR in org.fdroid.fdroid (org.fdroid.fdroid/org.fdroid.IconActivity)",
+            "frame": "",
+            "epoch_ms": 1798787003300,
+            "signature": "ANR @ org.fdroid.fdroid",
+            "segment": 3,
+            "episode": "BACKGROUND_TRIM",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 232.0
+      },
+      "control_signatures": [
+        "ANR @ org.fdroid.fdroid"
+      ],
+      "treatment_signatures": [
+        "ANR @ org.fdroid.fdroid"
+      ],
+      "treatment_only_validated": []
+    },
+    "org.fossify.clock": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798787438.433 14097 25042 E ActivityManager: ANR in org.fossify.clock (org.fossify.clock/.activities.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798787468885,
+            "signature": "ANR @ org.fossify.clock",
+            "segment": 0,
+            "episode": null
+          }
+        ],
+        "seconds": 157.7
+      },
+      "treatment": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798787145.582 14097 23752 E ActivityManager: ANR in org.fossify.clock (org.fossify.clock/.activities.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798787176145,
+            "signature": "ANR @ org.fossify.clock",
+            "segment": 0,
+            "episode": "ROTATE_LANDSCAPE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 296.3
+      },
+      "control_signatures": [
+        "ANR @ org.fossify.clock"
+      ],
+      "treatment_signatures": [
+        "ANR @ org.fossify.clock"
+      ],
+      "treatment_only_validated": []
+    },
+    "org.fossify.notes": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798787609.256 14097 25558 E ActivityManager: ANR in org.fossify.notes (org.fossify.notes/.activities.SplashActivity.Green)",
+            "frame": "",
+            "epoch_ms": 1798787639789,
+            "signature": "ANR @ org.fossify.notes",
+            "segment": 1,
+            "episode": null
+          }
+        ],
+        "seconds": 183.9
+      },
+      "treatment": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798787813.383 14097 26171 E ActivityManager: ANR in org.fossify.notes (org.fossify.notes/.activities.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798787843785,
+            "signature": "ANR @ org.fossify.notes",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          },
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798787839.026 14097 26241 E ActivityManager: ANR in org.fossify.notes (org.fossify.notes/.activities.SplashActivity.Green)",
+            "frame": "",
+            "epoch_ms": 1798787869405,
+            "signature": "ANR @ org.fossify.notes",
+            "segment": 2,
+            "episode": "FONT_1.3_RTL",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          },
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798787889.804 14097 26323 E ActivityManager: ANR in org.fossify.notes (org.fossify.notes/.activities.SplashActivity.Green)",
+            "frame": "",
+            "epoch_ms": 1798787920504,
+            "signature": "ANR @ org.fossify.notes",
+            "segment": 3,
+            "episode": "BACKGROUND_TRIM",
+            "attributed_trigger": "LMK_TRIM_BROADCAST",
+            "confidence": 0.91,
+            "attribution_basis": "causality_window"
+          }
+        ],
+        "seconds": 289.5
+      },
+      "control_signatures": [
+        "ANR @ org.fossify.notes"
+      ],
+      "treatment_signatures": [
+        "ANR @ org.fossify.notes"
+      ],
+      "treatment_only_validated": []
+    },
+    "org.isoron.uhabits": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798788323.193 14097 28362 E ActivityManager: ANR in org.isoron.uhabits (org.isoron.uhabits/.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798788353629,
+            "signature": "ANR @ org.isoron.uhabits",
+            "segment": 1,
+            "episode": null
+          }
+        ],
+        "seconds": 167.0
+      },
+      "treatment": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798788111.965 14097 27332 E ActivityManager: ANR in org.isoron.uhabits (org.isoron.uhabits/.MainActivity)",
+            "frame": "",
+            "epoch_ms": 1798788142412,
+            "signature": "ANR @ org.isoron.uhabits",
+            "segment": 1,
+            "episode": "DARK_MODE",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 217.6
+      },
+      "control_signatures": [
+        "ANR @ org.isoron.uhabits"
+      ],
+      "treatment_signatures": [
+        "ANR @ org.isoron.uhabits"
+      ],
+      "treatment_only_validated": []
+    },
+    "org.schabi.newpipe": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
         "failures": [],
-        "seconds": 31.1
+        "seconds": 25.2
       },
       "treatment": {
         "failures": [],
-        "seconds": 83.6
+        "seconds": 43.2
       },
       "control_signatures": [],
       "treatment_signatures": [],
       "treatment_only_validated": []
+    },
+    "org.secuso.privacyfriendlynotes": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 22.9
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 41.0
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "org.secuso.privacyfriendlytodolist": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 27.1
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 42.7
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "org.tasks": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 23.3
+      },
+      "treatment": {
+        "failures": [
+          {
+            "kind": "ANR",
+            "exception": "ANR",
+            "message": "1798789044.587   755  9040 E ActivityManager: ANR in org.tasks (org.tasks/com.todoroo.astrid.activity.TaskListActivity)",
+            "frame": "",
+            "epoch_ms": 1798789073411,
+            "signature": "ANR @ org.tasks",
+            "segment": 2,
+            "episode": "FONT_1.3_RTL",
+            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+            "confidence": 0.35,
+            "attribution_basis": "none"
+          }
+        ],
+        "seconds": 59.3
+      },
+      "control_signatures": [],
+      "treatment_signatures": [
+        "ANR @ org.tasks"
+      ],
+      "treatment_only_validated": [
+        {
+          "signature": "ANR @ org.tasks",
+          "episode": "FONT_1.3_RTL",
+          "repro_with_episode": "0/3",
+          "repro_without_episode": "0/3",
+          "environment_dependent": false
+        }
+      ]
     }
   }
 }
