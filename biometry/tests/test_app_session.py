@@ -4,7 +4,6 @@ import json
 import pytest
 
 from bridge.checked_device import PhoneGone
-from bridge.hierarchy import UiElement
 from engine import app_session
 from engine.app_session import on_phone, practice
 from simulation.fake_phone import FakePhone, Reaction
@@ -23,7 +22,7 @@ class Bridge:
 
     def __init__(self, screen=SCREEN, density="Physical density: 420"):
         self.phone, self.device, self.device_id = FakePhone(), self, "S1"
-        self.screen, self.density = screen, density
+        self.screen, self.density, self.zen = screen, density, "1"
         self.page, self.launched, self.swipes, self.gone = f"{APP}/{APP}.Main", 0, [], False
 
     def shell(self, *args):
@@ -33,7 +32,9 @@ class Bridge:
             return self.density
         if args[:2] == ("dumpsys", "window"):
             return f"mCurrentFocus=Window{{1 u0 {self.page}}}"
-        if args[0] in ("settings", "date", "logcat"):
+        if args[0] == "settings":
+            return self.zen
+        if args[0] in ("date", "logcat"):
             return ""
         return self.phone.shell(*args)
 
@@ -108,6 +109,12 @@ def test_the_app_is_brought_to_the_front_if_another_one_is_there(bridge, monkeyp
     assert bridge.launched == 1
 
 
+def test_the_app_is_told_when_messages_can_pop_up(bridge):
+    assert not session_on(bridge).disturbed
+    bridge.zen = "0"
+    assert session_on(bridge).disturbed
+
+
 def test_a_lost_phone_is_an_ordinary_error_for_the_app(bridge):
     session = session_on(bridge)
     target = session.next_target()
@@ -125,21 +132,22 @@ def test_a_phone_that_hides_its_density_is_refused():
 
 
 def test_the_run_is_saved_with_the_trace_for_c4(bridge, tmp_path):
-    session = session_on(bridge, profile="rushed", seed=5)
+    session = session_on(bridge, profile="rushed", seed=5, run_id="e2e_7")
     session.tap(session.next_target())
     session.scroll()
     session.save(tmp_path / "runs" / "e2e")
     timeline = json.loads((tmp_path / "runs" / "e2e_timeline.json").read_text())
     trace = json.loads((tmp_path / "runs" / "e2e_trace.json").read_text())
     assert timeline["persona_id"] == "rushed" and timeline["conditions"]["seed"] == 5
-    assert trace["app_package"] == APP and [s["action"] for s in trace["steps"]] == ["tap", "swipe"]
+    assert trace["app_package"] == APP and trace["trace_id"] == "e2e_7"
+    assert [s["action"] for s in trace["steps"]] == ["tap", "swipe"]
 
 
 def test_practice_sends_nothing_and_never_reports_a_reaction():
-    buttons = [UiElement(n, 300.0, 300.0, 200.0, 90.0, n, "", True) for n in ("one", "two")]
+    buttons = [(n, 300.0, 300.0, 200.0, 90.0) for n in ("one", "two")]
     session = practice(buttons, APP, sleep=lambda s: None)
     records = [session.tap(session.next_target()) for _ in range(30)]
-    assert not session.live and session.scroll() is None
+    assert not session.live and session.scroll() is None and len(session.buttons()) == 2
     assert {r.target_element_id for r in records} == {"one", "two"}
     assert {(r.provocation, r.signal, r.cognitive_state) for r in records} == {(None, "no phone", "calm")}
     assert "practice" in session.controller.timeline.conditions

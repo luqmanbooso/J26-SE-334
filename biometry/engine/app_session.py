@@ -23,7 +23,7 @@ from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions, screen_scale,
                            wait_until_usable, warn_if_disturbed)
-from bridge.hierarchy import parse_hierarchy, scroll_view, tappable_targets
+from bridge.hierarchy import UiElement, parse_hierarchy, scroll_view, tappable_targets
 from engine.caution import leave_alone
 from engine.controller import AdaptiveFeedbackController
 from engine.cycle import PageCycle
@@ -45,10 +45,11 @@ def _phone_needed():
 
 
 class AppSession:
-    def __init__(self, controller, cycle, package, read_screen=None, settle_s=0.7,
-                 sleep=time.sleep):
+    def __init__(self, controller, cycle, package, read_screen=None, disturbed=False,
+                 settle_s=0.7, sleep=time.sleep):
         self.controller = controller
         self.package = package
+        self.disturbed = disturbed          # a message can pop up under a tap
         self._cycle = cycle
         self._read_screen = read_screen     # None: there is no phone
         self._settle_s = settle_s
@@ -67,6 +68,11 @@ class AppSession:
     @property
     def state(self):
         return self.controller.cognitive.state.value
+
+    def buttons(self):
+        """What the page in front offers to tap, risky buttons left out."""
+        with _phone_needed():
+            return self._cycle.read_targets()
 
     def next_target(self):
         """The next button of the page in front; None if the page has none."""
@@ -101,11 +107,11 @@ class AppSession:
 
 
 def on_phone(package, serial=None, profile="default", seed=2026, strength="exaggerated",
-             bridge=None, **session):
+             run_id="app-e2e", bridge=None, **session):
     """A session on the attached phone. The app has to be open already."""
     with _phone_needed():
         bridge = bridge or ADBBridge(device_id=serial)
-        warn_if_disturbed(bridge.device)
+        disturbed = warn_if_disturbed(bridge.device)
         scale = screen_scale(bridge.device)
         if scale is None:
             raise ConnectionError("the phone did not say how dense its screen is")
@@ -125,13 +131,15 @@ def on_phone(package, serial=None, profile="default", seed=2026, strength="exagg
                 parse_hierarchy(bridge.dump_ui_hierarchy())))[0],
             return_to_app, package)
         controller = _controller(profile, seed, strength, scale, probe, AdbDispatcher(bridge),
-                                 "app-e2e", probe_conditions(probe, baseline))
-    return AppSession(controller, cycle, package, bridge.dump_ui_hierarchy, **session)
+                                 run_id, probe_conditions(probe, baseline))
+    return AppSession(controller, cycle, package, bridge.dump_ui_hierarchy,
+                      disturbed=disturbed, **session)
 
 
-def practice(targets, package="", profile="default", seed=2026, strength="exaggerated",
+def practice(buttons, package="", profile="default", seed=2026, strength="exaggerated",
              **session):
-    """The same steps without a phone, over buttons the caller makes up."""
+    """The same steps without a phone. buttons: (name, x, y, width, height), made up."""
+    targets = [UiElement(n, x, y, w, h, n, "", True) for n, x, y, w, h in buttons]
     page = f"{package}/practice"
     return AppSession(
         _controller(profile, seed, strength, 16.0, _NoApp(), _SendNothing(),

@@ -1,5 +1,7 @@
 import os
 import json
+import statistics
+import textwrap
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -171,7 +173,8 @@ def plot_live_pipeline_timeline(records, out_png="heart_pipeline_live_timeline.p
 
     steps = list(range(1, len(records) + 1))
     stress = [r.get("stress_s", 0.0) for r in records]
-    delays = [r.get("ui_delay_ms", 25.0) for r in records]
+    # How long the app took to finish reacting; a gap where that was not measured.
+    delays = [float("nan") if r.get("response_ms") is None else r["response_ms"] for r in records]
 
     fig, (top, bottom) = plt.subplots(
         2, 1, figsize=(11, 8.2), gridspec_kw={"height_ratios": [1, 1.2]}
@@ -182,39 +185,53 @@ def plot_live_pipeline_timeline(records, out_png="heart_pipeline_live_timeline.p
 
     for i, r in enumerate(records):
         s_val = r.get("stress_s", 0.0)
-        st = "calm" if s_val < 0.25 else ("impatient" if s_val < 0.70 else "frustrated")
+        st = r.get("cognitive_state") or ("calm" if s_val < 0.25 else ("impatient" if s_val < 0.70 else "frustrated"))
         top.axvspan(i + 0.5, i + 1.5, color=STATE_COLOUR.get(st, "#94a3b8"), alpha=0.18, linewidth=0)
 
     top.plot(steps, stress, color="#2563eb", linewidth=2.4, marker="o", markersize=5, label="Cognitive Stress ($S_{\\text{cog}}$)", zorder=3)
-    top.set_ylim(-0.02, 1.05)
+    top.set_ylim(-0.02, 1.25)       # room for the legend above the curves
+    top.set_xlim(0.5, len(records) + 0.5)
+    top.xaxis.set_major_locator(plt.MaxNLocator(integer=True))
+    # Which fault was on, since that is what the stress reacts to
+    start = 0
+    for i in range(1, len(records) + 1):
+        if i == len(records) or records[i].get("profile") != records[start].get("profile"):
+            name = str(records[start].get("profile", ""))
+            top.text((start + i + 1) / 2.0, 0.01, textwrap.fill(name, 14), ha="center", va="bottom", fontsize=7, color="#334155")
+            if i < len(records):
+                top.axvline(i + 0.5, color="#64748b", linewidth=0.8, linestyle=":")
+            start = i
     top.set_ylabel("Cognitive Stress ($S_{\\text{cog}}$)", color="#1e3a8a", fontsize=10, fontweight="bold")
     top.set_xlabel("Pipeline Step Sequence (#)", fontsize=10, fontweight="bold")
     top.grid(alpha=0.3, linestyle="--")
 
     response = top.twinx()
-    response.plot(steps, delays, color="#7c3aed", linewidth=1.8, marker="s", markersize=4, alpha=0.85, label="UI Response / Frame Latency (ms)")
-    response.set_ylabel("UI Response Latency (ms)", color="#7c3aed", fontsize=10, fontweight="bold")
+    response.plot(steps, delays, color="#7c3aed", linewidth=1.8, marker="s", markersize=4, alpha=0.85, label="App Response Time (ms)")
+    measured = [d for d in delays if d == d]
+    response.set_ylim(0, 1.3 * max(measured) if measured else 1)
+    response.set_ylabel("App Response Time (ms)", color="#7c3aed", fontsize=10, fontweight="bold")
     response.tick_params(axis="y", colors="#7c3aed")
 
     handles = [
         plt.Line2D([], [], color="#2563eb", lw=2.4, marker="o", label="Cognitive Stress ($S_{\\mathrm{cog}}$)"),
-        plt.Line2D([], [], color="#7c3aed", lw=1.8, marker="s", label="UI Response Latency (ms)"),
-        patches.Patch(color="#10b981", alpha=0.3, label="Calm State (< 0.25)"),
-        patches.Patch(color="#f59e0b", alpha=0.3, label="Impatient State (0.25 - 0.70)"),
-        patches.Patch(color="#ef4444", alpha=0.3, label="Frustrated State (>= 0.70)"),
+        plt.Line2D([], [], color="#7c3aed", lw=1.8, marker="s", label="App Response Time (ms)"),
+        patches.Patch(color="#10b981", alpha=0.3, label="Calm State"),
+        patches.Patch(color="#f59e0b", alpha=0.3, label="Impatient State"),
+        patches.Patch(color="#ef4444", alpha=0.3, label="Frustrated State"),
     ]
     top.legend(handles=handles, loc="upper left", fontsize=8, ncol=3)
     plot_title = title or "Autonomous E2E Pipeline: Multi-Factor Chaos & Biometric Stress Trajectory"
     top.set_title(plot_title, fontsize=11, fontweight="bold", color="#0f172a")
 
     # Bottom panel: Component-relative dispersion scatter
-    target_w, target_h = 240.0, 60.0
+    # The buttons differ in size, so the box is the typical one; a red ring marks a real miss.
+    target_w, target_h = (float(statistics.median(r.get(k) or 1 for r in records)) for k in ("target_w", "target_h"))
     half_w, half_h = target_w / 2.0, target_h / 2.0
     bottom.add_patch(patches.Rectangle(
         (-half_w, -half_h), target_w, target_h,
         linewidth=1.8, edgecolor="#2563eb", facecolor="#eff6ff", alpha=0.7, zorder=1
     ))
-    bottom.text(0, 0, f"TARGET INTERACTIVE WIDGET ({int(target_w)}×{int(target_h)} px)", ha="center", va="center", color="#1e40af", fontsize=8, fontweight="bold")
+    bottom.text(0, 0, f"TYPICAL BUTTON ({int(target_w)}×{int(target_h)} px)", ha="center", va="center", color="#1e40af", fontsize=8, fontweight="bold")
     bottom.plot(0, 0, "k+", markersize=14, markeredgewidth=1.8, zorder=3)
 
     dx_list = []
@@ -244,7 +261,7 @@ def plot_live_pipeline_timeline(records, out_png="heart_pipeline_live_timeline.p
     cbar.set_label("Cognitive Stress ($S_{\\text{cog}}$)", fontsize=9, fontweight="bold")
     bottom.set_xlabel("Relative Offset X from Widget Center (px)", fontsize=9, fontweight="bold")
     bottom.set_ylabel("Relative Offset Y from Widget Center (px)", fontsize=9, fontweight="bold")
-    bottom.set_title("On-Device Biometric Touch Dispersion Relative to Target Widgets Across Traversal", fontsize=10, fontweight="bold", color="#0f172a")
+    bottom.set_title("Touch Dispersion Relative to the Centre of Each Button", fontsize=10, fontweight="bold", color="#0f172a")
     bottom.grid(alpha=0.3, linestyle="--")
 
     max_dist = max([max(abs(dx), abs(dy)) for dx, dy in zip(dx_list, dy_list)] + [150])
