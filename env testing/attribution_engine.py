@@ -29,6 +29,30 @@ class EnvironmentAttributionEngine:
     # that counts as "attributed".
     SESSION_FALLBACK_DISCOUNT = 0.5
 
+    # Android destroys, saves or recreates an activity when the user leaves it or the configuration
+    # changes. The damage can surface later, at the next tap, so for lifecycle failures these events
+    # stay suspects after the causality window ("latent"), at a lower confidence.
+    LIFECYCLE_FAMILIES = ("INTERRUPTION", "CONTEXT")
+    LATENT_DISCOUNT = 0.8
+    LATENT_HORIZON_MS = 10_000            # a plain state failure: about one or two user steps
+    LATENT_EVIDENCE_HORIZON_MS = 60_000   # lifecycle code in the stack, process start unknown
+    # What the framework leaves in the stack, the message or the "Caused by" chain. "leave": state is
+    # saved and the activity stopped. "relaunch": a configuration change. "either": the activity or
+    # fragment is gone or being restored, which both can cause.
+    LIFECYCLE_EVIDENCE = (
+        ("relaunch", ("HANDLERELAUNCHACTIVITY", "PERFORMCONFIGURATIONCHANGED", "HANDLECONFIGURATIONCHANGED",
+                      "HANDLEACTIVITYCONFIGURATIONCHANGED"), ("CONTEXT", "INTERRUPTION")),
+        ("leave", ("PARCELABLE ENCOUNTERED", "NOTSERIALIZABLEEXCEPTION", "TRANSACTIONTOOLARGE", "STOPINFO.RUN",
+                   "ACTIVITYSTOPPED", "HANDLESTOPACTIVITY", "HANDLEPAUSEACTIVITY", "SAVEINSTANCESTATE",
+                   "UNABLE TO PAUSE ACTIVITY", "UNABLE TO STOP ACTIVITY"), ("INTERRUPTION", "CONTEXT")),
+        ("either", ("NOT ATTACHED TO", "RESTOREINSTANCESTATE", "RESTORESAVEDSTATE", "RESTOREALLSTATE",
+                    "FRAGMENT$INSTANTIATIONEXCEPTION", "UNABLE TO INSTANTIATE FRAGMENT", "BADPARCELABLE",
+                    "UNMARSHALLING", "ACTIVITY HAS BEEN DESTROYED", "UNABLE TO RESUME ACTIVITY"),
+         ("INTERRUPTION", "CONTEXT")),
+    )
+    # Failures whose own type names another cause are never read as lifecycle failures.
+    _NOT_LIFECYCLE_TYPES = ("TIMEOUT", "SOCKET", "UNKNOWNHOST", "CONNECTEXCEPTION", "SSL", "OUTOFMEMORY", "ANR")
+
     def __init__(self, perturbation_log_path: str = "perturbation_event_log.json"):
         self.perturbation_log_path = perturbation_log_path
 
@@ -103,7 +127,8 @@ class EnvironmentAttributionEngine:
         ("layout", ("OVERFLOW", "COLLISION", "TRUNCATION", "VISUAL_BUG", "CLIPPED"),
          ("CONTEXT",), 0.93),
         ("state", ("NULLPOINTER", "STATE_LOSS", "ILLEGAL_STATE", "ILLEGALSTATE", "RESTORE_FAIL",
-                   "DATABASE_EXCEPTION", "ILLEGALARGUMENT", "SQLITE", "ONSAVEINSTANCESTATE"),
+                   "DATABASE_EXCEPTION", "ILLEGALARGUMENT", "SQLITE", "ONSAVEINSTANCESTATE",
+                   "UNABLE TO START ACTIVITY"),
          ("INTERRUPTION", "CONTEXT", "SYSTEM"), 0.89),
         ("resource", ("ANR", "FREEZE", "OOM", "CRASH_LMK", "FRAME_DROP", "CRASH_RUNTIME",
                       "OUTOFMEMORY", "NOT RESPONDING", "KILLED"),
@@ -112,13 +137,61 @@ class EnvironmentAttributionEngine:
     SECONDARY_FAMILY_DISCOUNT = 0.9
 
     @classmethod
+    def lifecycle_evidence(cls, failure: Dict[str, Any]) -> Optional[tuple]:
+        """(kind, families) when the failure shows lifecycle code or messages, else None."""
+        if any(t in str(failure.get("type", "")).upper() for t in cls._NOT_LIFECYCLE_TYPES):
+            return None
+        text = "\n".join([str(failure.get("type", "")), str(failure.get("description", "")),
+                          *map(str, failure.get("causes") or []), *map(str, failure.get("stack") or [])]).upper()
+        for kind, terms, families in cls.LIFECYCLE_EVIDENCE:
+            if any(t in text for t in terms):
+                return kind, families
+        return None
+
+    @classmethod
     def classify_failure(cls, failure: Dict[str, Any]) -> Optional[tuple]:
         """The failure class (name, families, confidence) for a failure, or None."""
-        text = f"{failure.get('type', '')} {failure.get('description', '')}".upper()
-        for name, terms, families, conf in cls.FAILURE_CLASSES:
-            if any(t in text for t in terms):
-                return name, families, conf
+        evidence = cls.lifecycle_evidence(failure)
+        if evidence:
+            return "state", evidence[1] + ("SYSTEM",), 0.89
+        own = f"{failure.get('type', '')} {failure.get('description', '')}".upper()
+        for text in (own, " ".join(map(str, failure.get("causes") or [])).upper()):   # the root cause last
+            for name, terms, families, conf in cls.FAILURE_CLASSES:
+                if any(t in text for t in terms):
+                    return name, families, conf
         return None
+
+    def _latent_events(self, failure: Dict[str, Any], events: List[Dict[str, Any]], fail_epoch: int) -> List[Dict[str, Any]]:
+        """Lifecycle events that may have damaged the app before the causality window opened."""
+        info = self.classify_failure(failure)
+        if not info or info[0] != "state":
+            return []
+        started = failure.get("process_start_ms")
+        if not self.lifecycle_evidence(failure):
+            since = fail_epoch - self.LATENT_HORIZON_MS
+        else:
+            since = started if started is not None else fail_epoch - self.LATENT_EVIDENCE_HORIZON_MS
+        return [e for e in events if since <= e.get("epoch_ms", 0) <= fail_epoch
+                and str(e.get("category", "")).upper().split("_")[0] in self.LIFECYCLE_FAMILIES]
+
+    def _left_before_restart(self, events: List[Dict[str, Any]], started: Optional[int]) -> List[Dict[str, Any]]:
+        """The user had left the app when its process started: Android had reclaimed the app and is now
+        restoring it, so leaving it can be the cause although it predates the process."""
+        if started is None:
+            return []
+        return [e for e in self._active_stressor_events(events, started) if e.get("action") == "APP_BACKGROUNDED"]
+
+    def _can_cause_state_failure(self, e: Dict[str, Any], started: Optional[int], left_ids: set) -> bool:
+        """A lifecycle event only affects a process that was already running (or is being restored);
+        of the system stressors only memory pressure destroys app state."""
+        if id(e) in left_ids:
+            return True
+        cat = str(e.get("category", "")).upper()
+        if cat == "INTERRUPTION_SMS":          # a banner does not pause the app
+            return False
+        if cat.split("_")[0] in self.LIFECYCLE_FAMILIES:
+            return started is None or e.get("epoch_ms", 0) >= started
+        return cat.startswith("SYSTEM_RAM") or "LMK" in str(e.get("action", "")).upper()
 
     def correlate(
         self,
@@ -134,6 +207,10 @@ class EnvironmentAttributionEngine:
         candidates whose family can cause the failure's class, the engine prefers, in order:
         the more specific family, a stressor still in effect, one inside the window, and the most
         recent injection.
+
+        Lifecycle failures differ in two ways. Leaving the app or changing the configuration can
+        damage it and crash it at a later step, so such events stay candidates after the window; and
+        one that happened before the failing process started is ruled out.
         """
         # An empty list means "nothing was injected in this session"; only None reads the saved log.
         # (`or` used to load a previous session's file and blame its stressors.)
@@ -150,7 +227,9 @@ class EnvironmentAttributionEngine:
                 if -self.POST_FAILURE_TOLERANCE_MS <= fail_epoch - e.get("epoch_ms", fail_epoch) <= window_ms
             ]
             active = self._active_stressor_events(events, fail_epoch) if events else []
-            attribution = self._analyze_causality(failure, in_window, active)
+            attribution = self._analyze_causality(failure, in_window, active,
+                                                  self._latent_events(failure, events, fail_epoch),
+                                                  self._left_before_restart(events, failure.get("process_start_ms")))
 
             # Last resort, for post-hoc exports whose clock does not line up with the log: the
             # failure is stamped before the session began. After the last event the replay above is
@@ -183,11 +262,14 @@ class EnvironmentAttributionEngine:
         return not any(params.get(k, object()) == v for k, v in self._OFF_PARAMS)
 
     def _analyze_causality(self, failure: Dict[str, Any], window_events: List[Dict[str, Any]],
-                           active_events: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
+                           active_events: Optional[List[Dict[str, Any]]] = None,
+                           latent_events: Optional[List[Dict[str, Any]]] = None,
+                           left_events: Optional[List[Dict[str, Any]]] = None) -> Dict[str, Any]:
         active_events = active_events or []
         active_ids = {id(e) for e in active_events}
         window_ids = {id(e) for e in window_events}
-        candidates = {id(e): e for e in list(window_events) + list(active_events) if self._is_injection(e)}
+        candidates = {id(e): e for e in list(window_events) + list(active_events) + list(latent_events or [])
+                      if self._is_injection(e)}
         factors = [f"{e.get('category', '')}:{e.get('action', '')}" for e in window_events if self._is_injection(e)]
         factors += [f for f in (f"{e.get('category', '')}:{e.get('action', '')}" for e in active_events)
                     if f not in factors]
@@ -197,17 +279,27 @@ class EnvironmentAttributionEngine:
         cls_info = self.classify_failure(failure)
         if cls_info:
             cls_name, families, base_conf = cls_info
+            evidence = self.lifecycle_evidence(failure)
+            # The activity or fragment is gone and the stack does not say why: the last event that
+            # could have removed it is the best answer, whichever family it belongs to.
+            latest_first = bool(evidence) and evidence[0] == "either"
 
             def rank(e: Dict[str, Any]):
                 fam = str(e.get("category", "")).upper().split("_")[0]
-                return (families.index(fam), 0 if id(e) in active_ids else 1,
+                latent = id(e) not in active_ids and id(e) not in window_ids
+                if latest_first and fam in self.LIFECYCLE_FAMILIES:
+                    return (0, 0, 0, 0, -int(e.get("epoch_ms", 0)))
+                return (1 if latent else 0, families.index(fam), 0 if id(e) in active_ids else 1,
                         0 if id(e) in window_ids else 1, -int(e.get("epoch_ms", 0)))
 
             admissible = [e for e in candidates.values()
-                          if str(e.get("category", "")).upper().split("_")[0] in families]
+                          if str(e.get("category", "")).upper().split("_")[0] in families
+                          and (cls_name != "state" or self._can_cause_state_failure(
+                              e, failure.get("process_start_ms"), {id(x) for x in left_events or []}))]
             if admissible:
                 best = min(admissible, key=rank)
-                fam_rank, _, outside_window, _ = rank(best)
+                outside_window = id(best) not in window_ids
+                fam_rank = 0 if latest_first else families.index(str(best.get("category", "")).upper().split("_")[0])
                 primary_trigger = best.get("action", self.UNCLASSIFIED)
                 confidence = base_conf * (self.SECONDARY_FAMILY_DISCOUNT ** fam_rank)
                 params = best.get("parameters", {})
@@ -218,7 +310,11 @@ class EnvironmentAttributionEngine:
                     "state": f"Activity lifecycle or data storage state corruption induced by {primary_trigger} under environmental perturbation.",
                 }[cls_name]
                 basis = "causality_window"
-                if outside_window:
+                if outside_window and id(best) not in active_ids:
+                    confidence *= self.LATENT_DISCOUNT
+                    explanation += " (lifecycle event before the causality window; such damage can surface at a later step)"
+                    basis = "latent_lifecycle"
+                elif outside_window:
                     confidence *= self.ACTIVE_STRESSOR_DISCOUNT
                     explanation += " (stressor still active at failure time, injected outside the causality window)"
                     basis = "active_stressor"
