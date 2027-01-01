@@ -45,7 +45,7 @@ from pathlib import Path
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions, wait_until_usable,
+                           frame_probe, probe_conditions, screen_scale, wait_until_usable,
                            warn_if_disturbed)
 from bridge.hierarchy import parse_hierarchy, tappable_targets
 from engine.caution import leave_alone
@@ -67,12 +67,10 @@ def split_names(text):
 
 
 def read_px_per_mm(bridge):
-    out = bridge.device.shell("wm", "density")
-    dpi = next((float(tok) for tok in out.replace(":", " ").split()
-                if tok.replace(".", "", 1).isdigit()), None)
-    if dpi is None:
+    scale = screen_scale(bridge.device)
+    if scale is None:
         raise SystemExit("could not read device density; pass --px-per-mm")
-    return dpi / 25.4
+    return scale
 
 
 def app_in_front(bridge):

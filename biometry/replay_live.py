@@ -23,7 +23,7 @@ import time
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions, warn_if_disturbed)
+                           frame_probe, probe_conditions, screen_scale, warn_if_disturbed)
 from engine.controller import AdaptiveFeedbackController
 from engine.store import SHARED_STORE, save_run
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
@@ -114,10 +114,7 @@ def main():
     warn_if_disturbed(bridge.device)
     px_per_mm = args.px_per_mm or plan.get("px_per_mm")
     if not px_per_mm:
-        out = bridge.device.shell("wm", "density")
-        dpi = next((float(t) for t in out.replace(":", " ").split()
-                    if t.replace(".", "", 1).isdigit()), None)
-        px_per_mm = (dpi / 25.4) if dpi else 16.0
+        px_per_mm = screen_scale(bridge.device) or 16.0
     print(f"[replay] px/mm = {px_per_mm:.2f}; persona = {args.profile}"
           f"{' static s=' + str(args.stress) if args.static else ''}")
 

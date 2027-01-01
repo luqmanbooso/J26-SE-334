@@ -21,7 +21,7 @@ from bridge.checked_device import PhoneGone
 from bridge.freezer import AppFreezer, parse_actions
 from bridge.oracle_client import OracleNotifier, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
-                           frame_probe, probe_conditions, wait_until_usable,
+                           frame_probe, probe_conditions, screen_scale, wait_until_usable,
                            warn_if_disturbed)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
@@ -151,13 +151,10 @@ def main():
     # reports density in dpi; 25.4 mm to the inch.
     px_per_mm = args.px_per_mm
     if px_per_mm is None:
-        out = bridge.device.shell("wm", "density")
-        dpi = next((float(tok) for tok in out.replace(":", " ").split()
-                    if tok.replace(".", "", 1).isdigit()), None)
-        if dpi is None:
+        px_per_mm = screen_scale(bridge.device)
+        if px_per_mm is None:
             raise SystemExit("could not read device density; pass --px-per-mm")
-        px_per_mm = dpi / 25.4
-        print(f"[live] device density {dpi:.0f} dpi -> {px_per_mm:.2f} px/mm")
+        print(f"[live] screen density {px_per_mm:.2f} px/mm")
 
     package = args.package or foreground_package(bridge.device)
     if not package:

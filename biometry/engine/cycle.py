@@ -26,6 +26,11 @@ class PageCycle:
         self.targets = []
         self._next = 0
 
+    def read_again(self):
+        """The same page shows other buttons, after a scroll. The count goes on, or
+        the first ones would be tapped again after every scroll."""
+        self.targets = self.read_targets()
+
     def next(self):
         """The next target, always one of the page in front. None if it has none."""
         page = self.page_in_front()

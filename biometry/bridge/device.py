@@ -55,6 +55,14 @@ def probe_conditions(probe, baseline_path=None):
             "baseline_source": baseline_path or "provisional defaults"}
 
 
+def screen_scale(device):
+    """Pixels per millimetre of this phone's screen, or None if it does not say.
+    Android reports the density in dots per inch."""
+    words = (device.shell("wm", "density") or "").replace(":", " ").split()
+    dpi = next((float(w) for w in words if w.replace(".", "", 1).isdigit()), None)
+    return dpi / 25.4 if dpi else None
+
+
 def _focused(device):
     """The 'package/Activity' that has the focus now, or None.
 
