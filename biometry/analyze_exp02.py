@@ -39,6 +39,7 @@ from models.cognitive import CognitiveStateModel
 RESET_ACTIONS = {"ENVIRONMENT_FULL_RESET", "SYSTEM_RESET_NOMINAL",
                  "NETWORK_RESET_NOMINAL", "CONTEXT_RESET_DEFAULTS",
                  "INTERRUPTIONS_CLEARED", "CALL_TERMINATED",
+                 "CPU_LOAD_CLEARED", "RAM_PRESSURE_CLEARED",
                  # A CPU or RAM fault that reached its time limit and switched itself off.
                  "STRESS_TTL_EXPIRED"}
 
@@ -146,6 +147,27 @@ def arm_metrics(records):
     }
 
 
+def with_time_limits(events):
+    """C1's log plus the moment each fault reached its time limit.
+
+    The phone ends a CPU or RAM fault by itself after `ttl_sec`, and C1 logs that
+    only if its state is asked for afterwards. A fault cleared or started again
+    before its limit gets no entry here.
+    """
+    ends = []
+    for e in events:
+        limit = (e.get("parameters") or {}).get("ttl_sec")
+        if not limit:
+            continue
+        end = e["epoch_ms"] + int(float(limit) * 1000)
+        if not any(e["epoch_ms"] < o.get("epoch_ms", 0) <= end
+                   and (o["action"] in RESET_ACTIONS or o["action"] == e["action"])
+                   for o in events):
+            ends.append({"epoch_ms": end, "category": "SYSTEM",
+                         "action": "STRESS_TTL_EXPIRED", "parameters": {"from_limit": limit}})
+    return sorted(events + ends, key=lambda e: e.get("epoch_ms", 0))
+
+
 def c1_events_during(events, start_ms, end_ms):
     """C1 log entries whose epoch falls inside one arm's run window."""
     return [e for e in events if start_ms <= e.get("epoch_ms", 0) <= end_ms]
@@ -195,7 +217,7 @@ def main():
     for cand in (session / "perturbation_event_log.json",
                  Path(__file__).resolve().parent.parent / "perturbation_event_log.json"):
         if cand.exists():
-            events = json.loads(cand.read_text())
+            events = with_time_limits(json.loads(cand.read_text()))
             if cand.parent != session:
                 print(f"[warn] using repo-root C1 log ({cand}) — copy it into "
                       f"the session folder for provenance")

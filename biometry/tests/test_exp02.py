@@ -143,6 +143,21 @@ def test_a_fault_that_switched_itself_off_is_not_taken_for_one_still_on():
     assert an.governing_profile([applied, expired], 6000) is None
 
 
+def test_the_end_of_a_fault_is_worked_out_when_c1_did_not_log_it():
+    def fault(at): return {"action": "CPU_LOAD_INJECTED", "epoch_ms": at,
+                           "parameters": {"target_cpu_pct": 92, "ttl_sec": 3600.0}}
+    applied = {"action": "PROFILE_APPLIED", "epoch_ms": 1100,
+               "parameters": {"profile_name": "cpu"}}
+    log = an.with_time_limits([fault(1000), applied])
+    assert an.governing_profile(log, 3_600_000)["profile_name"] == "cpu"
+    assert an.governing_profile(log, 3_602_000) is None
+    # Started again, or reset, before the limit: only the last start can run out.
+    again = an.with_time_limits([fault(1000), applied, fault(3_000_000)])
+    assert [e["epoch_ms"] for e in again if e["action"] == "STRESS_TTL_EXPIRED"] == [6_600_000]
+    reset = {"action": "ENVIRONMENT_FULL_RESET", "epoch_ms": 2000, "parameters": {}}
+    assert an.with_time_limits([fault(1000), applied, reset]) == [fault(1000), applied, reset]
+
+
 def test_the_share_of_slow_taps_leaves_out_taps_that_say_nothing():
     assert an.provoked_share([{"provocation": p} for p in (0.0, 0.5, 0.4, None, 0.1)]) == 0.5
     assert an.provoked_share([{}]) is None
