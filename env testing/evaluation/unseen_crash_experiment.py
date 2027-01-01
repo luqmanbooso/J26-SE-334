@@ -17,9 +17,13 @@ Ground truth. Each distinct crash (app + exception + first app frame) is replaye
 Crashes of the Themis replay are left out as well. The rules and the engine were committed before the first
 counted run; `engine_sha` records the engine file used.
 
+Round 2 (added on 2 Jan 2027, before any scoring, to get more crashes; the live answers to the first crashes
+of round 1 had been seen). Same apps, rules and engine, with sessions 4-7 in place of 0-3. Crashes already
+found in round 1 are skipped. score_unseen.py reports the rounds separately and together.
+
 The full records are stored, so any engine version can be scored on identical input (score_unseen.py).
 
-Run:  ANDROID_SERIAL=emulator-5554 python evaluation/unseen_crash_experiment.py [sessions] [--resume] [--only TEXT]
+Run:  ANDROID_SERIAL=emulator-5554 python evaluation/unseen_crash_experiment.py [sessions] [--resume] [--only TEXT] [--round2]
 """
 import glob
 import hashlib
@@ -41,6 +45,7 @@ from orchestrator import PerturbationOrchestrator  # noqa: E402
 from themis_replay_experiment import THEMIS_DIR, fresh_data  # noqa: E402
 
 OUT = os.path.join(ROOT, "results", "unseen_crash_experiment.json")
+OUT2 = os.path.join(ROOT, "results", "unseen_crash_experiment_round2.json")
 NEED_ACCOUNT = ("WordPress", "commons", "nextcloud", "Frost", "MaterialFBook")
 USED_IN_REPLAY = ("#8972.apk", "#8973.apk", "#744.apk", "#1837.apk")
 REPLAYED_CRASHES = ("DeckSelectionDialog", "TagsDialog", "PlanInstance", "RecyclerPreloadModelProvider")
@@ -160,8 +165,10 @@ def find_apps() -> List[Dict[str, str]]:
     return apps
 
 
-def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, out_path: str = OUT) -> None:
-    o = PerturbationOrchestrator(log_path=os.path.join(ROOT, "results", "unseen_crash_events.json"))
+def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, out_path: str = OUT,
+         first: int = 0) -> None:
+    log = "unseen_crash_events_round2.json" if first else "unseen_crash_events.json"
+    o = PerturbationOrchestrator(log_path=os.path.join(ROOT, "results", log))
     if o.adb.is_simulated:
         raise SystemExit("This experiment needs a live device.")
     sh = o.adb.run_shell
@@ -173,6 +180,13 @@ def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, ou
         out = json.load(open(out_path, encoding="utf-8"))
         if out["engine_sha"] != sha:
             raise SystemExit("The engine changed since this experiment began; start it again.")
+    earlier: List[Dict[str, Any]] = []
+    if first:
+        r1 = json.load(open(OUT, encoding="utf-8"))
+        if r1["engine_sha"] != sha:
+            raise SystemExit("The engine changed since round 1.")
+        earlier = r1["crashes"]
+        out["first_session"] = first
     for app in find_apps():
         name = app["name"]
         if name in out["apps"] or (only and only not in name):
@@ -187,7 +201,7 @@ def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, ou
             continue
         found: List[Dict[str, Any]] = []
         n_crash = 0
-        for s in range(sessions):
+        for s in range(first, first + sessions):
             rng = random.Random(f"{name}/{s}")
             preset = rng.choice(["dark", "font"])
             plan = {"seed": 9000 + 100 * s, "preset": preset, "reclaim": s % 2 == 1,
@@ -199,7 +213,7 @@ def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, ou
             n_crash += 1
             sig, c = signature(r["crash"]), r["crash"]
             text = " ".join([c["message"], *c["causes"], *c["stack"]])
-            known = [x for x in out["crashes"] + found if x["pkg"] == app["pkg"] and x["signature"] == sig]
+            known = [x for x in earlier + out["crashes"] + found if x["pkg"] == app["pkg"] and x["signature"] == sig]
             if known or any(t in text for t in REPLAYED_CRASHES):
                 continue
             rep = o.attribution_engine.correlate(to_attribution_input([c], app["pkg"]), r["events"])["attributions"][0]
@@ -223,5 +237,6 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     text = a[a.index("--only") + 1] if "--only" in a else None
     nums = [x for x in a if x.isdigit()]
+    second = "--round2" in a
     main(int(nums[0]) if nums else 3, "--resume" in a, text,
-         os.environ.get("UNSEEN_OUT", OUT))
+         os.environ.get("UNSEEN_OUT", OUT2 if second else OUT), 4 if second else 0)

@@ -21,7 +21,7 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [ROOT, HERE]
 
 from attribution_engine import EnvironmentAttributionEngine  # noqa: E402
-from unseen_crash_experiment import EVENTS, OUT  # noqa: E402
+from unseen_crash_experiment import EVENTS, OUT, OUT2  # noqa: E402
 
 V2_COMMIT = "c08714a"
 NONE = EnvironmentAttributionEngine.UNCLASSIFIED
@@ -51,7 +51,11 @@ def wilson(k: int, n: int) -> List[float]:
 
 
 def main() -> None:
-    data = json.load(open(OUT, encoding="utf-8"))
+    rounds = [json.load(open(p, encoding="utf-8")) for p in (OUT, OUT2) if os.path.exists(p)]
+    for i, d in enumerate(rounds, 1):
+        for c in d["crashes"]:
+            c["round"] = i
+    data = {"apps": rounds[0]["apps"], "crashes": [c for d in rounds for c in d["crashes"]]}
     scored = [c for c in data["crashes"] if c["truth"]["causes"] is not None]
     v2, v3 = engine_v2(), EnvironmentAttributionEngine("missing.json")
     answer = {
@@ -62,7 +66,7 @@ def main() -> None:
     rows = []
     for c in scored:
         right = {a for ev in c["truth"]["causes"] for a in EVENTS[ev][1]} or {NONE}
-        row = {"app": c["app"], "signature": c["signature"], "causes": c["truth"]["causes"]}
+        row = {"round": c["round"], "app": c["app"], "signature": c["signature"], "causes": c["truth"]["causes"]}
         for name, fn in answer.items():
             row[name] = fn(c)
             row[name + "_ok"] = row[name] in right
@@ -73,7 +77,8 @@ def main() -> None:
                                         for c in data["crashes"] if c["truth"]["causes"] is None], "methods": {}}
     for name in answer:
         groups = {"all": rows, "caused_by_event": [r for r in rows if r["causes"]],
-                  "no_event_needed": [r for r in rows if not r["causes"]]}
+                  "no_event_needed": [r for r in rows if not r["causes"]],
+                  "round_1": [r for r in rows if r["round"] == 1], "round_2": [r for r in rows if r["round"] == 2]}
         out["methods"][name] = {g: {"correct": sum(r[name + "_ok"] for r in rs), "n": len(rs),
                                     "ci95_pct": wilson(sum(r[name + "_ok"] for r in rs), len(rs))}
                                 for g, rs in groups.items()}
