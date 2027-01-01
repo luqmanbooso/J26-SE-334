@@ -4949,10 +4949,10 @@ class HeartSimpleApp(ctk.CTk):
                     )
                 else:
                     self.bio_probe_badge.configure(
-                        text=f"Simulated Gfxinfo: P95: 16.7ms | Janky: 1 (1.8%) • ✅ COMPLIANT (Probe cost: {elapsed_ms}ms)",
-                        text_color=THEME["success"]
+                        text="No frames read: connect a phone and open the app, then try again",
+                        text_color=THEME["text_muted"]
                     )
-                    self._append_log(f"[FRAME PROBE] Platform compositor probed ({elapsed_ms}ms). Frame budget compliant.")
+                    self._append_log(f"[FRAME PROBE] No frames were read ({elapsed_ms}ms), so nothing can be said about the app.")
 
             self.after(0, _update)
 
@@ -5039,10 +5039,10 @@ class HeartSimpleApp(ctk.CTk):
         self.kpi_dash_sublabels = []
         self.kpi_dash_titles = []
         kpi_defs = [
-            ("Stress Metric", "0.00", "Baseline Noise Floor", THEME["primary"], THEME["pastel_lavender"], "#ddd6fe"),
-            ("Miss Rate", "0.0%", "Zero Misses", THEME["success"], THEME["pastel_mint"], "#c7f1dd"),
-            ("Rage Bursts", "1 Burst", "Noise Floor", THEME["warning"], THEME["pastel_peach"], "#fde2c8"),
-            ("Coupling Mode", "Decoupled", "Open-Loop Floor", "#e11d48", THEME["pastel_rose"], "#f9d4d8")
+            ("Peak Stress", "n/a", "", THEME["primary"], THEME["pastel_lavender"], "#ddd6fe"),
+            ("Miss Rate", "n/a", "", THEME["success"], THEME["pastel_mint"], "#c7f1dd"),
+            ("Coupled Actions", "n/a", "", THEME["warning"], THEME["pastel_peach"], "#fde2c8"),
+            ("Stress Source", "n/a", "", "#e11d48", THEME["pastel_rose"], "#f9d4d8")
         ]
         for idx, (title, val, sub, col, bg_tint, bd_tint) in enumerate(kpi_defs):
             card = ctk.CTkFrame(kpi_row, fg_color=bg_tint, corner_radius=14, border_width=1, border_color=bd_tint)
@@ -5059,48 +5059,15 @@ class HeartSimpleApp(ctk.CTk):
             self.kpi_dash_sublabels.append(lbl_sub)
 
         # Catalog of empirical reports without legacy acronyms
-        live_timeline_png = os.path.join(ROOT_DIR, "results", "heart_pipeline_live_timeline.png")
-        adaptive_png = os.path.join(ROOT_DIR, "results", "heart_adaptive_timeline.png")
+        # Only results of real runs belong here. The coupling ablation (EXP-02) comes back once it has been measured.
         self._reports_catalog = {
             "🚀 Live E2E Pipeline Adaptive Timeline": {
-                "path": live_timeline_png if os.path.exists(live_timeline_png) else adaptive_png,
-                "kpis": [("Peak Stress", "0.88 s", "Dynamic Chaos Escalation", THEME["danger"]),
-                         ("Miss Rate", "18.2%", "Biometric Tremor Misses", THEME["warning"]),
-                         ("Coupled Actions", "10 Steps", "Multi-Factor Chaos", THEME["primary"]),
-                         ("Coupling Mode", "Active Closed-Loop", "Tracks Real Telemetry", THEME["success"])],
-                "desc": "Live E2E Pipeline Adaptive Timeline: Dynamically generated from autonomous testing runs. Tracks real-time cognitive stress (Scog), frame probe latency, and touch dispersion under multi-factor chaos.",
-            },
-            "Closed-Loop Adaptive Timeline (Dynamic Stress)": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_adaptive_timeline.png"),
-                "kpis": [("Peak Stress", "0.82 s", "Dynamic Escalation", THEME["danger"]),
-                         ("Miss Rate", "16.7%", "10 Target Misses", THEME["warning"]),
-                         ("Rage Bursts", "3 Bursts", "5 Extra Rapid Taps", THEME["danger"]),
-                         ("Coupling Mode", "Active Closed-Loop", "Tracks Frame Latency", THEME["success"])],
-                "desc": "Closed-Loop Adaptive Timeline: Markov stress actively tracks frame probe latency (3G drop & 95% CPU stall).",
-            },
-            "Baseline Noise-Floor Timeline (No Adaptation)": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_noise_floor_timeline.png"),
-                "kpis": [("Stress Level", "0.00", "Zero Distortion Floor", THEME["primary"]),
-                         ("Miss Rate", "0.0%", "Zero Misses", THEME["success"]),
-                         ("Rage Bursts", "1 Burst", "Noise Floor", THEME["text_muted"]),
-                         ("Coupling Mode", "Decoupled", "Open-Loop Floor", THEME["text_muted"])],
-                "desc": "Baseline Noise-Floor Timeline: Stress pinned at 0.00. Demonstrates touch distortion floor during compound app stalls.",
-            },
-            "Decoupled Static-Stress Timeline (Open-Loop)": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_static_stress_timeline.png"),
-                "kpis": [("Stress Level", "0.45", "Fixed Constant", THEME["warning"]),
-                         ("Miss Rate", "8.3%", "5 Target Misses", THEME["warning"]),
-                         ("Rage Bursts", "4 Bursts", "Uniform Frequency", THEME["warning"]),
-                         ("Coupling Mode", "Blind to App", "Constant Degradation", THEME["text_muted"])],
-                "desc": "Decoupled Static-Stress Timeline: Stress pinned at 0.45. Degrades touch uniformly, completely blind to application state.",
-            },
-            "Cross-Arm Coupling Separation Analysis": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_coupling_analysis.png"),
-                "kpis": [("Stress Delta", "+0.598 s", "Significant Separation", THEME["success"]),
-                         ("Miss Rate Delta", "+16.7%", "Coupled vs Noise Floor", THEME["warning"]),
-                         ("Rage Extra Taps", "+4 Taps", "Attributed to Stalls", THEME["danger"]),
-                         ("Mann-Whitney U", "p = 8.02e-8", "Separation Proven", THEME["success"])],
-                "desc": "Cross-Arm Coupling Separation: Empirical proof showing closed-loop adaptive degradation statistically differs from noise floor.",
+                "path": "",
+                "kpis": [("Peak Stress", "n/a", "Run the E2E pipeline first", THEME["text_muted"]),
+                         ("Miss Rate", "n/a", "Run the E2E pipeline first", THEME["text_muted"]),
+                         ("Coupled Actions", "n/a", "Run the E2E pipeline first", THEME["text_muted"]),
+                         ("Stress Source", "n/a", "Run the E2E pipeline first", THEME["text_muted"])],
+                "desc": "Live E2E Pipeline Adaptive Timeline: filled in by the next run of the E2E pipeline.",
             },
             "Environmental Stressor Chaos & Impact Report": {
                 "path": os.path.join(ROOT_DIR, "env testing", "results", "heart_findings_chart_report.png"),
@@ -5114,8 +5081,7 @@ class HeartSimpleApp(ctk.CTk):
                 "path": os.path.join(ROOT_DIR, "results", "rotational_dual_gaussian_distribution.png"),
                 "kpis": [("Imprecision Floor", "1.50 mm", "Neuromuscular Noise", THEME["primary"]),
                          ("Approach Angle", "45°", "Thumb Kinematics", THEME["primary"]),
-                         ("Mean Error", "14.2 px", "0.89 mm on Display", THEME["success"]),
-                         ("P95 Deviation", "28.6 px", "Rotational Covariance", THEME["text_muted"])],
+                         ("Source", "Model", "Computed, not measured", THEME["text_muted"])],
                 "desc": "Biometric Kinematic Dispersion: Bivariate Gaussian covariance ellipse modeling angle rotation and involuntary tremor.",
             },
             "Vision Oracle Multimodal UI Defect Detection": {
@@ -5146,7 +5112,7 @@ class HeartSimpleApp(ctk.CTk):
             dropdown_font=ctk.CTkFont(family="Segoe UI", size=9),
             width=360
         )
-        self.report_menu.set("Baseline Noise-Floor Timeline (No Adaptation)")
+        self.report_menu.set("🚀 Live E2E Pipeline Adaptive Timeline")
         self.report_menu.pack(side="left", fill="x", expand=True)
 
         self.chart_desc_lbl = ctk.CTkLabel(
@@ -5244,9 +5210,7 @@ class HeartSimpleApp(ctk.CTk):
             "Failure Causality Attribution Engine (JSON)",
             "Executive Findings Summary (Markdown)",
             "Live Environmental Perturbation Event Log",
-            "Closed-Loop Adaptive Action Timeline",
-            "Session Provenance & Manifest",
-            "Coupling Separation Statistical Summary",
+            "Live E2E Pipeline Timeline (JSON)",
             "Desktop Runtime Event Stream",
         ]
 
@@ -5337,7 +5301,7 @@ class HeartSimpleApp(ctk.CTk):
 
     def _refresh_dashboard_view(self):
         """Loads and embeds the selected report chart image into Tab 5."""
-        choice = self.report_menu.get() if hasattr(self, "report_menu") else "Baseline Noise-Floor Timeline (No Adaptation)"
+        choice = self.report_menu.get() if hasattr(self, "report_menu") else "🚀 Live E2E Pipeline Adaptive Timeline"
         catalog = getattr(self, "_reports_catalog", {})
         info = catalog.get(choice)
 
@@ -5372,7 +5336,9 @@ class HeartSimpleApp(ctk.CTk):
             self.chart_desc_lbl.configure(text=info.get("desc", ""))
 
         # Update KPI chips
-        kpi_list = info.get("kpis", [])
+        kpi_list = list(info.get("kpis", []))
+        # A report with fewer numbers must not keep the last report's in the cards it leaves over
+        kpi_list += [("", "", "", THEME["text_muted"])] * (len(getattr(self, "kpi_dash_cards", [])) - len(kpi_list))
         if hasattr(self, "kpi_dash_cards") and len(self.kpi_dash_cards) >= len(kpi_list):
             for i, (k_title, k_val, k_sub, k_col) in enumerate(kpi_list):
                 if hasattr(self, "kpi_dash_titles") and len(self.kpi_dash_titles) > i:
@@ -5392,7 +5358,10 @@ class HeartSimpleApp(ctk.CTk):
                 self._dashboard_ctk_img = ctk.CTkImage(light_image=scaled_img, dark_image=scaled_img, size=(target_w, target_h))
                 self.chart_preview_lbl.configure(image=self._dashboard_ctk_img, text="")
             except Exception as e:
-                self.chart_preview_lbl.configure(text=f"Failed to render chart image: {e}")
+                self.chart_preview_lbl.configure(image="", text=f"Failed to render chart image: {e}")
+        elif hasattr(self, "chart_preview_lbl"):
+            # Or the last report's chart would stay under this report's name
+            self.chart_preview_lbl.configure(image="", text="No chart yet")
 
     def _open_chart_image_viewer(self):
         choice = self.report_menu.get() if hasattr(self, "report_menu") else ""
@@ -5433,16 +5402,9 @@ class HeartSimpleApp(ctk.CTk):
         elif "Executive Findings" in choice or "Markdown" in choice:
             return os.path.join(ROOT_DIR, "env testing", "test_findings_report.md")
         elif "Perturbation" in choice:
-            p = os.path.join(ROOT_DIR, "env testing", "perturbation_event_log.json")
-            if os.path.exists(p):
-                return p
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "perturbation_event_log.json")
-        elif "Adaptive" in choice or "Timeline" in choice:
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "full-adaptive_timeline.json")
-        elif "Provenance" in choice or "Manifest" in choice:
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "manifest.json")
-        elif "Separation" in choice or "Statistical" in choice:
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "analysis.json")
+            return os.path.join(ROOT_DIR, "env testing", "perturbation_event_log.json")
+        elif "Timeline" in choice:
+            return os.path.join(ROOT_DIR, "results", "heart_pipeline_live_timeline.json")
         return None
 
     def _refresh_log_viewer(self):
@@ -5459,7 +5421,6 @@ class HeartSimpleApp(ctk.CTk):
                     content = json.dumps(parsed, indent=2)
                 except Exception:
                     pass
-                content = content.replace("EXP-02", "Coupling Ablation").replace("exp02-", "coupling-")
                 self._raw_log_buffer = content
                 size_kb = len(content.encode("utf-8")) / 1024.0
                 fname = os.path.basename(path)
