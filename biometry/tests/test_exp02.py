@@ -115,6 +115,13 @@ def test_a_session_waits_between_runs_but_never_inside_one():
     assert log == [1] * 3 + [2] * 3 + ["pause"] + [3] * 3 + [4] * 3 + ["pause"] + [5] * 3
 
 
+def test_each_pause_names_another_file_for_c1s_log(capsys):
+    pause = pause_every(2, _Battery(""), ask=lambda _: None)
+    pause(2), pause(4)
+    said = capsys.readouterr().out
+    assert "perturbation_event_log_2.json" in said and "perturbation_event_log_4.json" in said
+
+
 def test_a_resumed_session_does_not_wait_before_its_first_arm():
     plan = schedule(ARMS, 3, 1)
     done = {"arms": [{"run": r, "arm": n} for r, _, n in plan[:3]], "interrupted": []}

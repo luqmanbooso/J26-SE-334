@@ -183,6 +183,8 @@ def pause_every(runs, bridge, ask=input):
         warm = battery_celsius(bridge)
         print(f"[exp02] pause after run {finished}. Battery: "
               + ("unknown" if warm is None else f"{warm:.1f} °C"))
+        print("[exp02] if C1's tool is restarted, first save its log in the session folder "
+              f"as perturbation_event_log_{finished}.json: it starts an empty one")
         try:
             ask("[exp02] let the phone cool, start C1's fault again, then press Enter: ")
         except EOFError:
@@ -361,8 +363,8 @@ def main():
     manifest["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     save()
     print(f"[exp02] session {args.session} complete -> {out_dir}/manifest.json")
-    print("[exp02] reminder: copy C1's perturbation_event_log.json into the "
-          "session folder for failure attribution.")
+    print("[exp02] reminder: copy C1's perturbation_event_log.json into the session "
+          "folder, next to any part saved in a pause, for failure attribution.")
 
 
 if __name__ == "__main__":
