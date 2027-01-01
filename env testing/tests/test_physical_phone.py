@@ -192,6 +192,13 @@ def test_cpu_plan_counts_parked_cores_too(unlocked):
     assert o.system.current_state["cpu_workers"] == {"full_workers": 6, "duty_fraction": 0.8, "cores": 8}
 
 
+def test_corpus_benchmark_trial_keeps_landscape():
+    from run_corpus_benchmark import trial_command
+    cmd = trial_command("com.example.app")
+    assert cmd.index("U=$(settings get system user_rotation)") < cmd.index("monkey -p com.example.app")
+    assert cmd.index("monkey -p") < cmd.index('user_rotation "$U"') < cmd.index("input swipe")
+
+
 def test_orchestrator_passes_the_requested_serial(monkeypatch, tmp_path):
     seen = {}
     real = ADBClient

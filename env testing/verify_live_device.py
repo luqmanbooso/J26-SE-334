@@ -546,6 +546,9 @@ for req, name, fn in [
     ("FR-C1-07", "monitor failure", t_monitor_failure), ("RESET", "reset", t_reset),
 ]:
     safe(req, name, fn)
+    if sh("echo alive") != "alive":
+        # Every later check would fail with "device not found" and replace a good report.
+        sys.exit(f"Device {SERIAL} was lost during '{name}'. The run is invalid and no report was written.")
 
 if PHONE:
     sh(f"settings put system screen_off_timeout {SCREEN_TIMEOUT}; input keyevent 3")

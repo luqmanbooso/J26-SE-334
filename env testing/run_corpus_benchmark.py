@@ -8,6 +8,7 @@ import subprocess
 import time
 from typing import Any, Dict, List, Optional
 
+from core.adb_client import ADBClient
 from core.benchmark_catalog import FDROID_CORPUS_25, paired_t_test
 from experiment_perturbation_impact import mann_whitney_u
 from orchestrator import PerturbationOrchestrator
@@ -87,12 +88,23 @@ def discover_corpus_packages(orchestrator: PerturbationOrchestrator, max_apps: i
     return pkgs[:max_apps] or ["com.android.settings"]
 
 
+def trial_command(package_name: str) -> str:
+    """One trial's user input: a short Monkey burst, then a scroll.
+
+    Monkey turns auto-rotate back on when it exits. Without the rotation lock, only the first trial
+    of 4_INTERRUPTION_BURST ran in landscape and the later ones were silently measured in portrait.
+    """
+    burst = ADBClient.keep_rotation_lock(f"monkey -p {package_name} --throttle 20 -v 8 >/dev/null 2>&1")
+    return f"{burst}; input swipe 540 1600 540 700 180"
+
+
 def run_monkey_baseline(orchestrator: PerturbationOrchestrator, package_name: str, events: int = 40) -> Dict[str, Any]:
     """Executes an unperturbed Android Monkey exploration baseline run for control comparison."""
     orchestrator.reset_all()
     if orchestrator.adb.is_simulated:
         return {"package": package_name, "mode": "SIMULATED", "events": events, "crashes": 0}
-    out = orchestrator.adb.run_shell(f"monkey -p {package_name} --throttle 50 -v {events}")
+    out = orchestrator.adb.run_shell(ADBClient.keep_rotation_lock(
+        f"monkey -p {package_name} --throttle 50 -v {events}"))
     crashes = sum(1 for ln in out.splitlines() if "CRASH" in ln or "ANR" in ln)
     return {"package": package_name, "mode": "LIVE_DEVICE", "events": events, "crashes": crashes}
 
@@ -158,7 +170,7 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
 
             for _ in range(trials_per_regime):
                 if is_live:
-                    orch.adb.run_shell(f"monkey -p {pkg} --throttle 20 -v 8 >/dev/null 2>&1; input swipe 540 1600 540 700 180")
+                    orch.adb.run_shell(trial_command(pkg))
                     time.sleep(0.25)
                 telem = orch.sample_app_telemetry(package_name=pkg)
                 # None = the app drew no frames in this trial. It used to be recorded as 0 ms / 60 fps,
