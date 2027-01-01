@@ -22,6 +22,7 @@ module.exports = function (L) {
     qlora: "T. Dettmers, A. Pagnoni, A. Holtzman, and L. Zettlemoyer, \u201CQLoRA: Efficient finetuning of quantized LLMs,\u201D in Advances in Neural Information Processing Systems (NeurIPS), 2023.",
     recdroid: "Y. Zhao et al., \u201CReCDroid: Automatically reproducing Android application crashes from bug reports,\u201D in Proc. 41st Int. Conf. Software Engineering (ICSE), 2019, pp. 128\u2013139.",
     adbgpt: "S. Feng and C. Chen, \u201CPrompting is all you need: Automated Android bug replay with large language models,\u201D in Proc. 46th Int. Conf. Software Engineering (ICSE), 2024.",
+    themis: "T. Su, J. Wang, and Z. Su, \u201CBenchmarking automated GUI testing for Android against real-world bugs,\u201D in Proc. 29th ACM Joint European Software Engineering Conf. and Symp. Foundations of Software Engineering (ESEC/FSE), 2021, pp. 119\u2013130.",
     andror2: "T. Wendland et al., \u201CAndror2: A dataset of manually-reproduced bug reports for Android apps,\u201D in Proc. 18th Int. Conf. Mining Software Repositories (MSR), 2021, pp. 600\u2013604.",
     water: "S. R. Choudhary, D. Zhao, H. Versee, and A. Orso, \u201CWATER: Web application test repair,\u201D in Proc. 1st Int. Workshop on End-to-End Test Script Engineering (ETSE), 2011, pp. 24\u201329.",
     atom: "X. Li et al., \u201CATOM: Automatic maintenance of GUI test scripts for evolving mobile applications,\u201D in Proc. IEEE Int. Conf. Software Testing, Verification and Validation (ICST), 2017, pp. 161\u2013171.",

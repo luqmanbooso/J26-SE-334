@@ -19,7 +19,7 @@ Every number in the text is computed from result files by `results_digest.js`; n
 |---|---|
 | C1 | `env testing/results/*.json` (live checks, step-sync experiment, attribution benchmark) |
 | C2 | `biometry/results/exp-03/summary.json`, `exp-05/summary.json` |
-| C1 + C2 | `env testing/results/joint_c1_c2_experiment.json`, produced by `env testing/evaluation/joint_c1_c2_experiment.py` (sessions in `biometry/results/exp-02/joint-*`) |
+| C1 + C2 | `env testing/results/joint_c1_c2_experiment.json`, produced by `env testing/evaluation/joint_c1_c2_experiment.py` (sessions in `biometry/results/exp-02/joint2027-*`; `joint-*` holds the four December 2026 sessions, no longer reported) |
 | C3 | `reported_results.json`, transcribed from `vision_oracle/notebooks/C3_v3_measured_results.ipynb` |
 | C4 | `reported_results.json`, transcribed from `component4/docs/experiment-log.md` |
 

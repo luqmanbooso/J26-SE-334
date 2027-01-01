@@ -26,12 +26,31 @@ module.exports = function (J, REPO) {
   R.ram_total = num(ev("RAM 85%"), /of (\d+) MB/);
   R.loss_codes = (ev("packet loss 50%").match(/'(\d{3})'/g) || []).map((s) => s.slice(1, 4));
 
+  // ---------------- C1 on a physical phone (same check suite)
+  const ph = J("live_verification_report_physical_23129RAA4G.json"), phOv = J("overhead_report_physical_23129RAA4G.json");
+  const phD = Object.values(phOv.injection_dispatch);
+  const phMiss = ph.checks.filter((x) => x.ok === false);
+  if (phMiss.length !== 1 || !phMiss[0].feature.startsWith("CPU 40%")) throw new Error("phone results changed: revise the phone text");
+  R.phone = { passed: ph.passed, total: ph.total, skipped: ph.skipped, cpu40: parseFloat(phMiss[0].evidence.match(/busy=([\d.]+)/)[1]),
+    over100: phD.filter((d) => d.max_ms > 100).length, actions: phD.length, worst_ms: Math.max(...phD.map((d) => d.max_ms)),
+    duty: phOv.verdict.monitor_duty_pct_worst_round, p95_p: phOv.verdict.mann_whitney_p.p95_frame_ms };
+
   // ---------------- C1: step synchronisation and attribution
   R.sync = J("step_sync_experiment.json");
   const ab = (tag, seed) => J(`attribution_benchmark_${tag}_seed${seed}.json`);
   R.ab_v1 = ab("v1_engine", 2027).methods; R.ab_v2 = ab("v2_engine", 2027).methods;
   R.ab_sessions = ab("v2_engine", 2027).sessions;
   R.loss_503 = R.loss_codes.filter((x) => x === "503").length; R.loss_n = R.loss_codes.length;
+
+  // ---------------- Themis: documented environment-triggered crashes, replayed with and without C1
+  const th = J("themis_replay_experiment.json"), tb = Object.entries(th.bugs).map(([id, b]) => ({ id, ...b }));
+  const full = tb.filter((b) => b.hits_with_c1 === b.runs_per_arm && b.hits_without === 0), rest = tb.filter((b) => !full.includes(b));
+  if (tb.length !== 4 || full.length !== 3 || rest[0].id !== "AmazeFileManager#1837" || rest[0].hits_with_c1 !== 0 || !rest[0].hits_without
+      || full.some((b) => b.id.startsWith("AnkiDroid") === (b.attributed_correctly === 0))) throw new Error("Themis results changed: revise the Themis text");
+  R.themis = { bugs: tb, full, amaze: rest[0], runs: th.runs_per_arm, excluded: Object.keys(th.excluded).length,
+    runsFull: full.reduce((n, b) => n + b.hits_with_c1, 0), attributed: full.reduce((n, b) => n + b.attributed_correctly, 0),
+    decoy: full.reduce((n, b) => n + b.runs.filter((r) => r.hit && r.trigger === "DARK_MODE_TOGGLED").length, 0),
+    p: Math.max(...full.map((b) => b.fisher_p_one_sided)), voids: tb.reduce((n, b) => n + b.void_runs, 0) };
 
   // ---------------- C2: realism checks against published touch data, behaviour checks
   R.c2_exp03 = read("biometry", "results", "exp-03", "summary.json");
