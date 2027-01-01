@@ -37,6 +37,18 @@ def test_elements_are_centred_on_their_bounds():
     assert (submit.width, submit.height) == (200.0, 120.0)
 
 
+@pytest.mark.parametrize("attributes, locator", [
+    ('text="Pay" content-desc="d" resource-id="a:id/pay"', {"text": "Pay"}),
+    ('content-desc="Share" resource-id="a:id/share"', {"content_desc": "Share"}),
+    ('resource-id="a:id/imageView18"', {"resource_id": "a:id/imageView18"}),
+    ('', {}),
+])
+def test_an_element_says_which_attribute_it_can_be_found_by(attributes, locator):
+    dump = f'<hierarchy><node bounds="[0,0][90,90]" clickable="true" {attributes}/></hierarchy>'
+    element = parse_hierarchy(dump)[0]
+    assert element.locator == locator and element.as_target()["locator"] == locator
+
+
 def test_a_node_with_unusable_bounds_is_skipped_not_fatal():
     assert all(e.text != "broken" for e in parse_hierarchy(DUMP))
 
@@ -67,7 +79,7 @@ def test_a_full_width_button_is_kept_but_a_full_screen_container_is_dropped():
 
 def test_a_target_is_shaped_the_way_the_simulator_expects():
     target = tappable_targets(parse_hierarchy(DUMP))[0].as_target()
-    assert set(target) == {"id", "x", "y", "width", "height"}
+    assert set(target) == {"id", "x", "y", "width", "height", "locator"}
 
 
 @pytest.mark.parametrize("source", ["path", "string", "element"])

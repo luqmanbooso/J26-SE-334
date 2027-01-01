@@ -115,6 +115,41 @@ def test_c4s_importer_reads_the_run_and_its_crash(controller, tmp_path):
     assert report.events[0].action == "tap"
 
 
+def _taps_named_three_ways(controller):
+    for name, locator in (("Pay", {"text": "Pay"}), ("Share", {"content_desc": "Share"}),
+                          ("imageView18", {"resource_id": "a:id/imageView18"})):
+        controller.act({**TARGET, "id": name, "locator": locator})
+    return controller.timeline
+
+
+def test_a_button_without_text_is_not_handed_over_as_text(controller):
+    steps = to_trace(_taps_named_three_ways(controller))["steps"]
+    assert [s["name"] for s in steps] == ["Pay", "Share", "imageView18"]
+    assert [s.get("text") for s in steps] == ["Pay", None, None]
+    assert steps[1]["content_desc"] == "Share" and steps[2]["resource_id"] == "a:id/imageView18"
+
+
+def test_only_a_map_without_locators_has_its_labels_taken_for_text(controller):
+    controller.act(TARGET)
+    controller.act({**TARGET, "id": "unnamed", "locator": {}})
+    controller.swipe(540, 1800, 540, 900, label="scroll down")
+    old, unnamed, swipe = to_trace(controller.timeline)["steps"]
+    assert old["text"] == "Pay now" and "text" not in unnamed
+    assert swipe["name"] == "scroll down" and "text" not in swipe
+
+
+def test_c4_looks_for_each_button_in_the_right_way(controller):
+    sys.path.insert(0, str(ROOT / "component4" / "src"))
+    try:
+        trace_module = pytest.importorskip("c4.ingestion.trace")
+        locators = pytest.importorskip("c4.synthesis.locators")
+    finally:
+        sys.path.pop(0)
+    report = trace_module.TraceAdapter().parse_report(to_trace(_taps_named_three_ways(controller)))
+    assert [locators.to_appium_locator(e.locator)[0] for e in report.events] == [
+        "ANDROID_UIAUTOMATOR", "ACCESSIBILITY_ID", "ID"]
+
+
 def test_a_run_without_a_crash_has_no_failure(controller):
     trace = to_trace(three_actions(controller))
     assert [s["action"] for s in trace["steps"]] == ["tap", "swipe"]

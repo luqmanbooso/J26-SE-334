@@ -36,6 +36,19 @@ class UiElement:
     resource_id: str
     clickable: bool
     editable: bool = False
+    desc: str = ""
+
+    @property
+    def locator(self):
+        """How to find this element again, by the attribute its label came from.
+
+        Not the resource id first: the rows of a list all share one.
+        """
+        if self.text:
+            return {"text": self.text}
+        if self.desc:
+            return {"content_desc": self.desc}
+        return {"resource_id": self.resource_id} if self.resource_id else {}
 
     @property
     def area(self):
@@ -44,7 +57,7 @@ class UiElement:
     def as_target(self):
         """The shape BiometricSimulator and the controller expect."""
         return {"id": self.element_id, "x": self.x, "y": self.y,
-                "width": self.width, "height": self.height}
+                "width": self.width, "height": self.height, "locator": self.locator}
 
 
 def _element(node):
@@ -65,6 +78,7 @@ def _element(node):
         resource_id=resource_id,
         clickable=node.get("clickable") == "true",
         editable="EditText" in cls or node.get("editable") == "true",
+        desc=desc,
     )
 
 

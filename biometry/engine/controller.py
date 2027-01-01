@@ -61,6 +61,8 @@ class ActionRecord:
     sent_as: str = ""         # swipe: "curve", or "straight" if only the endpoints were sent;
                               # tap: "centre" if it went there instead of to x, y
     sent_path: list = None    # the (x, y, t_ms) points sent, if they are not simply x, y
+    locator: dict = None      # how to find the target again: its text, content_desc or
+                              # resource_id; {} if it has none, None if not known
 
     # x, y and hit_flag are the persona's own gesture. A map or a replay sends
     # another one, and that is the one the app, C3 and C4 have to be told about.
@@ -188,6 +190,7 @@ class AdaptiveFeedbackController:
                       if getattr(self.dispatch, "holds", False) else None),
             sent_as="centre" if self.land_taps else "",
             sent_path=[[disp_x, disp_y, 0.0]] if self.land_taps else None,
+            locator=target.get("locator"),
             started_epoch_ms=started_ms,
             completed_epoch_ms=completed_ms,
             **mind,
