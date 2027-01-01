@@ -6,7 +6,8 @@ import pytest
 
 import analyze_exp02 as an
 from bridge.checked_device import PhoneGone
-from run_exp02 import ARMS, DEFAULT_RUNS, SAME, device_name, resumed, run_plan, schedule
+from run_exp02 import (ARMS, DEFAULT_RUNS, SAME, battery_celsius, code_version,
+                       device_name, pause_every, resumed, run_plan, schedule)
 
 
 def test_every_run_has_every_arm_once_with_the_runs_own_seed():
@@ -91,6 +92,60 @@ def test_a_session_is_not_resumed_with_other_settings():
         resumed({**before, "baseline": {"response_s": 0.9}}, before)
     with pytest.raises(SystemExit, match="complete"):
         resumed(before, {**before, "finished_utc": "x"})
+
+
+class _Battery:
+    """A phone that answers `dumpsys battery` and nothing else."""
+
+    def __init__(self, text):
+        self.device = self
+        self.shell = lambda *args: text if args == ("dumpsys", "battery") else ""
+
+
+def test_the_battery_temperature_is_read_in_degrees():
+    assert battery_celsius(_Battery("  level: 80\n  temperature: 312\n")) == 31.2
+    assert battery_celsius(_Battery("")) is None
+
+
+def test_a_session_waits_between_runs_but_never_inside_one():
+    plan, done, log = schedule(ARMS, 5, 1), {"arms": [], "interrupted": []}, []
+    pause = pause_every(2, _Battery("temperature: 300"), ask=lambda _: log.append("pause"))
+    run_plan(plan, done, lambda r, s, n: log.append(r) or {"run": r, "arm": n},
+             lambda: True, lambda: None, pause)
+    assert log == [1] * 3 + [2] * 3 + ["pause"] + [3] * 3 + [4] * 3 + ["pause"] + [5] * 3
+
+
+def test_a_resumed_session_does_not_wait_before_its_first_arm():
+    plan = schedule(ARMS, 3, 1)
+    done = {"arms": [{"run": r, "arm": n} for r, _, n in plan[:3]], "interrupted": []}
+    waits = []
+    run_plan(plan, done, lambda r, s, n: {"run": r, "arm": n}, lambda: True,
+             lambda: None, waits.append)
+    assert waits == [2]
+
+
+def test_a_pause_nobody_can_answer_stops_the_session():
+    def nobody(_):
+        raise EOFError
+    with pytest.raises(SystemExit, match="--resume"):
+        pause_every(1, _Battery(""), ask=nobody)(1)
+
+
+def test_the_commit_is_written_down():
+    assert code_version().removesuffix("+changes").isalnum()
+
+
+def test_a_fault_that_switched_itself_off_is_not_taken_for_one_still_on():
+    applied = {"action": "PROFILE_APPLIED", "epoch_ms": 1000,
+               "parameters": {"profile_name": "cpu"}}
+    expired = {"action": "STRESS_TTL_EXPIRED", "epoch_ms": 5000}
+    assert an.governing_profile([applied, expired], 4000)["profile_name"] == "cpu"
+    assert an.governing_profile([applied, expired], 6000) is None
+
+
+def test_the_share_of_slow_taps_leaves_out_taps_that_say_nothing():
+    assert an.provoked_share([{"provocation": p} for p in (0.0, 0.5, 0.4, None, 0.1)]) == 0.5
+    assert an.provoked_share([{}]) is None
 
 
 def test_effect_size_and_exact_p():

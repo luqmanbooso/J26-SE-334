@@ -34,9 +34,13 @@ import statistics
 import sys
 from pathlib import Path
 
+from models.cognitive import CognitiveStateModel
+
 RESET_ACTIONS = {"ENVIRONMENT_FULL_RESET", "SYSTEM_RESET_NOMINAL",
                  "NETWORK_RESET_NOMINAL", "CONTEXT_RESET_DEFAULTS",
-                 "INTERRUPTIONS_CLEARED", "CALL_TERMINATED"}
+                 "INTERRUPTIONS_CLEARED", "CALL_TERMINATED",
+                 # A CPU or RAM fault that reached its time limit and switched itself off.
+                 "STRESS_TTL_EXPIRED"}
 
 
 def load_arm(path):
@@ -111,6 +115,17 @@ def correct(comparisons):
         row["p_holm"] = p
 
 
+def provoked_share(records):
+    """Share of the taps saying anything about the app that found it clearly slow.
+
+    In the noise-only arm, with and without C1's fault, this tells whether the
+    fault reached the app at all. Reported, not tested.
+    """
+    said = [r["provocation"] for r in records if r.get("provocation") is not None]
+    return (round(sum(p >= CognitiveStateModel.PROVOKING for p in said) / len(said), 3)
+            if said else None)
+
+
 def arm_metrics(records):
     ui = [r["ui_delay_ms"] for r in records if r.get("ui_delay_ms") is not None]
     stresses = [r["stress_s"] for r in records]
@@ -126,6 +141,7 @@ def arm_metrics(records):
         "rage_extra_taps": sum(r.get("rage_taps", 0) for r in records),
         "hesitations": sum(1 for r in records if r.get("hesitation_s", 0) > 0),
         "mean_ui_delay_ms": round(statistics.fmean(ui), 1) if ui else None,
+        "provoked_share": provoked_share(records),
         "contended": sum(1 for r in records if r.get("contended")),
     }
 

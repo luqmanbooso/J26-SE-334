@@ -20,6 +20,10 @@ If the phone is disconnected during an arm, that arm is thrown away and done
 again once the phone is back; the manifest lists every such interruption. If it
 stays away the session stops, and --resume goes on with the arms still missing.
 
+--pause-every 2 stops after every second run and waits for Enter: time to let the
+phone cool and to start C1's fault again before its one-hour limit switches it off.
+The battery temperature before and after each arm goes in the manifest.
+
 Run it while C1's perturbation engine is stressing the app under test:
 
     ../.venv/bin/python run_exp02.py --actions 60 --seed 2026 \\
@@ -32,6 +36,8 @@ arm order and timing — so the analysis can state its own provenance.
 import argparse
 import json
 import random
+import re
+import subprocess
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -54,6 +60,10 @@ ARMS = {
     "static-stress": 0.45,
     "full-adaptive": None,
 }
+
+
+def split_names(text):
+    return [part.strip() for part in text.split(",") if part.strip()]
 
 
 def read_px_per_mm(bridge):
@@ -79,6 +89,29 @@ def device_name(bridge):
     return f"{prop('ro.product.model')}, Android {prop('ro.build.version.release')}"
 
 
+def battery_celsius(bridge):
+    """Battery temperature, or None if the phone does not say. Android has no open
+    reading of the processor's, and this one rises with it."""
+    found = re.search(r"^\s*temperature:\s*(-?\d+)",
+                      bridge.device.shell("dumpsys", "battery") or "", re.M)
+    return int(found.group(1)) / 10 if found else None
+
+
+def code_version():
+    """The commit this runs from; "+changes" if a Python file differs from it."""
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=Path(__file__).resolve().parent,
+                              capture_output=True, text=True)
+    try:
+        commit = git("rev-parse", "--short=10", "HEAD")
+        if commit.returncode:
+            return "unknown"
+        changed = git("status", "--porcelain", "--", "*.py").stdout.strip()
+    except OSError:
+        return "unknown"
+    return commit.stdout.strip() + ("+changes" if changed else "")
+
+
 def schedule(arms, runs, seed):
     """[(run, seed, arm)]: every arm once per run, each run in its own order."""
     order = random.Random(f"exp02-order-{seed}")
@@ -97,7 +130,8 @@ PHONE_WAIT_S = 120.0
 MAX_TRIES = 3
 # What must be the same for a session to be continued.
 SAME = ("device", "package", "px_per_mm", "seed", "runs", "actions", "profile",
-        "strength", "stressor", "arm_names", "relaunch", "settle_s", "baseline")
+        "strength", "stressor", "arm_names", "relaunch", "settle_s", "baseline",
+        "excluded_targets", "code_version")
 
 
 def resumed(now, before):
@@ -111,12 +145,19 @@ def resumed(now, before):
     return before
 
 
-def run_plan(plan, manifest, one_arm, wait_until_back, save):
-    """Do every arm of the plan that the manifest does not hold yet."""
+def run_plan(plan, manifest, one_arm, wait_until_back, save, between_runs=None):
+    """Do every arm of the plan that the manifest does not hold yet.
+
+    between_runs: called with the number of runs finished, before the next begins.
+    """
     done = {(a["run"], a["arm"]) for a in manifest["arms"]}
+    last = None
     for run, seed, name in plan:
         if (run, name) in done:
             continue
+        if between_runs and last not in (None, run):
+            between_runs(last)
+        last = run
         for attempt in range(1, MAX_TRIES + 1):
             try:
                 manifest["arms"].append(one_arm(run, seed, name))
@@ -134,8 +175,25 @@ def run_plan(plan, manifest, one_arm, wait_until_back, save):
                                      "command with --resume to go on.") from None
 
 
-def _targets(bridge, name):
+def pause_every(runs, bridge, ask=input):
+    """A between_runs that waits for Enter after every `runs` runs."""
+    def pause(finished):
+        if finished % runs:
+            return
+        warm = battery_celsius(bridge)
+        print(f"[exp02] pause after run {finished}. Battery: "
+              + ("unknown" if warm is None else f"{warm:.1f} °C"))
+        try:
+            ask("[exp02] let the phone cool, start C1's fault again, then press Enter: ")
+        except EOFError:
+            raise SystemExit("[exp02] nobody can press Enter here. Use the same command "
+                             "with --resume in a terminal to go on.") from None
+    return pause
+
+
+def _targets(bridge, name, exclude=()):
     targets, _ = leave_alone(tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy())))
+    targets = [t for t in targets if t.element_id not in exclude]
     if not targets:
         raise SystemExit(f"[{name}] no tappable elements on the current screen")
     return targets
@@ -157,7 +215,8 @@ def run_arm(name, level, run, seed, args, bridge, package, px_per_mm, out_dir):
 
     _start(bridge, package, args)
     page = foreground_activity(bridge.device)
-    targets, returns = _targets(bridge, name), 0
+    exclude = split_names(args.exclude)
+    targets, returns = _targets(bridge, name, exclude), 0
 
     probe = frame_probe(bridge.device, package, args.baseline)
     controller = AdaptiveFeedbackController(
@@ -171,12 +230,13 @@ def run_arm(name, level, run, seed, args, bridge, package, px_per_mm, out_dir):
                     **probe_conditions(probe, args.baseline)},
     )
 
+    warm_before = battery_celsius(bridge)
     started = time.time()
     started_epoch_ms = int(started * 1000)
     for i in range(args.actions):
         if not args.no_relaunch and foreground_activity(bridge.device) != page:
             _start(bridge, package, args)          # a tap led away from the page
-            targets, returns = _targets(bridge, name), returns + 1
+            targets, returns = _targets(bridge, name, exclude), returns + 1
         target = targets[i % len(targets)]
         record = controller.act(target.as_target())
         ui = record.signal if record.ui_delay_ms is None else f"{record.ui_delay_ms:6.1f}ms"
@@ -184,6 +244,7 @@ def run_arm(name, level, run, seed, args, bridge, package, px_per_mm, out_dir):
               f"s={record.stress_s:.2f} ui={ui} "
               f"{'hit ' if record.hit_flag else 'MISS'} {target.element_id[:20]}")
     elapsed = time.time() - started
+    warm_after = battery_celsius(bridge)
 
     stem = out_dir / (f"{name}_timeline" if args.runs == 1 else f"{name}_run{run}_timeline")
     controller.timeline.write_json(f"{stem}.json")
@@ -197,6 +258,7 @@ def run_arm(name, level, run, seed, args, bridge, package, px_per_mm, out_dir):
             "actions": args.actions, "returns_to_page": returns,
             "targets_on_screen": len(targets), "elapsed_s": round(elapsed, 1),
             "started_epoch_ms": started_epoch_ms,
+            "battery_c": [warm_before, warm_after],
             "timeline": f"{stem}.json"}
 
 
@@ -223,6 +285,11 @@ def main():
     ap.add_argument("--runs", type=int, default=DEFAULT_RUNS,
                     help="how often to repeat every arm; the analysis compares runs, "
                          "so one run per arm cannot show a difference (default 8)")
+    ap.add_argument("--exclude", default="",
+                    help="comma list of element ids never to tap, e.g. Call,Home")
+    ap.add_argument("--pause-every", type=int, default=0, metavar="RUNS",
+                    help="wait for Enter after this many runs (one run is all three "
+                         "arms once); 0, the default, never waits")
     ap.add_argument("--resume", action="store_true",
                     help="go on with a session that was cut short, with the same settings")
     ap.add_argument("--no-relaunch", action="store_true",
@@ -260,9 +327,11 @@ def main():
         "profile": args.profile,
         "strength": args.strength,
         "stressor": args.stressor,
-        "arm_names": [a.strip() for a in args.arms.split(",") if a.strip()],
+        "arm_names": split_names(args.arms),
         "relaunch": not args.no_relaunch,
         "settle_s": args.settle,
+        "excluded_targets": split_names(args.exclude),
+        "code_version": code_version(),
         # The values, not the path: the file can be measured anew under one name.
         "baseline": (json.loads(Path(args.baseline).read_text(encoding="utf-8"))
                      if args.baseline else None),
@@ -287,7 +356,8 @@ def main():
     run_plan(plan, manifest,
              lambda run, seed, name: run_arm(name, ARMS[name], run, seed, args, bridge,
                                              package, px_per_mm, out_dir),
-             lambda: bridge.device.wait_until_back(PHONE_WAIT_S), save)
+             lambda: bridge.device.wait_until_back(PHONE_WAIT_S), save,
+             pause_every(args.pause_every, bridge) if args.pause_every > 0 else None)
     manifest["finished_utc"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     save()
     print(f"[exp02] session {args.session} complete -> {out_dir}/manifest.json")
