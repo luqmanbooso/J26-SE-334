@@ -84,7 +84,7 @@ def read_gfx():
 
 
 def run_round(orch, monitor):
-    sh(f"cmd statusbar collapse; am force-stop {PKG}"); time.sleep(0.5)   # an open shade swallows every swipe
+    sh(f"input keyevent KEYCODE_WAKEUP; cmd statusbar collapse; am force-stop {PKG}"); time.sleep(0.5)   # an open shade swallows every swipe
     sh(f"am start -a {LIST_INTENT}"); time.sleep(3)
     if f"{PKG}/" not in sh("dumpsys activity activities | grep -m1 topResumedActivity"):
         sh("am start -a android.settings.SETTINGS"); time.sleep(3)   # e.g. MIUI hosts the app list elsewhere

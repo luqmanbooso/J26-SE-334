@@ -96,7 +96,7 @@ def run_session(o: PerturbationOrchestrator, cond: str, n: int, actions: int) ->
             print(proc.stdout[-2000:], proc.stderr[-2000:])
             raise SystemExit(f"{session}: run_exp02 failed")
         in_call[arm] = "InCallActivity" in o.adb.run_shell("dumpsys window | grep mCurrentFocus")
-        o.adb.run_shell("input keyevent KEYCODE_ENDCALL")
+        o.adb.run_shell("input keyevent KEYCODE_ENDCALL; input keyevent KEYCODE_WAKEUP")   # with no call, ENDCALL turns the screen off
         shutil.copy(LOG, os.path.join(sess_dir, "perturbation_event_log.json"))
         ana = subprocess.run([sys.executable, "analyze_exp02.py", os.path.join("results", "exp-02", session)],
                              cwd=BIOMETRY, env=env, capture_output=True, text=True, timeout=300)
