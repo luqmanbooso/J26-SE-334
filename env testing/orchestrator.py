@@ -32,8 +32,9 @@ class PerturbationOrchestrator:
     MIN_WINDOW_FRAMES = 10
     _SEP = "__HRT_SEP__"
 
-    def __init__(self, log_path: str = "perturbation_event_log.json", force_simulation: bool = False):
-        self.adb = ADBClient(force_simulation=force_simulation)
+    def __init__(self, log_path: str = "perturbation_event_log.json", force_simulation: bool = False,
+                 device_id: Optional[str] = None):
+        self.adb = ADBClient(device_id=device_id, force_simulation=force_simulation)
         use_mem_db = force_simulation or ("pytest" in os.sys.modules) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
         self.store = TelemetryStore(sqlite_path=":memory:") if use_mem_db else TelemetryStore()
         self.logger = EventLogger(
@@ -96,15 +97,17 @@ class PerturbationOrchestrator:
             self.system.set_thermal_state(validated["thermalState"])
 
         # 2. Network Perturbation Knobs
-        if "latency" in validated:
-            self.network.inject_latency(int(validated["latency"]))
-        if "packetLoss" in validated:
-            self.network.inject_packet_loss(int(validated["packetLoss"]), seed=validated.get("seed"))
-        if validated.get("dnsFailure"):
-            self.network.simulate_dns_failure(True)
+        refused: List[str] = []   # knobs the device rejected
+        if "latency" in validated and self.network.inject_latency(int(validated["latency"])) is False:
+            refused.append("latency")
+        if "packetLoss" in validated and self.network.inject_packet_loss(
+                int(validated["packetLoss"]), seed=validated.get("seed")) is False:
+            refused.append("packetLoss")
+        if validated.get("dnsFailure") and self.network.simulate_dns_failure(True) is False:
+            refused.append("dnsFailure")
         net = ProfileParser.resolve_network_profile(validated["networkProfile"])
-        if net:
-            self.get_action_registry()[net[0]](**net[1])
+        if net and self.get_action_registry()[net[0]](**net[1]) is False:
+            refused.append("networkProfile")
 
         # 3. Interruption Triggers
         itype = validated.get("interruptionType", "")
@@ -142,6 +145,7 @@ class PerturbationOrchestrator:
             "profile_name": profile_name,
             "chaos_score": self.calculate_chaos_score(validated),
             **({"unapplied_fields": unapplied} if unapplied else {}),
+            **({"refused_by_device": refused} if refused else {}),
         }, injection_latency_ms=injection_ms)
         return self.get_telemetry_snapshot()
 
@@ -615,8 +619,9 @@ class PerturbationOrchestrator:
 
         if live:
             try:
-                self.adb.run_shell(f"timeout 40 monkey -p {package_name} -s {int(seed)} --throttle 120 --pct-syskeys 0 "
-                                   f"--ignore-crashes --ignore-timeouts -v {int(events)} >/dev/null 2>&1")
+                self.adb.run_shell(ADBClient.keep_rotation_lock(
+                    f"timeout 40 monkey -p {package_name} -s {int(seed)} --throttle 120 --pct-syskeys 0 "
+                    f"--ignore-crashes --ignore-timeouts -v {int(events)} >/dev/null 2>&1"))
                 failures = read_app_failures(self.adb, package_name, since_ms)
                 result["failures"] = failures
                 result["outcome"] = "FAILURE_OBSERVED" if failures else "NO_FAILURE_OBSERVED"

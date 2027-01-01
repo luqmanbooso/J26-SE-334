@@ -242,10 +242,13 @@ class InterruptionStressor(BaseStressor):
         })
 
     @injection
-    def accept_call(self) -> None:
+    def accept_call(self) -> bool:
         """Answers the active ringing call using Android KEYCODE_CALL (Keyevent 5)."""
-        self.adb.run_shell("input keyevent 5")
-        self.logger.record("INTERRUPTION_CALL", "CALL_ACCEPTED", {"action": "KEYCODE_CALL"})
+        error = self.rejection(self.adb.run_shell("input keyevent 5"))
+        self.logger.record("INTERRUPTION_CALL", "CALL_ACCEPTED",
+                           {"action": "KEYCODE_CALL", **({"error": error} if error else {})},
+                           status="FAILED" if error else "APPLIED")
+        return error is None
 
     @injection
     def dismiss_call(self, phone_number: Optional[str] = None) -> None:
@@ -311,21 +314,36 @@ class InterruptionStressor(BaseStressor):
     send_sms = trigger_sms
 
     @injection
-    def background_app(self, duration_sec: float = 3.0, package_name: Optional[str] = None) -> None:
-        """Sends active app to background via Home button, pauses, then reopens app."""
-        self.adb.run_shell("input keyevent 3")  # KEYCODE_HOME
-        self.logger.record("INTERRUPTION_LIFECYCLE", "APP_BACKGROUNDED", {"duration_sec": duration_sec})
+    def background_app(self, duration_sec: float = 3.0, package_name: Optional[str] = None) -> bool:
+        """Sends active app to background via Home button, pauses, then reopens app.
+
+        Phones that deny key events to adb get the launcher's HOME intent instead, which
+        backgrounds the app the same way and needs no extra permission.
+        """
+        method = "KEYCODE_HOME"
+        error = self.rejection(self.adb.run_shell("input keyevent 3"))
+        if error:
+            method = "HOME_INTENT"
+            error = self.rejection(self.adb.run_shell(
+                "am start -a android.intent.action.MAIN -c android.intent.category.HOME"))
+        self.logger.record("INTERRUPTION_LIFECYCLE", "APP_BACKGROUNDED",
+                           {"duration_sec": duration_sec, "method": method, **({"error": error} if error else {})},
+                           status="FAILED" if error else "APPLIED")
+        if error:
+            return False
 
         if duration_sec > 0:
             time.sleep(duration_sec)
 
         if package_name:
             self.resume_app(package_name)
+        return True
 
     @injection
     def resume_app(self, package_name: str) -> None:
         """Resumes target package to foreground via monkey launcher intent."""
-        self.adb.run_shell(f"monkey -p {package_name} -c android.intent.category.LAUNCHER 1")
+        self.adb.run_shell(ADBClient.keep_rotation_lock(
+            f"monkey -p {package_name} -c android.intent.category.LAUNCHER 1"))
         self.logger.record("INTERRUPTION_LIFECYCLE", "APP_RESUMED", {"package": package_name})
 
     @injection

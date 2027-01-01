@@ -112,7 +112,9 @@ class SystemStressor(BaseStressor):
     def _cpu_cores(self) -> int:
         if self._cached_cores is None:
             try:
-                core_out = self.adb.run_shell("nproc").strip()
+                # Plain `nproc` can leave out cores the vendor has parked (6 of 8 on a Xiaomi phone), so
+                # an 85% target reached only 71% of the device; the load is a share of all cores.
+                core_out = self.adb.run_shell("nproc --all 2>/dev/null || nproc").strip()
                 self._cached_cores = int(core_out) if core_out.isdigit() and int(core_out) > 0 else 4
             except Exception:
                 self._cached_cores = 4

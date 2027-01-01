@@ -1,7 +1,7 @@
 import functools
 import threading
 from abc import ABC, abstractmethod
-from typing import Any, Callable, Dict
+from typing import Any, Callable, Dict, Optional
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 
@@ -39,6 +39,25 @@ class BaseStressor(ABC):
         self.category = category
         self.is_active: bool = False
         self.current_state: Dict[str, Any] = {}
+
+    def _is_physical(self) -> bool:
+        """True for a real phone (not an emulator, not the simulator)."""
+        return (not self.adb.is_simulated and bool(self.adb.device_id)
+                and not ADBClient.is_emulator_serial(self.adb.device_id))
+
+    @staticmethod
+    def rejection(output: Any) -> Optional[str]:
+        """Why Android refused a shell command, or None if it did not.
+
+        Xiaomi/MIUI and some other phones deny input events and global settings to adb until
+        'USB debugging (Security settings)' is on. The command then prints a SecurityException,
+        and recording it as APPLIED would let attribution blame a stressor that never happened.
+        """
+        text = str(output or "")
+        if "SecurityException" in text or "Permission denial" in text or "Permission Denial" in text:
+            return ("Android denied the command to adb; on Xiaomi/MIUI enable Developer options > "
+                    "'USB debugging (Security settings)'")
+        return None
 
     @abstractmethod
     def apply(self, **kwargs) -> bool:

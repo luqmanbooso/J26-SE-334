@@ -12,7 +12,8 @@ Two questions, answered with numbers:
 
 Usage (device or emulator attached, ~3 minutes):
     python "env testing/measure_overhead.py" [rounds_per_condition]
-Writes results/overhead_report.json. Thresholds used for the verdict are stated in the report.
+With several devices attached, choose one with the ANDROID_SERIAL environment variable.
+Writes results/overhead_report.json (emulator) or overhead_report_physical_<model>.json (phone). Thresholds used for the verdict are stated in the report.
 """
 import json
 import os
@@ -83,8 +84,10 @@ def read_gfx():
 
 
 def run_round(orch, monitor):
-    sh(f"am force-stop {PKG}"); time.sleep(0.5)
+    sh(f"cmd statusbar collapse; am force-stop {PKG}"); time.sleep(0.5)   # an open shade swallows every swipe
     sh(f"am start -a {LIST_INTENT}"); time.sleep(3)
+    if f"{PKG}/" not in sh("dumpsys activity activities | grep -m1 topResumedActivity"):
+        sh("am start -a android.settings.SETTINGS"); time.sleep(3)   # e.g. MIUI hosts the app list elsewhere
     dismissed = dismiss_system_dialogs()
     before = read_gfx()
     if monitor:
@@ -143,6 +146,10 @@ def main():
             (rows if row["jank_pct"] is not None else discarded).append(row)
             print(f"round {r} monitor={monitor}: {row}", flush=True)
         r += 1
+    if not any(x["monitor"] for x in rows) or all(x["monitor"] for x in rows):
+        orch.reset_all()
+        sys.exit(f"No usable rounds: {PKG} drew no frames. Either something covers it "
+                 f"({sh('dumpsys window | grep -m1 mCurrentFocus')}) or adb input is blocked ({orch.system.rejection(sh('input keyevent 0')) or 'input allowed'}).")
     idle = [x for x in rows if not x["monitor"]][:ROUNDS]
     mon = [x for x in rows if x["monitor"]][:ROUNDS]
 
@@ -219,7 +226,9 @@ def main():
         "rounds": rows,
         "discarded_rounds": discarded,
     }
-    out = os.path.join(ENV, "results", "overhead_report.json")
+    name = ("overhead_report.json" if ADBClient.is_emulator_serial(orch.adb.device_id) else
+            f"overhead_report_physical_{re.sub(r'[^A-Za-z0-9]+', '_', sh('getprop ro.product.model'))}.json")
+    out = os.path.join(ENV, "results", name)
     with open(out, "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2)
     print(json.dumps({k: report[k] for k in ("idle", "monitor_on", "injection_dispatch", "verdict")}, indent=2))

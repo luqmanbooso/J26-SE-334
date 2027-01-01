@@ -25,7 +25,8 @@ class ADBClient:
     """Robust ADB interface with hardware execution and virtual device simulation fallback."""
 
     def __init__(self, device_id: Optional[str] = None, force_simulation: bool = False):
-        self.device_id = device_id
+        # ANDROID_SERIAL is adb's own way to choose a device when several are attached.
+        self.device_id = device_id or os.environ.get("ANDROID_SERIAL") or None
         self.force_simulation = force_simulation
         self.is_simulated = False
         self.simulated_device_name = "Google Pixel 7 (API 34) [Virtual Emulator]"
@@ -101,6 +102,10 @@ class ADBClient:
             if res.returncode == 0:
                 lines = [d.strip() for d in res.stdout.splitlines() if d.strip() and not d.startswith("List of")]
                 active_devices = [l for l in lines if "\tdevice" in l]
+                serials = [l.split("\t")[0] for l in active_devices]
+                if self.device_id and self.device_id not in serials:
+                    self._enable_simulation(f"Requested device {self.device_id} is not attached (attached: {serials}).")
+                    return
                 if active_devices:
                     target = active_devices[0].split("\t")[0]
                     self.device_id = self.device_id or target
@@ -506,6 +511,17 @@ class ADBClient:
                 "size_mb": file_size_mb
             }
 
+    @staticmethod
+    def keep_rotation_lock(shell_cmd: str) -> str:
+        """Wraps a `monkey` command so the rotation lock survives it.
+
+        Monkey always re-enables auto-rotate (and rewrites user_rotation) when it exits, which
+        silently undid an injected landscape orientation and changed the phone owner's setting.
+        """
+        return ("R=$(settings get system accelerometer_rotation); U=$(settings get system user_rotation); "
+                f'{shell_cmd}; if [ "$R" = 0 ]; then settings put system accelerometer_rotation 0; '
+                'settings put system user_rotation "$U"; fi')
+
     def launch_app(self, package_name: str) -> Dict[str, Any]:
         """Launches target app package via Android monkey launcher intent."""
         if self.is_simulated:
@@ -515,8 +531,8 @@ class ADBClient:
                 "message": f"Simulated process start for '{package_name}'."
             }
 
-        cmd = f"shell monkey -p {package_name} -c android.intent.category.LAUNCHER 1"
-        res = self.run_cmd(cmd)
+        res = self.run_shell(self.keep_rotation_lock(
+            f"monkey -p {package_name} -c android.intent.category.LAUNCHER 1"))
         return {
             "success": "Events injected: 1" in res or "No activities" not in res,
             "package_name": package_name,

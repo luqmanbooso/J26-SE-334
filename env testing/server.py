@@ -783,6 +783,13 @@ class SignalsPayload(BaseModel):
     latency_ms: float = 1850.0
     cpu_pct: float = 75.0
 
+def _require_applied(ok: Any) -> None:
+    """422 when the device refused the perturbation, instead of answering APPLIED."""
+    if ok is False:
+        last = orchestrator.logger.events[-1] if orchestrator.logger.events else {}
+        raise HTTPException(status_code=422, detail=(
+            (last.get("parameters") or {}).get("error") or "The device did not apply this perturbation."))
+
 @app.post("/api/stressor/hardware/cpu")
 def set_cpu_stressor(payload: CpuStressorPayload):
     t0 = time.time()
@@ -822,14 +829,14 @@ def set_battery_stressor(payload: BatteryStressorPayload):
 @app.post("/api/stressor/network/latency")
 def set_network_latency(payload: LatencyStressorPayload):
     t0 = time.time()
-    orchestrator.network.inject_latency(payload.latency_ms)
+    _require_applied(orchestrator.network.inject_latency(payload.latency_ms))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "latency_ms": payload.latency_ms, "injection_latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/stressor/network/packet_loss")
 def set_network_packet_loss(payload: PacketLossStressorPayload):
     t0 = time.time()
-    orchestrator.network.inject_packet_loss(payload.packet_loss_pct)
+    _require_applied(orchestrator.network.inject_packet_loss(payload.packet_loss_pct))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "packet_loss_pct": payload.packet_loss_pct, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
@@ -840,14 +847,14 @@ def set_network_profile(payload: NetworkProfilePayload):
     if prof == "offline":
         orchestrator.network.set_mode("offline")
     else:
-        orchestrator.network.set_bandwidth_profile(prof)
+        _require_applied(orchestrator.network.set_bandwidth_profile(prof))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "profile": payload.profile, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/stressor/network/dns_fail")
 def set_network_dns(payload: DnsFailPayload):
     t0 = time.time()
-    orchestrator.network.simulate_dns_failure(payload.enabled)
+    _require_applied(orchestrator.network.simulate_dns_failure(payload.enabled))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "dns_failure": payload.enabled, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
@@ -890,7 +897,7 @@ def set_interruption_call(payload: CallPayload):
 @app.post("/api/stressor/interruption/call_accept")
 def accept_interruption_call():
     t0 = time.time()
-    orchestrator.interruption.accept_call()
+    _require_applied(orchestrator.interruption.accept_call())
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "ACCEPTED", "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
@@ -911,7 +918,7 @@ def send_interruption_sms(payload: SmsPayload):
 @app.post("/api/stressor/interruption/lifecycle")
 def set_interruption_lifecycle(payload: LifecyclePayload):
     t0 = time.time()
-    orchestrator.interruption.background_app(payload.duration_sec, payload.package_name)
+    _require_applied(orchestrator.interruption.background_app(payload.duration_sec, payload.package_name))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "LIFECYCLE_EXECUTED", "duration_sec": payload.duration_sec, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
@@ -925,28 +932,28 @@ def set_interruption_doze(payload: DozePayload):
 @app.post("/api/stressor/context/orientation")
 def set_context_orientation(payload: OrientationPayload):
     t0 = time.time()
-    orchestrator.context.set_orientation(payload.mode)
+    _require_applied(orchestrator.context.set_orientation(payload.mode))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "orientation": payload.mode, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/stressor/context/dark_mode")
 def set_context_dark_mode(payload: DarkModePayload):
     t0 = time.time()
-    orchestrator.context.set_dark_mode(payload.enabled)
+    _require_applied(orchestrator.context.set_dark_mode(payload.enabled))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "dark_mode": payload.enabled, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/stressor/context/font_scale")
 def set_context_font_scale(payload: FontScalePayload):
     t0 = time.time()
-    orchestrator.context.set_font_scale(payload.scale)
+    _require_applied(orchestrator.context.set_font_scale(payload.scale))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "font_scale": payload.scale, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
 @app.post("/api/stressor/context/brightness")
 def set_context_brightness(payload: BrightnessPayload):
     t0 = time.time()
-    orchestrator.context.set_brightness(payload.level)
+    _require_applied(orchestrator.context.set_brightness(payload.level))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "brightness": max(0, min(255, int(payload.level))), "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
@@ -966,7 +973,7 @@ def set_context_locale(payload: LocalePayload):
 @app.post("/api/stressor/context/gps")
 def set_context_gps(payload: GpsPayload):
     t0 = time.time()
-    orchestrator.context.set_gps_location(payload.lat, payload.lon)
+    _require_applied(orchestrator.context.set_gps_location(payload.lat, payload.lon))
     elapsed = round((time.time() - t0) * 1000, 2)
     return {"status": "APPLIED", "latitude": payload.lat, "longitude": payload.lon, "latency_ms": elapsed, "rq1_pass": elapsed < 100.0}
 
