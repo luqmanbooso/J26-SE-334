@@ -1,7 +1,7 @@
 import re
 import time
 from typing import Dict, Any, Optional, Set
-from core.base import BaseStressor
+from core.base import BaseStressor, injection
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 
@@ -32,6 +32,7 @@ class ContextStressor(BaseStressor):
             self.set_gps_location(lat, lon)
         return True
 
+    @injection
     def set_orientation(self, mode: Any = "portrait") -> None:
         """Modes: 'portrait' (0), 'landscape' (1), 'reverse_landscape' (3), or ints 0, 1, 3."""
         if str(mode).strip() in ("1", "landscape"):
@@ -50,6 +51,7 @@ class ContextStressor(BaseStressor):
         self.adb.run_shell(f"settings put system user_rotation {rot_val}")
         self.logger.record("CONTEXT_ORIENTATION", "ORIENTATION_CHANGED", {"mode": clean_mode, "rotation_val": rot_val})
 
+    @injection
     def set_dark_mode(self, enabled: bool = True) -> None:
         """Toggles Android system night mode (Dark Theme)."""
         val = "yes" if enabled else "no"
@@ -57,12 +59,14 @@ class ContextStressor(BaseStressor):
         self.adb.run_shell(f"cmd uimode night {val}")
         self.logger.record("CONTEXT_THEME", "DARK_MODE_TOGGLED", {"dark_mode": enabled})
 
+    @injection
     def set_font_scale(self, scale: float = 1.3) -> None:
         """Sets system accessibility font scale to test dynamic layout collisions and truncation."""
         self.current_state["font_scale"] = scale
         self.adb.run_shell(f"settings put system font_scale {scale}")
         self.logger.record("CONTEXT_DISPLAY", "FONT_SCALE_CHANGED", {"font_scale": scale})
 
+    @injection
     def set_locale(self, locale: str = "ar-EG", package_name: Optional[str] = None) -> bool:
         """Switches language/region to a BCP 47 tag (e.g. 'ar-EG' for RTL, 'de-DE' for long strings).
 
@@ -134,6 +138,7 @@ class ContextStressor(BaseStressor):
         self._app_locale_packages.clear()
         self.current_state.pop("locale", None)
 
+    @injection
     def set_brightness(self, level: int = 20) -> None:
         """Sets display brightness (0-255) via ADB settings."""
         clamped = max(0, min(255, int(level)))
@@ -143,6 +148,7 @@ class ContextStressor(BaseStressor):
         self.adb.run_shell(f"settings put system screen_brightness {clamped}")
         self.logger.record("CONTEXT_DISPLAY", "BRIGHTNESS_CHANGED", {"brightness": clamped})
 
+    @injection
     def set_gps_location(self, latitude: float, longitude: float) -> None:
         """Sets mock GPS coordinates on emulator via geo fix (gracefully skipped on non-rooted USB hardware)."""
         self.current_state["gps"] = {"lat": latitude, "lon": longitude}
@@ -154,6 +160,7 @@ class ContextStressor(BaseStressor):
             meta["physical_note"] = "emulator_geo_fix_skipped_use_mock_location_app"
         self.logger.record("CONTEXT_LOCATION", "GPS_COORDINATES_SHIFTED", meta)
 
+    @injection
     def revert(self) -> bool:
         """Restores context settings back to standard system defaults."""
         self.adb.run_shell("appops set com.android.shell WRITE_SETTINGS allow")

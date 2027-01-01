@@ -1,6 +1,6 @@
 $kind: http-request
-description: Returns catalog of 52 empirical Android bugs with trigger conditions and attribution metrics.
-url: "{{baseUrl}}/api/themis/benchmarks"
+description: Returns the runnable stress scenarios (add ?full=true for every app/stressor pair).
+url: "{{baseUrl}}/api/scenarios"
 method: GET
 headers:
   Content-Type: application/json
@@ -18,7 +18,7 @@ scripts:
           pm.expect(data).to.be.an("object");
       });
 
-      pm.test("Contains benchmarks array", function () {
+      pm.test("Contains scenarios", function () {
           var data = pm.response.json();
           pm.expect(data.benchmarks).to.be.an("array");
           pm.expect(data.count).to.be.above(0);

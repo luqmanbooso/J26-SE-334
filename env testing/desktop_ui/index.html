@@ -499,8 +499,8 @@
       </button>
       <button class="nav-btn" onclick="switchTab('tab-themis', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/></svg>
-        <span>Themis Suite</span>
-        <span class="nav-pill" id="themisCountPill">52</span>
+        <span>Stress Scenarios</span>
+        <span class="nav-pill" id="themisCountPill">--</span>
       </button>
       <button class="nav-btn" onclick="switchTab('tab-apk', this)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
@@ -604,8 +604,8 @@
           </div>
           <div class="kpi-card kpi-peach">
             <div class="kpi-lbl">Corpus Readiness</div>
-            <div class="kpi-val" id="kpiCorpusVal">25 / 52</div>
-            <div class="kpi-foot">F-Droid Apps / Themis Bugs</div>
+            <div class="kpi-val" id="kpiCorpusVal">-- / --</div>
+            <div class="kpi-foot">F-Droid Apps / Stress Scenarios</div>
           </div>
         </div>
 
@@ -923,12 +923,12 @@
       <section id="tab-themis" class="tab-view">
         <div class="page-head">
           <div>
-            <h1 class="page-title">Themis Ground-Truth Benchmark Catalog</h1>
-            <p class="page-sub">Switch between the 5 deterministic chaos profiles and the complete 52-bug Hao et al. (2024) catalog.</p>
+            <h1 class="page-title">C1 Stress Scenarios</h1>
+            <p class="page-sub">Each scenario is a hypothesis: run it on an installed app and C1 reports the failures it actually observes (about 1 minute).</p>
           </div>
           <div style="display:flex; gap:8px; align-items:center;">
             <input type="text" id="themisSearch" class="input-field" style="width:200px;" placeholder="Filter app or trigger..." oninput="filterThemis()">
-            <button class="btn" id="btnToggle52" onclick="toggleThemisFull()">Show Full 52 Catalog</button>
+            <button class="btn" id="btnToggle52" onclick="toggleThemisFull()">Show All Scenarios</button>
           </div>
         </div>
         <div class="bento-3" id="themisCardsGrid"></div>
@@ -1097,7 +1097,7 @@
   <div id="themisModal" class="modal-backdrop">
     <div class="modal-panel">
       <div class="modal-head">
-        <strong id="themisModalTitle">Themis Reproduction</strong>
+        <strong id="themisModalTitle">Stress Scenario</strong>
         <button class="btn btn-sm" onclick="closeModal('themisModal')">Close</button>
       </div>
       <div class="modal-body" id="themisModalBody"></div>
@@ -1389,15 +1389,16 @@
     // Themis
     async function loadThemisCatalog() {
       try {
-        const d = await apiCall(`/api/themis/benchmarks?full=${showAll52 ? 'true' : 'false'}`);
+        const d = await apiCall(`/api/scenarios?full=${showAll52 ? 'true' : 'false'}`);
         themisItems = d.benchmarks || [];
-        document.getElementById('themisCountPill').textContent = String(d.catalog_52_count || themisItems.length);
+        document.getElementById('themisCountPill').textContent = String(d.scenario_count);
+        document.getElementById('kpiCorpusVal').textContent = `${d.fdroid_corpus_count} / ${d.scenario_count}`;
         filterThemis();
       } catch (e) {}
     }
     function toggleThemisFull() {
       showAll52 = !showAll52;
-      document.getElementById('btnToggle52').textContent = showAll52 ? 'Show Core 5 Bugs' : 'Show Full 52 Catalog';
+      document.getElementById('btnToggle52').textContent = showAll52 ? 'Show Runnable Scenarios' : 'Show All Scenarios';
       loadThemisCatalog();
     }
     function filterThemis() {
@@ -1414,21 +1415,35 @@
             <span class="pill-tag">${escapeHtml(b.id)}</span>
           </div>
           <div style="font-size:11.5px; color:var(--text-secondary);">${escapeHtml(b.description || b.bug_type + ' · Trigger: ' + b.trigger)}</div>
-          ${b.failure_log ? `<div class="bug-code">${escapeHtml(b.failure_log)}</div>` : ''}
-          ${b.failure_log ? `<button class="btn btn-primary btn-sm" onclick="reproduceThemis('${b.id}')">Reproduce Bug</button>` : `<span style="font-size:11px; color:var(--text-muted);">Hao et al. 2024 Dataset · ${escapeHtml(b.trigger)}</span>`}
+          ${b.expected_failure ? `<div class="bug-code">Hypothesis: ${escapeHtml(b.expected_failure)}</div>` : ''}
+          ${b.stress_params ? `<button class="btn btn-primary btn-sm" onclick="runScenario('${b.id}', this)">Run Scenario</button>` : `<span style="font-size:11px; color:var(--text-muted);">${escapeHtml(b.trigger)}</span>`}
         </div>
       `).join('');
     }
-    async function reproduceThemis(id) {
-      const d = await apiCall(`/api/themis/reproduce/${id}`, 'POST');
-      document.getElementById('themisModalTitle').textContent = `Reproduced: ${d.bug_id}`;
-      document.getElementById('themisModalBody').innerHTML = `
-        <p><strong>App:</strong> ${escapeHtml(d.app_name)} (<code>${escapeHtml(d.package)}</code>)</p>
-        <p style="margin:8px 0;"><strong>Trigger:</strong> ${escapeHtml(d.trigger)} · <strong>Score:</strong> ${(d.attribution_score*100).toFixed(1)}%</p>
-        <pre class="terminal">${escapeHtml(d.failure_log)}</pre>
-        <p style="margin-top:10px; color:var(--text-secondary);"><strong>Mitigation:</strong> ${escapeHtml(d.mitigation)}</p>`;
-      document.getElementById('themisModal').classList.add('show');
-      fetchRecentEvents();
+    async function runScenario(id, btn) {
+      btn.disabled = true; btn.textContent = 'Running...';
+      try {
+        const d = await apiCall(`/api/scenarios/${id}/run`, 'POST');
+        const verdicts = {
+          FAILURE_OBSERVED: 'Failure observed on the device',
+          NO_FAILURE_OBSERVED: 'No failure observed: the app survived this scenario',
+          APP_NOT_INSTALLED: 'App is not installed on the device; nothing was run',
+          SIMULATED: 'No device attached: stressors were simulated, nothing could be observed'
+        };
+        const attrs = (d.attribution && d.attribution.attributions) || [];
+        const seen = (d.observed_failures || []).map((f, i) => `${f.signature}${attrs[i] ? `\n  -> ${attrs[i].primary_trigger} (confidence ${attrs[i].confidence})` : ''}`).join('\n');
+        document.getElementById('themisModalTitle').textContent = `${d.bug_id}: ${d.status}`;
+        document.getElementById('themisModalBody').innerHTML = `
+          <p><strong>App:</strong> ${escapeHtml(d.app_name)} (<code>${escapeHtml(d.package)}</code>)</p>
+          <p style="margin:8px 0;"><strong>Trigger:</strong> ${escapeHtml(d.trigger)} · <strong>Hypothesis:</strong> ${escapeHtml(d.expected_failure)}</p>
+          <p style="margin:8px 0;"><strong>Result:</strong> ${escapeHtml(verdicts[d.status] || d.status)}</p>
+          ${seen ? `<pre class="terminal">${escapeHtml(seen)}</pre>` : ''}
+          <p style="margin-top:10px; color:var(--text-secondary);"><strong>Mitigation:</strong> ${escapeHtml(d.mitigation)}</p>`;
+        document.getElementById('themisModal').classList.add('show');
+        fetchRecentEvents();
+      } finally {
+        btn.disabled = false; btn.textContent = 'Run Scenario';
+      }
     }
 
     // APK Runner
@@ -1561,7 +1576,7 @@
       const peak = lats.length ? Math.max(...lats) : 0;
       const peakBadge = document.getElementById('ecgPeakBadge');
       if (peakBadge) peakBadge.textContent = `${peak.toFixed(1)} ms peak`;
-      drawSeries('consoleEcgCanvas', lats.length ? lats : [12, 18, 10, 24, 15, 20, 14], [], '#5b5ce6', '#0ea5e9', 100, ' ms');
+      drawSeries('consoleEcgCanvas', lats, [], '#5b5ce6', '#0ea5e9', 100, ' ms');
       drawSeries('telemetryCanvas1', lats, [], '#5b5ce6', '#0ea5e9', 100, ' ms');
       drawSeries('telemetryCanvas2', cpus, mems, '#0d9468', '#d97706', 15, '%');
     }

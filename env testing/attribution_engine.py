@@ -1,19 +1,33 @@
 import json
+import os
 import time
 from typing import List, Dict, Any, Optional
+
+from core.contracts import ATTRIBUTION_SCHEMA
 
 class EnvironmentAttributionEngine:
     """Correlates perturbation event logs with application failures (crashes, ANRs, visual defects) to produce root-cause attribution reports."""
 
     UNCLASSIFIED = "UNCLASSIFIED_ENVIRONMENTAL_VARIATION"
     # Bookkeeping and observations of the app, never causes of a failure.
-    NON_CAUSAL_CATEGORIES = ("CORPUS_EVAL", "ORCHESTRATOR", "SCHEDULER", "APP_TELEMETRY")
+    NON_CAUSAL_CATEGORIES = ("CORPUS_EVAL", "DEPLOYMENT", "ORCHESTRATOR", "SCHEDULER", "APP_TELEMETRY")
     POST_FAILURE_TOLERANCE_MS = 500
     ACTIVE_STRESSOR_DISCOUNT = 0.9
     # Parameters meaning "this stressor was switched off" rather than applied.
     _OFF_PARAMS = (("latency_ms", 0), ("loss_pct", 0), ("active", False), ("target_cpu_pct", 0),
                    ("ram_pct", 0), ("force_idle", False), ("dark_mode", False),
-                   ("mode", "normal"), ("enabled", False))
+                   ("mode", "normal"), ("enabled", False),
+                   ("profile", "full"), ("profile", "lte"), ("state", "Normal"), ("state", "Nominal"))
+    # Back to the default configuration: nothing stays in force afterwards, but the change itself
+    # recreates the activity, so inside the causality window it can still be the cause.
+    _DEFAULT_CONFIG_PARAMS = (("mode", "portrait"), ("font_scale", 1.0))
+    # One-off events. They can cause a failure right after they happen but do not persist, so they
+    # are never "still active" once the causality window has passed.
+    MOMENTARY_ACTIONS = ("SMS_NOTIFICATION_BANNER", "DISK_IO_BOTTLENECK", "LMK_TRIM_BROADCAST",
+                         "SCHEDULED_INTERRUPTION_FIRED", "HANDOVER_INITIATED", "HANDOVER_COMPLETED")
+    # A failure stamped before the logged session has no temporal evidence: keep it below the 0.5 line
+    # that counts as "attributed".
+    SESSION_FALLBACK_DISCOUNT = 0.5
 
     def __init__(self, perturbation_log_path: str = "perturbation_event_log.json"):
         self.perturbation_log_path = perturbation_log_path
@@ -70,7 +84,10 @@ class EnvironmentAttributionEngine:
                     for key in [k for k in active if k.split("_")[0] == family]:
                         del active[key]
                 continue
-            if any(params.get(k, object()) == v for k, v in cls._OFF_PARAMS):
+            if act in cls.MOMENTARY_ACTIONS:
+                continue
+            if act == "APP_RESUMED" or any(params.get(k, object()) == v
+                                           for k, v in cls._OFF_PARAMS + cls._DEFAULT_CONFIG_PARAMS):
                 active.pop(cat, None)
                 continue
             active[cat] = e
@@ -118,11 +135,13 @@ class EnvironmentAttributionEngine:
         the more specific family, a stressor still in effect, one inside the window, and the most
         recent injection.
         """
-        events = perturbation_events or self._load_events()
+        # An empty list means "nothing was injected in this session"; only None reads the saved log.
+        # (`or` used to load a previous session's file and blame its stressors.)
+        events = self._load_events() if perturbation_events is None else perturbation_events
         attributions = []
         window_ms = time_window_sec * 1000
         times = [e.get("epoch_ms") for e in events if e.get("epoch_ms") is not None]
-        log_start, log_end = (min(times), max(times)) if times else (None, None)
+        log_start = min(times) if times else None
 
         for failure in failures:
             fail_epoch = self._failure_epoch_ms(failure)
@@ -133,16 +152,21 @@ class EnvironmentAttributionEngine:
             active = self._active_stressor_events(events, fail_epoch) if events else []
             attribution = self._analyze_causality(failure, in_window, active)
 
-            # Last resort, for post-hoc exports whose failure clock does not line up with the log
-            # at all (the failure lies outside the logged session).
-            outside_log = log_start is not None and not (
-                log_start - window_ms <= fail_epoch <= log_end + window_ms)
-            if attribution["primary_trigger"] == self.UNCLASSIFIED and outside_log:
+            # Last resort, for post-hoc exports whose clock does not line up with the log: the
+            # failure is stamped before the session began. After the last event the replay above is
+            # complete, so finding nothing active there is the answer, not missing data.
+            before_log = log_start is not None and fail_epoch < log_start - window_ms
+            if attribution["primary_trigger"] == self.UNCLASSIFIED and before_log:
                 attribution = self._analyze_causality(failure, self._find_causal_matches(failure, events), [])
-                attribution["attribution_basis"] = "session_fallback"
+                if attribution["primary_trigger"] != self.UNCLASSIFIED:
+                    attribution["attribution_basis"] = "session_fallback"
+                    attribution["confidence"] = round(attribution["confidence"] * self.SESSION_FALLBACK_DISCOUNT, 2)
+                    attribution["root_cause_explanation"] += (
+                        " (the failure is stamped before the logged session: matched by type only, no temporal evidence)")
             attributions.append(attribution)
 
         return {
+            "schema_version": ATTRIBUTION_SCHEMA,
             "analysis_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
             "total_failures_analyzed": len(failures),
             "attributed_failures_count": sum(1 for a in attributions if a["confidence"] > 0.5),
@@ -168,8 +192,8 @@ class EnvironmentAttributionEngine:
         factors += [f for f in (f"{e.get('category', '')}:{e.get('action', '')}" for e in active_events)
                     if f not in factors]
 
-        primary_trigger, confidence, basis = self.UNCLASSIFIED, 0.35, "causality_window"
-        explanation = "Failure occurred near recorded test steps, but no single dominant stressor was identified."
+        primary_trigger, confidence, basis = self.UNCLASSIFIED, 0.35, "none"
+        explanation = "No recorded stressor that can cause this kind of failure was in effect when it occurred."
         cls_info = self.classify_failure(failure)
         if cls_info:
             cls_name, families, base_conf = cls_info
@@ -193,6 +217,7 @@ class EnvironmentAttributionEngine:
                     "layout": f"GUI layout defect induced by dynamic {primary_trigger} (params: {params}). Layout constraints broke.",
                     "state": f"Activity lifecycle or data storage state corruption induced by {primary_trigger} under environmental perturbation.",
                 }[cls_name]
+                basis = "causality_window"
                 if outside_window:
                     confidence *= self.ACTIVE_STRESSOR_DISCOUNT
                     explanation += " (stressor still active at failure time, injected outside the causality window)"
@@ -200,9 +225,9 @@ class EnvironmentAttributionEngine:
                 confidence = round(confidence, 2)
 
         return {
-            "failure_id": failure.get("id", f"FAIL_{int(time.time()*1000)}"),
+            "failure_id": str(failure.get("id", f"FAIL_{int(time.time()*1000)}")),
             "failure_type": failure.get("type"),
-            "component_impacted": failure.get("component", "Core UI"),
+            "component_impacted": str(failure.get("component") or "unknown"),
             "primary_trigger": primary_trigger,
             "confidence": confidence,
             "compound_stress_factors": factors,
@@ -237,7 +262,10 @@ class EnvironmentAttributionEngine:
         except Exception:
             return []
 
-    def export_report(self, report: Dict[str, Any], output_path: str = "environment_failure_attribution.json") -> None:
+    def export_report(self, report: Dict[str, Any], output_path: Optional[str] = None) -> None:
+        """Writes the report next to the perturbation log it was computed from, unless told otherwise."""
+        output_path = output_path or os.path.join(
+            os.path.dirname(os.path.abspath(self.perturbation_log_path)), "environment_failure_attribution.json")
         with open(output_path, "w", encoding="utf-8") as f:
             json.dump(report, f, indent=2)
         print(f"[+] Failure attribution report saved to: {output_path}")

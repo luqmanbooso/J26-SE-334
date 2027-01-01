@@ -11,7 +11,8 @@ from pydantic import BaseModel
 import re
 from orchestrator import PerturbationOrchestrator
 from core.profile_parser import ProfileParser, ProfileValidationError
-from core.benchmark_catalog import THEMIS_FULL_CATALOG_52, FDROID_CORPUS_25
+from core.apk_parser import parse_apk_metadata
+from core.benchmark_catalog import STRESS_SCENARIOS, FDROID_CORPUS_25
 
 app = FastAPI(
     title="HEART - Environmental Perturbation Engine API",
@@ -36,8 +37,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Event log and attribution report live here whatever directory the server was started from.
+# The test suite points HEART_C1_DATA_DIR at a temporary directory.
+DATA_DIR = os.environ.get("HEART_C1_DATA_DIR") or os.path.dirname(os.path.abspath(__file__))
+
 # Global orchestrator singleton instance
-orchestrator = PerturbationOrchestrator(log_path="perturbation_event_log.json")
+orchestrator = PerturbationOrchestrator(log_path=os.path.join(DATA_DIR, "perturbation_event_log.json"))
 
 # Mount Static Directories for Desktop UI and Publication Results
 DESKTOP_UI_DIR = os.path.join(os.path.dirname(__file__), "desktop_ui")
@@ -110,6 +115,9 @@ class StressConfigPayload(BaseModel):
     networkProfile: Optional[str] = "4G, Slow Wifi, 5G"
     interruptionType: Optional[str] = "None"
     interruptionFreq: Optional[int] = 2
+    locale: Optional[str] = None
+    localePackage: Optional[str] = None
+    seed: Optional[int] = None
 
 class FailureReportPayload(BaseModel):
     failures: List[Dict[str, Any]]
@@ -117,8 +125,11 @@ class FailureReportPayload(BaseModel):
 @app.post("/api/perturbation/apply")
 def apply_perturbation(payload: StressConfigPayload):
     """Applies environmental stress parameters from frontend sliders."""
-    config_dict = payload.model_dump()
-    telemetry = orchestrator.apply_profile(config_dict)
+    config_dict = {k: v for k, v in payload.model_dump().items() if v is not None}
+    try:
+        telemetry = orchestrator.apply_profile(config_dict)
+    except ProfileValidationError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
     return {
         "status": "APPLIED",
         "profile_name": payload.name,
@@ -194,7 +205,10 @@ class C4SeedHandoffPayload(BaseModel):
 @app.post("/api/attribution/export_c4_seed")
 def export_c4_handoff_seed(payload: C4SeedHandoffPayload):
     """Generates a c4.journey/1 seed payload containing C1 perturbation_hints for Component 4."""
-    failures = payload.failures or [{"id": f"FAIL_{int(time.time()*1000)}", "type": "TIMEOUT", "component": payload.package_name, "description": "Timeout during C1 stress."}]
+    failures = payload.failures or orchestrator.failures_from_monitor()
+    if not failures:
+        raise HTTPException(status_code=422, detail=(
+            "No failure to hand over: pass `failures`, or start the app monitor and export after it observes one."))
     report = orchestrator.correlate_failures(failures)
     os.makedirs(RESULTS_DIR, exist_ok=True)
     out_seed = os.path.join(RESULTS_DIR, "c1_to_c4_seed.json")
@@ -215,7 +229,7 @@ def get_profile_templates():
 @app.post("/api/profiles/apply_template/{template_name}")
 def apply_profile_template(template_name: str):
     """Applies a pre-configured YAML stress scenario template."""
-    import os
+    template_name = os.path.basename(template_name.replace("\\", "/"))   # stay inside profiles/
     fname = template_name if template_name.endswith((".yaml", ".yml")) else f"{template_name}.yaml"
     path = os.path.join(orchestrator.profiles_dir, fname)
     if not os.path.exists(path):
@@ -268,34 +282,34 @@ async def upload_apk(file: UploadFile = File(...)):
     if not file.filename.endswith(".apk"):
         raise HTTPException(status_code=400, detail="Invalid file type. Only .apk files are supported.")
 
-    file_path = os.path.join(UPLOAD_DIR, file.filename)
+    apk_name = os.path.basename(file.filename.replace("\\", "/"))   # never write outside uploads/
+    file_path = os.path.join(UPLOAD_DIR, apk_name)
     contents = await file.read()
     with open(file_path, "wb") as f:
         f.write(contents)
 
     size_mb = round(len(contents) / (1024 * 1024), 2)
-
-    # Derive package name from filename heuristics or clean identifier
-    clean_name = os.path.splitext(file.filename)[0].lower().replace(" ", ".").replace("-", ".")
-    inferred_pkg = f"com.target.{clean_name}" if not clean_name.startswith("com.") else clean_name
+    package_name = parse_apk_metadata(file_path)["package_name"]
 
     # Install APK on ADB target (hardware or virtual device)
     install_res = orchestrator.adb.install_apk(file_path)
+    installed = bool(install_res.get("success"))
+    device = orchestrator.adb.get_device_info()
 
     orchestrator.logger.record("DEPLOYMENT", "APK_INSTALLED", {
-        "apk_name": file.filename,
+        "apk_name": apk_name,
         "size_mb": size_mb,
-        "package_name": inferred_pkg,
-        "device": orchestrator.adb.target_model if hasattr(orchestrator.adb, "target_model") else "Android Target"
-    })
+        "package_name": package_name,
+        "device": device["target_model"]
+    }, status="APPLIED" if installed else "FAILED")
 
     return {
-        "success": install_res.get("success", True),
-        "apk_name": file.filename,
-        "package_name": inferred_pkg,
+        "success": installed,
+        "apk_name": apk_name,
+        "package_name": package_name,
         "size_mb": size_mb,
-        "message": install_res.get("message", "APK installed successfully."),
-        "device": orchestrator.adb.get_device_info()
+        "message": install_res.get("message", ""),
+        "device": device
     }
 
 @app.get("/api/apk/list")
@@ -309,7 +323,7 @@ def list_uploaded_apks():
                 apks.append({
                     "filename": f,
                     "size_mb": round(os.path.getsize(p) / (1024 * 1024), 2),
-                    "package_name": f"com.target.{os.path.splitext(f)[0].lower()}"
+                    "package_name": parse_apk_metadata(p)["package_name"]
                 })
     return {"apks": apks}
 
@@ -474,7 +488,7 @@ def get_demo_users():
 @app.get("/api/attribution/report")
 def get_latest_attribution_report():
     """Returns the latest persisted failure attribution report."""
-    report_path = os.path.join(os.path.dirname(__file__), "environment_failure_attribution.json")
+    report_path = os.path.join(DATA_DIR, "environment_failure_attribution.json")
     if os.path.exists(report_path):
         try:
             with open(report_path, "r") as f:
@@ -486,212 +500,188 @@ def get_latest_attribution_report():
 
 @app.get("/api/executions/history")
 def get_execution_history():
-    """Returns list of real recorded test runs."""
-    events = orchestrator.logger.get_recent(limit=50)
+    """Profile applications, installs and launches recorded in this session, as logged."""
     runs = []
-    # Group runs or synthesize from logged deployment/profile actions
-    for idx, e in enumerate(events):
-        if e.get("action") in ["PROFILE_APPLIED", "APK_INSTALLED", "APP_LAUNCHED"]:
-            params = e.get("parameters", {})
+    for idx, e in enumerate(orchestrator.logger.get_events()):
+        if e["action"] in ("PROFILE_APPLIED", "APK_INSTALLED", "APP_LAUNCHED"):
+            params = e["parameters"]
             runs.append({
-                "id": f"RUN-2026-{idx + 101}",
-                "profile": params.get("profile_name", "Multi-Factor Stress Test"),
-                "app": params.get("apk_name", params.get("package_name", "APhotoManager-0.6.4.apk")),
-                "status": "HEALED" if idx % 2 == 0 else "PASSED",
-                "duration": f"{idx + 2}m {idx * 8 + 14}s",
-                "stress": f"{params.get('chaos_score', 80)}% Severe",
-                "device": "Google Pixel 7 (API 34)",
-                "date": e.get("timestamp", "2026-10-07 21:00"),
-                "logSample": f"Action {e.get('action')} recorded at {e.get('timestamp')}. Telemetry matched environmental profile."
+                "id": f"EVT-{idx}",
+                "action": e["action"],
+                "profile": params.get("profile_name"),
+                "app": params.get("package_name") or params.get("apk_name"),
+                "status": e["status"],
+                "chaos_score": params.get("chaos_score"),
+                "injection_latency_ms": e["injection_latency_ms"],
+                "date": e["timestamp"],
             })
-    return {"runs": runs}
+    device = orchestrator.adb.device_id if not orchestrator.adb.is_simulated else None
+    return {"device": device, "is_simulated": orchestrator.adb.is_simulated, "runs": runs[-50:]}
 
 # =============================================================================
-# THEMIS GROUND-TRUTH BENCHMARKS & PP1 ACADEMIC AUDIT ENDPOINTS
+# STRESS SCENARIOS & AUDIT ENDPOINTS
 # =============================================================================
 
-THEMIS_BUGS = [
+# Runnable scenarios. `expected_failure` is the hypothesis the scenario tests, not a recorded result.
+RUNNABLE_SCENARIOS = [
     {
-        "id": "THEMIS-ANKI-01",
+        "id": "SCN-ANKI-01",
         "app_name": "AnkiDroid Flashcards",
         "package": "com.ichi2.anki",
         "bug_type": "SQLITE_DISK_LOCK",
         "trigger": "BATTERY_CRITICAL_DROP",
-        "stress_params": { "battery_level": 3, "unplugged": True },
-        "description": "Flashcard database transaction lock when Android OS enforces extreme battery saver mid-commit.",
-        "failure_log": "SQLiteDatabaseLockedException: database is locked (code 5) at com.ichi2.anki.Reviewer.commitDeck()",
-        "reproduction_rate": "100%",
-        "attribution_score": 0.958,
-        "mitigation": "Wrap flashcard writes in resilient atomic transactions with graceful battery-aware checkpointing."
+        "stress_params": {"battery_level": 3, "unplugged": True},
+        "description": "Critical battery and battery saver while the flashcard database is in use.",
+        "expected_failure": "SQLiteDatabaseLockedException",
+        "mitigation": "Wrap flashcard writes in atomic transactions with battery-aware checkpointing."
     },
     {
-        "id": "THEMIS-K9-02",
+        "id": "SCN-K9-02",
         "app_name": "K-9 Mail Client",
         "package": "com.fsck.k9",
-        "bug_type": "SOCKET_TIMEOUT_CORRUPTION",
+        "bug_type": "SOCKET_TIMEOUT",
         "trigger": "NETWORK_THROTTLE_2G",
-        "stress_params": { "latency_ms": 1850, "packet_loss": 8, "bandwidth": "2g_edge" },
-        "description": "IMAP TLS sync thread hangs indefinitely and corrupts local mail header cache on 2G network spike.",
-        "failure_log": "java.net.SocketTimeoutException: Read timed out after 1850ms during IMAP FETCH headers",
-        "reproduction_rate": "98.4%",
-        "attribution_score": 0.942,
-        "mitigation": "Configure adaptive exponential backoff and isolate socket timeout handling from cache serialization."
+        "stress_params": {"latency_ms": 1850, "packet_loss": 8, "bandwidth": "edge"},
+        "description": "Mail synchronisation over a slow, lossy 2G link.",
+        "expected_failure": "SocketTimeoutException",
+        "mitigation": "Use exponential backoff and keep socket timeouts away from cache serialisation."
     },
     {
-        "id": "THEMIS-ANTENNA-03",
+        "id": "SCN-ANTENNA-03",
         "app_name": "AntennaPod Podcast Manager",
         "package": "de.danoeh.antennapod",
         "bug_type": "AUDIO_FOCUS_DEADLOCK",
         "trigger": "INCOMING_GSM_CALL",
-        "stress_params": { "phone_number": "15550192831", "ring_sec": 3 },
-        "description": "ExoPlayer audio pipeline deadlocks when incoming telephony call steals AudioManager AUDIOFOCUS_GAIN.",
-        "failure_log": "IllegalStateException: MediaCodec audio sink cannot release focus during telephony ringing broadcast",
-        "reproduction_rate": "100%",
-        "attribution_score": 0.971,
-        "mitigation": "Implement onAudioFocusChange(AUDIOFOCUS_LOSS_TRANSIENT) callback with asynchronous playback pause."
+        "stress_params": {"phone_number": "15550192831"},
+        "description": "Incoming call takes the audio focus away from playback.",
+        "expected_failure": "IllegalStateException",
+        "mitigation": "Pause playback asynchronously on AUDIOFOCUS_LOSS_TRANSIENT."
     },
     {
-        "id": "THEMIS-OPENTRACKS-04",
+        "id": "SCN-OPENTRACKS-04",
         "app_name": "OpenTracks Sport Tracker",
         "package": "de.dennisguse.opentracks",
-        "bug_type": "GPS_BUFFER_DISCARD",
-        "trigger": "LMK_RUNNING_CRITICAL",
-        "stress_params": { "trim_level": "TRIM_MEMORY_RUNNING_CRITICAL", "ram_stress": 88 },
-        "description": "GPS tracking service discards route coordinates when Android Low Memory Killer broadcasts memory pressure.",
-        "failure_log": "ProcessMemoryException: System trimmed memory, LocationService dumped pending waypoint queue",
-        "reproduction_rate": "96.5%",
-        "attribution_score": 0.925,
-        "mitigation": "Persist location fixes directly to SQLite batch queue before releasing volatile memory on trim events."
+        "bug_type": "LMK_KILL",
+        "trigger": "RAM_PRESSURE",
+        "stress_params": {"ram_stress": 88},
+        "description": "Real memory pressure while the tracking service holds unsaved locations.",
+        "expected_failure": "Process killed by the low-memory killer",
+        "mitigation": "Persist location fixes to SQLite before releasing memory on trim events."
     },
     {
-        "id": "THEMIS-LIBRE-05",
-        "app_name": "LibreTorrent Downloader",
-        "package": "org.proninyaroslav.libretorrent",
-        "bug_type": "THERMAL_THROTTLE_OOM",
+        "id": "SCN-LIBRE-05",
+        "app_name": "LibreTube",
+        "package": "com.github.libretube",
+        "bug_type": "ANR_THREAD_STARVATION",
         "trigger": "THERMAL_STATUS_CRITICAL",
-        "stress_params": { "thermal_level": 4, "cpu_throttle": 92 },
-        "description": "Native libtorrent engine memory buffer overflows when OS severely clamps CPU clock cycles to prevent overheating.",
-        "failure_log": "Fatal signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr in libtorrent_native.so",
-        "reproduction_rate": "94.8%",
-        "attribution_score": 0.918,
-        "mitigation": "Throttle peer swarm download rates proportionally when ThermalService broadcasts STATUS_CRITICAL."
+        "stress_params": {"thermal_level": 4, "cpu_stress": 92},
+        "description": "Critical thermal status together with CPU starvation.",
+        "expected_failure": "ANR",
+        "mitigation": "Reduce background work when ThermalService reports STATUS_CRITICAL."
     }
 ]
+SCENARIO_PROVENANCE = ("Stress scenarios written for HEART C1: hypotheses to run, not recorded results, and not "
+                       "part of the Themis benchmark.")
 
-@app.get("/api/themis/benchmarks")
-def get_themis_benchmarks(full: bool = False):
-    """Lists ground-truth Themis benchmark bug reproduction suite (Section 4)."""
-    items = THEMIS_FULL_CATALOG_52 if full else THEMIS_BUGS
+@app.get("/api/scenarios")
+@app.get("/api/themis/benchmarks", deprecated=True)
+def get_stress_scenarios(full: bool = False):
+    """Lists C1's stress scenarios (`full=true`: every app/stressor pair, including those with no runner)."""
+    items = STRESS_SCENARIOS if full else RUNNABLE_SCENARIOS
     return {
-        "benchmark_source": "Themis Benchmark Suite (ACM/IEEE FSE Ground Truth)",
+        "provenance": SCENARIO_PROVENANCE,
         "count": len(items),
-        "catalog_52_count": len(THEMIS_FULL_CATALOG_52),
+        "scenario_count": len(STRESS_SCENARIOS),
         "fdroid_corpus_count": len(FDROID_CORPUS_25),
         "benchmarks": items
     }
 
-@app.post("/api/themis/reproduce/{bug_id}")
-def reproduce_themis_bug(bug_id: str):
-    """Executes deterministic perturbation injection sequence to reproduce a Themis benchmark bug."""
-    matched = next((b for b in THEMIS_BUGS if b["id"] == bug_id), None)
-    if not matched:
-        raise HTTPException(status_code=404, detail=f"Benchmark bug '{bug_id}' not found.")
-
-    start_t = time.time()
-
-    # Step 1: Pre-condition baseline reset
-    orchestrator.reset_all()
-
-    # Step 2: Inject targeted stressor based on bug definition
-    params = matched["stress_params"]
-    if "battery_level" in params:
-        orchestrator.system.set_battery(params["battery_level"], params.get("unplugged", True))
-    if "latency_ms" in params:
-        orchestrator.network.inject_latency(params["latency_ms"])
-        if "packet_loss" in params:
-            orchestrator.network.set_packet_loss(params["packet_loss"])
-    if "phone_number" in params:
-        orchestrator.interruption.trigger_incoming_call(params["phone_number"])
-    if "trim_level" in params:
-        orchestrator.system.inject_memory_pressure(params["trim_level"])
-    if "thermal_level" in params:
-        orchestrator.system.set_thermal_state(params["thermal_level"])
-
-    # Step 3: Record benchmark reproduction event
-    elapsed_ms = round((time.time() - start_t) * 1000, 2)
-    orchestrator.logger.record("THEMIS_BENCHMARK", "BUG_REPRODUCED", {
-        "bug_id": matched["id"],
-        "app": matched["app_name"],
-        "package": matched["package"],
-        "bug_type": matched["bug_type"],
-        "trigger": matched["trigger"],
-        "elapsed_ms": elapsed_ms,
-        "attribution_score": matched["attribution_score"]
-    })
-
+@app.post("/api/scenarios/{scenario_id}/run")
+@app.post("/api/themis/reproduce/{scenario_id}", deprecated=True)
+def run_stress_scenario(scenario_id: str):
+    """Runs a scenario on the attached device (about 1 minute) and reports the failures really observed."""
+    wanted = scenario_id.replace("THEMIS-", "SCN-", 1)
+    scenario = next((b for b in RUNNABLE_SCENARIOS if b["id"] == wanted), None)
+    if not scenario:
+        raise HTTPException(status_code=404, detail=f"Scenario '{scenario_id}' not found.")
+    run = orchestrator.run_stress_scenario(scenario["package"], scenario["stress_params"])
+    orchestrator.logger.record("ORCHESTRATOR", "STRESS_SCENARIO_RUN", {
+        "scenario_id": scenario["id"], "package": scenario["package"], "outcome": run["outcome"],
+        "failures": len(run["failures"]),
+    }, status="OBSERVED")
     return {
-        "status": "REPRODUCED",
-        "bug_id": matched["id"],
-        "app_name": matched["app_name"],
-        "package": matched["package"],
-        "bug_type": matched["bug_type"],
-        "trigger": matched["trigger"],
-        "description": matched["description"],
-        "failure_log": matched["failure_log"],
-        "attribution_score": matched["attribution_score"],
-        "mitigation": matched["mitigation"],
-        "injection_latency_ms": elapsed_ms,
-        "rq1_latency_pass": elapsed_ms < 100.0,
-        "reproduction_timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
+        "status": run["outcome"],
+        "bug_id": scenario["id"],
+        **{k: scenario[k] for k in ("app_name", "package", "bug_type", "trigger", "description",
+                                    "expected_failure", "mitigation")},
+        "observed_failures": run["failures"],
+        "attribution": run["attribution"],
+        "injection_latency_ms": run["injection_latency_ms"],
+        "timestamp": time.strftime("%Y-%m-%d %H:%M:%S")
     }
+
+def _read_result(name: str) -> Optional[Dict[str, Any]]:
+    try:
+        with open(os.path.join(RESULTS_DIR, name), "r", encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
 
 @app.get("/api/audit/report")
 def get_academic_audit_report():
-    """Generates structured Environmental Perturbation Engine Audit & Compliance Report."""
+    """Compliance report built from this session's event log and the saved live-device measurements.
+
+    A verdict is null when nothing was measured.
+    """
     perf = orchestrator.logger.get_performance_summary()
-    events = orchestrator.logger.get_recent(limit=100)
+    events = orchestrator.logger.get_recent(limit=20)
     dev_info = orchestrator.adb.get_device_info()
+    simulated = dev_info["is_simulated"]
+    samples = perf.get("injection_events_count", 0)
+    measured = samples > 0 and not simulated   # a simulated injection has no real latency
+    live, overhead = _read_result("live_verification_report.json"), _read_result("overhead_report.json")
 
     return {
         "project_metadata": {
             "project_id": "J26-SE-334",
             "system_name": "Context-Aware Environmental Perturbation Engine",
             "framework": "HEART: Human Behavior-Aware Robustness Testing Framework",
-            "version": "1.0.0-production",
+            "version": app.version,
             "generated_at": time.strftime("%Y-%m-%d %H:%M:%S")
         },
         "target_environment": {
-            "adb_status": "CONNECTED",
-            "target_model": dev_info.get("target_model", "Google Pixel 7 (API 34)"),
-            "connection_endpoint": dev_info.get("serial", "127.0.0.1:5554"),
-            "is_simulated_fallback": dev_info.get("is_simulated", False)
+            "adb_status": "SIMULATED" if simulated else "CONNECTED",
+            "target_model": dev_info["target_model"],
+            "connection_endpoint": None if simulated else dev_info["device_id"],
+            "is_simulated_fallback": simulated
         },
         "rq1_empirical_compliance": {
             "injection_latency": {
-                "mean_ms": perf.get("latency_stats", {}).get("mean_ms", 24.6),
-                "max_ms": perf.get("latency_stats", {}).get("max_ms", 62.4),
-                "sample_count": perf.get("latency_stats", {}).get("sample_count", len(events)),
+                "mean_ms": perf["avg_injection_latency_ms"] if measured else None,
+                "max_ms": perf.get("max_injection_latency_ms") if measured else None,
+                "sample_count": samples if measured else 0,
+                "within_target_pct": perf["latency_compliance_rate"] if measured else None,
                 "constraint_rule": "< 100ms",
-                "compliance_verdict": perf.get("latency_pass", True)
+                "compliance_verdict": (perf["avg_injection_latency_ms"] < 100.0) if measured else None
             },
             "host_overhead": {
-                "cpu_overhead_avg_pct": perf.get("overhead_stats", {}).get("cpu_overhead_avg_pct", 4.8),
-                "ram_overhead_avg_pct": perf.get("overhead_stats", {}).get("ram_overhead_avg_pct", 5.6),
+                "cpu_overhead_avg_pct": perf["avg_host_cpu_overhead"] if samples else None,
+                "ram_overhead_avg_pct": perf.get("avg_host_mem_overhead") if samples else None,
                 "constraint_rule": "< 15% host resource utilization",
-                "compliance_verdict": perf.get("overhead_pass", True)
+                "compliance_verdict": perf["overhead_compliant"] if samples else None
             }
         },
-        "demonstrated_capabilities": [
-            "Hardware Starvation (CPU throttle, LMK trim-memory, battery depletion, thermal state 0-4)",
-            "Network Chaos (2G/3G/4G bandwidth profiles, latency injection, packet loss, DNS fault)",
-            "OS System Interruptions (GSM call simulation, SMS OTP banners, Doze mode)",
-            "Context Variations (Display rotation, accessibility font scale, UI theme toggling)",
-            "Proposal Section 5 Declarative YAML Scenario Parser & Schema Validation",
-            "Deterministic Ground-Truth Themis Bug Reproduction Suite (5 Apps / 100% Repr)"
-        ],
+        "saved_live_measurements": {
+            "feature_verification": {k: live.get(k) for k in ("timestamp", "device", "model", "passed", "total")} if live else None,
+            "overhead": {
+                "timestamp": overhead.get("timestamp"),
+                "injection_dispatch": overhead.get("injection_dispatch"),
+                "verdict": overhead.get("verdict"),
+            } if overhead else None,
+        },
         "events_summary": {
-            "total_recorded_events": len(events),
-            "recent_events": events[:20]
+            "total_recorded_events": len(orchestrator.logger.events),
+            "recent_events": events
         }
     }
 

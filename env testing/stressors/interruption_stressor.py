@@ -5,7 +5,7 @@ import socket
 import threading
 import time
 from typing import Callable, Optional, Dict, Any, List
-from core.base import BaseStressor
+from core.base import BaseStressor, injection
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 
@@ -215,9 +215,10 @@ class InterruptionStressor(BaseStressor):
             sock.sendall("quit\n".encode("utf-8"))
             sock.close()
             return cmd_resp.strip()
-        except Exception as e:
+        except Exception:
             return f"SOCKET_FALLBACK: {self.adb.run_emulator_cmd(command)}"
 
+    @injection
     def trigger_incoming_call(self, phone_number: str = "15555215554") -> None:
         """Triggers incoming call interruption on emulator via GSM or on hardware via dialer intent and notification banner."""
         clean_number = "".join(filter(str.isdigit, str(phone_number))) or "15555215554"
@@ -240,11 +241,13 @@ class InterruptionStressor(BaseStressor):
             "response": resp
         })
 
+    @injection
     def accept_call(self) -> None:
         """Answers the active ringing call using Android KEYCODE_CALL (Keyevent 5)."""
         self.adb.run_shell("input keyevent 5")
         self.logger.record("INTERRUPTION_CALL", "CALL_ACCEPTED", {"action": "KEYCODE_CALL"})
 
+    @injection
     def dismiss_call(self, phone_number: Optional[str] = None) -> None:
         """Declines or terminates call using GSM cancel and KEYCODE_ENDCALL or home intent."""
         target = phone_number or self.active_call_number or "15555215554"
@@ -269,6 +272,7 @@ class InterruptionStressor(BaseStressor):
 
     terminate_call = dismiss_call
 
+    @injection
     def send_sms_banner(self, message: str, sender: str = "15555215554", force_fail: bool = False) -> None:
         """Sends an SMS message notification banner."""
         src = "INVALID_SENDER" if force_fail else "".join(filter(str.isdigit, str(sender))) or "15555215554"
@@ -306,10 +310,11 @@ class InterruptionStressor(BaseStressor):
 
     send_sms = trigger_sms
 
+    @injection
     def background_app(self, duration_sec: float = 3.0, package_name: Optional[str] = None) -> None:
         """Sends active app to background via Home button, pauses, then reopens app."""
-        self.logger.record("INTERRUPTION_LIFECYCLE", "APP_BACKGROUNDED", {"duration_sec": duration_sec})
         self.adb.run_shell("input keyevent 3")  # KEYCODE_HOME
+        self.logger.record("INTERRUPTION_LIFECYCLE", "APP_BACKGROUNDED", {"duration_sec": duration_sec})
 
         if duration_sec > 0:
             time.sleep(duration_sec)
@@ -317,11 +322,13 @@ class InterruptionStressor(BaseStressor):
         if package_name:
             self.resume_app(package_name)
 
+    @injection
     def resume_app(self, package_name: str) -> None:
         """Resumes target package to foreground via monkey launcher intent."""
         self.adb.run_shell(f"monkey -p {package_name} -c android.intent.category.LAUNCHER 1")
         self.logger.record("INTERRUPTION_LIFECYCLE", "APP_RESUMED", {"package": package_name})
 
+    @injection
     def trigger_doze_mode(self, enabled: bool = True) -> None:
         """Forces system into deep Android Doze mode."""
         if enabled:
@@ -333,6 +340,7 @@ class InterruptionStressor(BaseStressor):
                                "dumpsys deviceidle enable >/dev/null")
         self.logger.record("INTERRUPTION_DOZE", "SYSTEM_DOZE_TRANSITION", {"force_idle": enabled})
 
+    @injection
     def trigger_app_standby(self, package_name: str, bucket: str = "rare") -> None:
         """Sets app standby bucket: 'active', 'working_set', 'frequent', 'rare'."""
         self.adb.run_shell(f"am set-standby-bucket {package_name} {bucket}")
@@ -341,6 +349,7 @@ class InterruptionStressor(BaseStressor):
             "bucket": bucket
         })
 
+    @injection
     def revert(self) -> bool:
         """Restores interruption state (stops the schedule, dismisses active calls, restores Doze)."""
         self.stop_interruption_schedule()

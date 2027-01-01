@@ -7,27 +7,14 @@
         "TREATMENT"
       ],
       "control": {
-        "failures": [
-          {
-            "kind": "ANR",
-            "exception": "ANR",
-            "message": "1798279878.898   760  5002 E ActivityManager: ANR in codes.swistak.batterymonitor (codes.swistak.batterymonitor/.app.BatteryInfoActivity)",
-            "frame": "",
-            "epoch_ms": 1798279878898,
-            "signature": "ANR @ codes.swistak.batterymonitor",
-            "segment": 0,
-            "episode": null
-          }
-        ],
-        "seconds": 89.4
+        "failures": [],
+        "seconds": 33.2
       },
       "treatment": {
         "failures": [],
-        "seconds": 157.9
+        "seconds": 52.0
       },
-      "control_signatures": [
-        "ANR @ codes.swistak.batterymonitor"
-      ],
+      "control_signatures": [],
       "treatment_signatures": [],
       "treatment_only_validated": []
     },
@@ -38,39 +25,15 @@
       ],
       "control": {
         "failures": [],
-        "seconds": 27.5
+        "seconds": 36.6
       },
       "treatment": {
-        "failures": [
-          {
-            "kind": "ANR",
-            "exception": "ANR",
-            "message": "1798280144.557   760  6730 E ActivityManager: ANR in com.amaze.filemanager (com.amaze.filemanager/.ui.activities.MainActivity)",
-            "frame": "",
-            "epoch_ms": 1798280144557,
-            "signature": "ANR @ com.amaze.filemanager",
-            "segment": 0,
-            "episode": "ROTATE_LANDSCAPE",
-            "attributed_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
-            "confidence": 0.35,
-            "attribution_basis": "causality_window"
-          }
-        ],
-        "seconds": 93.7
+        "failures": [],
+        "seconds": 57.2
       },
       "control_signatures": [],
-      "treatment_signatures": [
-        "ANR @ com.amaze.filemanager"
-      ],
-      "treatment_only_validated": [
-        {
-          "signature": "ANR @ com.amaze.filemanager",
-          "episode": "ROTATE_LANDSCAPE",
-          "repro_with_episode": "0/3",
-          "repro_without_episode": "0/3",
-          "environment_dependent": false
-        }
-      ]
+      "treatment_signatures": [],
+      "treatment_only_validated": []
     },
     "com.beemdevelopment.aegis": {
       "order": [
@@ -83,7 +46,7 @@
       },
       "treatment": {
         "failures": [],
-        "seconds": 44.1
+        "seconds": 51.6
       },
       "control_signatures": [],
       "treatment_signatures": [],
@@ -95,27 +58,133 @@
         "CONTROL"
       ],
       "control": {
-        "failures": [
-          {
-            "kind": "ANR",
-            "exception": "ANR",
-            "message": "1798280463.069   760 11314 E ActivityManager: ANR in com.fsck.k9 (com.fsck.k9/app.k9mail.feature.launcher.FeatureLauncherActivity)",
-            "frame": "",
-            "epoch_ms": 1798280463069,
-            "signature": "ANR @ com.fsck.k9",
-            "segment": 0,
-            "episode": null
-          }
-        ],
-        "seconds": 363.9
+        "failures": [],
+        "seconds": 27.3
       },
       "treatment": {
         "failures": [],
-        "seconds": 51.8
+        "seconds": 56.0
       },
-      "control_signatures": [
-        "ANR @ com.fsck.k9"
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "com.github.libretube": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
       ],
+      "control": {
+        "failures": [],
+        "seconds": 33.9
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 77.8
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "com.owncloud.android": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 29.7
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 63.7
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "de.baumann.browser": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 32.3
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 62.8
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "de.danoeh.antennapod": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 28.9
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 64.3
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "de.dennisguse.opentracks": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 25.4
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 44.7
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "dev.ukanth.ufirewall": {
+      "order": [
+        "TREATMENT",
+        "CONTROL"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 36.0
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 90.4
+      },
+      "control_signatures": [],
+      "treatment_signatures": [],
+      "treatment_only_validated": []
+    },
+    "org.fdroid.fdroid": {
+      "order": [
+        "CONTROL",
+        "TREATMENT"
+      ],
+      "control": {
+        "failures": [],
+        "seconds": 31.1
+      },
+      "treatment": {
+        "failures": [],
+        "seconds": 83.6
+      },
+      "control_signatures": [],
       "treatment_signatures": [],
       "treatment_only_validated": []
     }

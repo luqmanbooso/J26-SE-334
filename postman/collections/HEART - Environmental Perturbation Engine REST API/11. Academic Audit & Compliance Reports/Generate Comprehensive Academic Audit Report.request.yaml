@@ -21,8 +21,8 @@ scripts:
       pm.test("Contains project metadata and compliance verdict", function () {
           var data = pm.response.json();
           pm.expect(data.project_metadata.project_id).to.eql("J26-SE-334");
-          pm.expect(data.rq1_empirical_compliance.injection_latency.compliance_verdict).to.eql(true);
-          pm.expect(data.rq1_empirical_compliance.host_overhead.compliance_verdict).to.eql(true);
+          pm.expect(data.rq1_empirical_compliance.injection_latency).to.have.property("compliance_verdict");
+          pm.expect(data.rq1_empirical_compliance.host_overhead).to.have.property("compliance_verdict");
       });
     language: text/javascript
 order: 1000

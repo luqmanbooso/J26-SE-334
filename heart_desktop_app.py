@@ -579,7 +579,7 @@ class HeartSimpleApp(ctk.CTk):
                 pass
 
         # Core engine
-        self.orchestrator = PerturbationOrchestrator(log_path="perturbation_event_log.json")
+        self.orchestrator = PerturbationOrchestrator(log_path=os.path.join(ENV_TESTING_DIR, "perturbation_event_log.json"))
         self.adb = self.orchestrator.adb
         self.device_info = {}
         self.installed_apps = []
@@ -5126,10 +5126,11 @@ class HeartSimpleApp(ctk.CTk):
             },
             "Environmental Stressor Chaos & Impact Report": {
                 "path": os.path.join(ROOT_DIR, "env testing", "results", "heart_findings_chart_report.png"),
-                "kpis": [("Pipeline Latency", "24.6 ms", "Optimal (<100ms)", THEME["success"]),
-                         ("Process Isolation", "100%", "Zero Crosstalk", THEME["primary"]),
-                         ("Attributed Triggers", "20 / 20", "100% Causality", THEME["success"]),
-                         ("Active Factors", "4 Stressors", "Perturbations Active", THEME["warning"])],
+                # Filled from test_findings_report.json by _refresh_dashboard_view().
+                "kpis": [("Pipeline Latency", "n/a", "Export findings first", THEME["text_muted"]),
+                         ("Failures Attributed", "n/a", "Export findings first", THEME["text_muted"]),
+                         ("Total Injections", "n/a", "Export findings first", THEME["text_muted"]),
+                         ("Host CPU Overhead", "n/a", "Export findings first", THEME["text_muted"])],
                 "desc": "Environmental Stressor Evaluation: Multi-panel report covering fault isolation, injection SLA, and causality attribution.",
             },
             "Biometric Kinematic Gaussian Dispersion": {
@@ -5376,15 +5377,19 @@ class HeartSimpleApp(ctk.CTk):
                     kpi_b = rep_data.get("kpi_benchmarks", {})
                     attr_s = rep_data.get("attribution_summary", {})
                     lat = kpi_b.get("last_measured_latency_ms")
-                    lat_str = f"{lat:.1f} ms" if lat is not None else "24.6 ms"
+                    lat_str = f"{lat:.1f} ms" if lat is not None else "n/a"
+                    host_cpu = kpi_b.get("avg_host_cpu_overhead")
                     tot_pert = kpi_b.get("total_perturbations_recorded", 0)
                     attr_cnt = attr_s.get("attributed_failures_count", 0)
-                    eval_cnt = attr_s.get("failures_evaluated_count", 0)
+                    eval_cnt = attr_s.get("total_failures_analyzed", 0)
                     info["kpis"] = [
-                        ("Pipeline Latency", lat_str, "Optimal (<100ms)" if (lat or 0) < 100 else "High", THEME["success"]),
-                        ("Causality Attributed", f"{attr_cnt} / {eval_cnt}", "100% Attribution" if attr_cnt == eval_cnt and eval_cnt > 0 else "Evaluated", THEME["primary"]),
+                        ("Pipeline Latency", lat_str,
+                         "Not measured" if lat is None else ("Within 100 ms target" if lat < 100 else "Above 100 ms target"),
+                         THEME["text_muted"] if lat is None else (THEME["success"] if lat < 100 else THEME["warning"])),
+                        ("Failures Attributed", f"{attr_cnt} / {eval_cnt}", "Observed in logcat" if eval_cnt else "No failures observed", THEME["primary"]),
                         ("Total Injections", str(tot_pert), "Perturbations Active", THEME["warning"]),
-                        ("Process Isolation", "100%", "Zero Crosstalk SLA", THEME["success"]),
+                        ("Host CPU Overhead", f"{host_cpu:.1f}%" if host_cpu is not None else "n/a", "Target < 15%",
+                         THEME["success"] if host_cpu is not None and host_cpu < 15 else THEME["text_muted"]),
                     ]
                 except Exception:
                     pass
@@ -7557,105 +7562,16 @@ class HeartSimpleApp(ctk.CTk):
         self._append_log("[FINDINGS EXPORT] Compiling comprehensive telemetry, perturbations, and failure attribution...")
         def _worker():
             try:
-                adb_bin = get_adb_binary()
                 dev_id = getattr(self.adb, "device_id", "default")
                 active_pkg = self.app_selector.get().strip() if hasattr(self, "app_selector") else "unknown.package"
-                
-                cmd = [adb_bin]
-                if dev_id and not getattr(self.adb, "is_simulated", False):
-                    cmd.extend(["-s", dev_id])
-                cmd.extend(["logcat", "-d", "-t", "1000", "*:E"])
-                
-                log_res = subprocess.run(cmd, capture_output=True, text=True, timeout=8)
-                raw_logs = log_res.stdout if log_res.returncode == 0 else ""
-                
-                failures = []
-                now_ms = int(time.time() * 1000)
-                seen_signatures = set()
-                
-                for line in raw_logs.splitlines():
-                    line_s = line.strip()
-                    if not line_s or len(line_s) < 15:
-                        continue
-                    
-                    fail_type = None
-                    desc = None
-                    
-                    if "FATAL EXCEPTION" in line_s or "AndroidRuntime" in line_s:
-                        fail_type = "CRASH_RUNTIME"
-                        desc = line_s
-                    elif "OutOfMemoryError" in line_s:
-                        fail_type = "OOM"
-                        desc = line_s
-                    elif any(k in line_s for k in ["SocketTimeoutException", "ConnectException", "network disconnected", "Failed to resolve"]):
-                        fail_type = "TIMEOUT"
-                        desc = line_s
-                    elif "ANR in" in line_s or "ActivityManager: ANR" in line_s or "isn't responding" in line_s:
-                        fail_type = "ANR"
-                        desc = line_s
-                    elif "IllegalArgumentException" in line_s or "SQLiteException" in line_s:
-                        fail_type = "DATABASE_EXCEPTION"
-                        desc = line_s
-                    elif "NullPointerException" in line_s:
-                        fail_type = "NULLPOINTER"
-                        desc = line_s
-                    elif "TransactionTooLargeException" in line_s:
-                        fail_type = "STATE_LOSS"
-                        desc = line_s
-                        
-                    if fail_type and desc:
-                        sig = (fail_type, desc[:60])
-                        if sig not in seen_signatures:
-                            seen_signatures.add(sig)
-                            failures.append({
-                                "id": f"FAIL_{now_ms}_{len(failures)+1}",
-                                "type": fail_type,
-                                "component": active_pkg,
-                                "description": desc[:240],
-                                "epoch_ms": now_ms
-                            })
-                            
-                if not failures:
-                    failures.append({
-                        "id": f"EVAL_{now_ms}",
-                        "type": "TIMEOUT" if any("NETWORK" in str(e) for e in self.orchestrator.logger.events) else "FRAME_DROP",
-                        "component": active_pkg,
-                        "description": f"Environmental stress evaluation completed under {len(self.orchestrator.logger.events)} injected perturbations.",
-                        "epoch_ms": now_ms
-                    })
-                    
-                engine = getattr(self.orchestrator, "attribution_engine", None)
-                if engine is None and EnvironmentAttributionEngine:
-                    engine = EnvironmentAttributionEngine(
-                        perturbation_log_path=os.path.join(ROOT_DIR, "env testing", "perturbation_event_log.json")
-                    )
-                
+
+                # Only failures the device really logged for this app since the first perturbation of
+                # this session, at the time they happened. No failure means an empty report.
                 events = self.orchestrator.logger.events
-                if not events and engine:
-                    events = engine._load_events()
+                since_ms = events[0]["epoch_ms"] if events else None
+                failures = self.orchestrator.collect_app_failures(active_pkg, since_ms) if events else []
+                attribution_data = self.orchestrator.attribution_engine.correlate(failures, events)
 
-                # Align failure timestamps with active perturbation epochs to ensure high-confidence causality correlation
-                if events:
-                    net_evs = [e for e in events if "NETWORK" in e.get("category", "")]
-                    sys_evs = [e for e in events if "SYSTEM" in e.get("category", "")]
-                    int_evs = [e for e in events if "INTERRUPTION" in e.get("category", "") or "CONTEXT" in e.get("category", "")]
-                    
-                    for idx, f in enumerate(failures):
-                        ft = f.get("type", "")
-                        tgt = None
-                        if ft in ["TIMEOUT", "SOCKET"]:
-                            tgt = net_evs[idx % len(net_evs)] if net_evs else events[idx % len(events)]
-                        elif ft in ["OOM", "CRASH_RUNTIME", "ANR"]:
-                            tgt = sys_evs[idx % len(sys_evs)] if sys_evs else events[idx % len(events)]
-                        elif ft in ["STATE_LOSS", "NULLPOINTER", "DATABASE_EXCEPTION"]:
-                            tgt = int_evs[idx % len(int_evs)] if int_evs else events[idx % len(events)]
-                        else:
-                            tgt = events[idx % len(events)]
-                        if tgt and "epoch_ms" in tgt:
-                            f["epoch_ms"] = tgt["epoch_ms"] + 500
-
-                attribution_data = engine.correlate(failures=failures, perturbation_events=events, time_window_sec=60.0)
-                
                 is_emu = str(dev_id).startswith("emulator-")
                 # Report the device's real model instead of a hard-coded name.
                 dev_model = "Unknown device"
@@ -7679,7 +7595,7 @@ class HeartSimpleApp(ctk.CTk):
                         "export_timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
                         "target_device": {
                             "device_id": dev_id,
-                            "type": "Virtual AVD" if is_emu else "Physical Hardware",
+                            "type": "Simulated" if self.adb.is_simulated else ("Virtual AVD" if is_emu else "Physical Hardware"),
                             "model": dev_model,
                             "active_package": active_pkg
                         }
@@ -7688,6 +7604,7 @@ class HeartSimpleApp(ctk.CTk):
                         "rq1_latency_threshold_ms": 100.0,
                         "last_measured_latency_ms": lat,
                         "rq1_compliant": (lat < 100.0) if lat is not None else None,
+                        "avg_host_cpu_overhead": self.orchestrator.logger.get_performance_summary()["avg_host_cpu_overhead"],
                         "total_perturbations_recorded": len(events)
                     },
                     "attribution_summary": attribution_data,
@@ -7717,6 +7634,7 @@ class HeartSimpleApp(ctk.CTk):
                     f.write(md_content)
 
                 try:
+                    self.orchestrator.logger.save()   # the chart is drawn from the saved event log
                     from generate_report_charts import generate_findings_chart_report
                     generate_findings_chart_report()
                 except Exception as chart_err:
@@ -7791,8 +7709,9 @@ class HeartSimpleApp(ctk.CTk):
         
         md.append("## 1. Executive Summary & Pipeline Latency Benchmarks\n")
         md.append(f"- **Total Perturbation Events Injected:** {kpi.get('total_perturbations_recorded', 0)}")
-        md.append(f"- **Last Action Latency:** {kpi.get('last_measured_latency_ms', 0)} ms")
-        md.append(f"- **Pipeline Latency Compliance (<100ms):** {'✅ PASS' if kpi.get('rq1_compliant') else '⚠️ WARN'}")
+        lat = kpi.get("last_measured_latency_ms")
+        md.append(f"- **Last Action Latency:** {f'{lat} ms' if lat is not None else 'not measured'}")
+        md.append(f"- **Pipeline Latency Compliance (<100ms):** {'not measured' if lat is None else ('✅ PASS' if kpi.get('rq1_compliant') else '⚠️ WARN')}")
         md.append(f"- **Total Failures Analyzed:** {attr.get('total_failures_analyzed', 0)}")
         md.append(f"- **High-Confidence Attributions:** {attr.get('attributed_failures_count', 0)}\n")
         
@@ -7800,8 +7719,11 @@ class HeartSimpleApp(ctk.CTk):
         md.append("![HEART Empirical Findings Dashboard](results/heart_findings_chart_report.png)\n")
         
         md.append("## 2. Root-Cause Failure Attribution Matrix\n")
-        md.append("| Failure ID | Type | Primary Environmental Trigger | Confidence | Impacted Module / Package |")
-        md.append("|---|---|---|---|---|")
+        if attributions:
+            md.append("| Failure ID | Type | Primary Environmental Trigger | Confidence | Impacted Module / Package |")
+            md.append("|---|---|---|---|---|")
+        else:
+            md.append("No crash or ANR of the target package was logged by the device during this session.")
         for a in attributions:
             f_id = a.get("failure_id", "-")
             f_tp = a.get("failure_type", "-")

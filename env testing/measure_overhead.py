@@ -97,8 +97,8 @@ def run_round(orch, monitor):
         t_end = time.time()
         state = orch.stop_app_monitor()
         costs = [s.get("sample_cost_ms") or 0.0 for s in state["samples"]]
-        # Measured duty: wall time spent sampling / wall time the monitor ran.
-        duty = round(100.0 * sum(costs) / 1000.0 / max(1e-6, t_end - state["started_ms"] / 1000.0), 1)
+        # Measured duty: wall time spent sampling (the priming sample included) / wall time the monitor ran.
+        duty = round(100.0 * (sum(costs) + state["prime_cost_ms"]) / 1000.0 / max(1e-6, t_end - state["started_ms"] / 1000.0), 1)
     after = read_gfx()
     frames = (after["total"] or 0) - (before["total"] or 0)
     janky = (after["janky"] or 0) - (before["janky"] or 0)

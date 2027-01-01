@@ -112,13 +112,15 @@ def test_cleared_pulse_is_not_blamed_over_active_cause():
     assert a["primary_trigger"] == "PACKET_LOSS_SIMULATED"
 
 
-def test_session_fallback_only_when_failure_is_outside_the_log():
+def test_session_fallback_only_when_failure_is_stamped_before_the_log():
     events = [_e(T - 60_000, "NETWORK_LATENCY", "LATENCY_INJECTED", latency_ms=1200),
               _e(T - 50_000, "NETWORK_LATENCY", "LATENCY_INJECTED", latency_ms=0),
               _e(T - 100, "APP_TELEMETRY", "APP_RESPONSE_SAMPLE", fps=30)]
     eng = EnvironmentAttributionEngine()
     inside = eng.correlate([{"id": "F", "type": "TIMEOUT", "epoch_ms": T}], events)["attributions"][0]
     assert inside["primary_trigger"] == EnvironmentAttributionEngine.UNCLASSIFIED   # stressor was cleared
-    outside = eng.correlate([{"id": "F", "type": "TIMEOUT", "epoch_ms": T + 3_600_000}], events)["attributions"][0]
+    later = eng.correlate([{"id": "F", "type": "TIMEOUT", "epoch_ms": T + 3_600_000}], events)["attributions"][0]
+    assert later["primary_trigger"] == EnvironmentAttributionEngine.UNCLASSIFIED    # and stays cleared
+    outside = eng.correlate([{"id": "F", "type": "TIMEOUT", "epoch_ms": T - 3_600_000}], events)["attributions"][0]
     assert outside["attribution_basis"] == "session_fallback"
-    assert outside["primary_trigger"] == "LATENCY_INJECTED"
+    assert outside["primary_trigger"] == "LATENCY_INJECTED" and outside["confidence"] < 0.5

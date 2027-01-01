@@ -3,7 +3,7 @@ import re
 import threading
 import time
 from typing import Optional, Dict, Any, List
-from core.base import BaseStressor
+from core.base import BaseStressor, injection
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 
@@ -131,6 +131,7 @@ class SystemStressor(BaseStressor):
             full, frac = cores, 0.0
         return {"full_workers": full, "duty_fraction": frac, "cores": cores}
 
+    @injection
     def set_cpu_load(self, target_pct: int = 85, duration_sec: Optional[float] = None) -> None:
         """Holds whole-device CPU utilisation at target_pct (10-98%) until cleared, or clears it when <= 0.
 
@@ -282,6 +283,7 @@ class SystemStressor(BaseStressor):
         if generation == self._ram_generation and "MemTotal" in mem:
             self.current_state["ram_used_pct_reached"] = round(100.0 * (1 - mem["MemAvailable"] / mem["MemTotal"]), 1)
 
+    @injection
     def set_ram_pressure(self, pressure_pct: int = 80, target_package: Optional[str] = None,
                          trim_level: Optional[str] = None, duration_sec: Optional[float] = None) -> None:
         """Drives device memory use to pressure_pct of MemTotal and sends the matching trim-memory signal.
@@ -338,6 +340,7 @@ class SystemStressor(BaseStressor):
 
         self.logger.record("SYSTEM_RAM", "LMK_MEMORY_PRESSURE", params)
 
+    @injection
     def inject_memory_pressure(self, trim_level: str = "RUNNING_LOW", target_package: Optional[str] = None) -> None:
         """Broadcasts an Android trim-memory signal to one app (no allocation)."""
         target = target_package or "com.android.settings"
@@ -354,6 +357,7 @@ class SystemStressor(BaseStressor):
             "target_package": target
         })
 
+    @injection
     def inject_disk_io_bottleneck(self, duration_mb: int = 30) -> None:
         """Saturates storage I/O by writing duration_mb MiB with fsync in the background (non-blocking)."""
         mb = max(1, int(duration_mb))
@@ -362,6 +366,7 @@ class SystemStressor(BaseStressor):
         self.adb.run_shell(cmd)
         self.logger.record("SYSTEM_IO", "DISK_IO_BOTTLENECK", {"bytes_mb": mb})
 
+    @injection
     def set_battery(self, level: int = 5, unplugged: bool = True) -> None:
         """Forces simulated battery level and charging state on live hardware or AVD."""
         self.current_state["battery_level"] = level
@@ -380,6 +385,7 @@ class SystemStressor(BaseStressor):
 
         self.logger.record("SYSTEM_POWER", "BATTERY_PRESSURE", {"level": level, "unplugged": unplugged})
 
+    @injection
     def set_thermal_state(self, state: Any = "Warn") -> None:
         """Triggers thermal throttling profiles: 'Normal' (35°C), 'Warn' (55°C), 'Critical' (80°C)."""
         temp_map = {
@@ -424,6 +430,7 @@ class SystemStressor(BaseStressor):
             "simulated_temp_c": temp_c
         })
 
+    @injection
     def revert(self) -> bool:
         """Restores device hardware to nominal operating conditions."""
         self.revert_cpu()
@@ -442,6 +449,7 @@ class SystemStressor(BaseStressor):
         self.logger.record("SYSTEM_HARDWARE", "SYSTEM_RESET_NOMINAL", {})
         return True
 
+    @injection
     def reset_battery(self) -> None:
         """Resets battery state to nominal charging baseline."""
         self.adb.run_shell("dumpsys battery reset")

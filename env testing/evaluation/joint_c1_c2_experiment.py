@@ -100,6 +100,8 @@ def run_session(o: PerturbationOrchestrator, cond: str, n: int, actions: int) ->
             print(ana.stderr[-1500:])
         arms[arm] = json.load(open(os.path.join(sess_dir, "analysis.json"), encoding="utf-8"))["arms"][arm]
     elapsed = time.time() - t0
+    if o.adb.run_shell("echo alive").strip() != "alive":
+        raise SystemExit(f"device lost during {cond}#{n}; the session is not saved. Continue with --resume.")
     after = device_load(o)
     o.reset_all()
     print(f"  [{cond:7}#{n}] {elapsed:5.0f}s cpu={during['cpu_busy_pct_of_400']} "
@@ -111,7 +113,7 @@ def run_session(o: PerturbationOrchestrator, cond: str, n: int, actions: int) ->
             "arms": arms}
 
 
-def main(replicates: int = 3, actions: int = 60) -> None:
+def main(replicates: int = 3, actions: int = 60, resume: bool = False) -> None:
     o = PerturbationOrchestrator(log_path=LOG)
     order = []
     for r in range(1, replicates + 1):
@@ -119,11 +121,21 @@ def main(replicates: int = 3, actions: int = 60) -> None:
     out = {"design": {"package": PKG, "excluded_targets": EXCLUDE, "stressor": STRESSOR,
                       "actions_per_arm": actions, "seed": 2026, "order": order}, "sessions": []}
     path = os.path.join(ROOT, "results", "joint_c1_c2_experiment.json")
+    if resume and os.path.exists(path):                 # keep finished sessions of the same design
+        with open(path, encoding="utf-8") as f:
+            saved = json.load(f)
+        if saved["design"] != json.loads(json.dumps(out["design"])):
+            raise SystemExit("--resume: the saved file has a different design")
+        out["sessions"] = saved["sessions"]
+    done = {(s["condition"], s["replicate"]) for s in out["sessions"]}
     for cond, n in order:
+        if (cond, n) in done:
+            continue
         out["sessions"].append(run_session(o, cond, n, actions))
         json.dump(out, open(path, "w", encoding="utf-8"), indent=2)
     print(f"[JOINT] wrote {path}")
 
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 3, int(sys.argv[2]) if len(sys.argv) > 2 else 60)
+    args = [a for a in sys.argv[1:] if a != "--resume"]
+    main(int(args[0]) if args else 3, int(args[1]) if len(args) > 1 else 60, resume="--resume" in sys.argv)

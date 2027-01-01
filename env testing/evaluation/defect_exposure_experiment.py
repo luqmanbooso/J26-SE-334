@@ -28,16 +28,16 @@ Out:  results/defect_exposure_experiment.json
 
 import json
 import os
-import re
 import sys
 import time
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, Tuple
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, ROOT)
 os.chdir(ROOT)
 
+from core.failure_reader import read_app_failures, to_attribution_input  # noqa: E402
 from orchestrator import PerturbationOrchestrator  # noqa: E402
 
 Episode = Tuple[str, Callable[[PerturbationOrchestrator, str], None], Callable[[PerturbationOrchestrator, str], None]]
@@ -83,11 +83,6 @@ EPISODES: List[Episode] = [
     ("INCOMING_CALL", _call, lambda o, p: None),
 ]
 
-FATAL_RE = re.compile(r"^\s*(\d+\.\d+)\s+\d+\s+\d+\s+E AndroidRuntime:\s?(.*)$")
-TOMB_RE = re.compile(r"^\s*(\d+\.\d+)\s+\d+\s+\d+\s+F DEBUG\s*:\s?(.*)$")
-ANR_RE = re.compile(r"^\s*(\d+\.\d+)\s+\d+\s+\d+\s+E ActivityManager:\s+ANR in (\S+)")
-
-
 MONKEY_CAP_SEC = 40   # same cap in both arms; a screen with no focused window makes Monkey wait ~5 s per key
 
 
@@ -99,48 +94,15 @@ def monkey(o: PerturbationOrchestrator, pkg: str, seed: int, events: int) -> Non
 
 def read_failures(o: PerturbationOrchestrator, pkg: str) -> List[Dict[str, Any]]:
     """Fatal Java crashes, native crashes and ANRs of pkg since the last clear; clears the buffers."""
-    crash = o.adb.run_shell("logcat -d -b crash -v epoch")
-    main = o.adb.run_shell("logcat -d -b main,system -v epoch -s ActivityManager:E")
+    out = read_app_failures(o.adb, pkg)
     o.adb.run_shell("logcat -b crash -b main -b system -c")
-    out: List[Dict[str, Any]] = []
-    block: Optional[Dict[str, Any]] = None
-    root = ".".join(pkg.split(".")[:2])
-
-    def close():
-        if block and block["pkg"] == pkg:
-            frame = next((f for f in block["frames"] if root in f), block["frames"][0] if block["frames"] else "")
-            exc = block["exc"] or "UnknownException"
-            out.append({"kind": "CRASH", "exception": exc.split(":")[0].strip(), "message": exc,
-                        "frame": frame, "epoch_ms": int(block["t"] * 1000),
-                        "signature": f"{exc.split(':')[0].strip()} @ {frame}"})
-
-    for line in crash.splitlines():
-        m = FATAL_RE.match(line)
-        if not m:
-            t = TOMB_RE.match(line)
-            if t and f">>> {pkg} <<<" in t.group(2):
-                out.append({"kind": "NATIVE_CRASH", "exception": "NativeCrash", "message": t.group(2),
-                            "frame": "", "epoch_ms": int(float(t.group(1)) * 1000),
-                            "signature": f"NativeCrash @ {pkg}"})
-            continue
-        t_s, msg = float(m.group(1)), m.group(2)
-        if msg.startswith("FATAL EXCEPTION"):
-            close()
-            block = {"t": t_s, "pkg": None, "exc": None, "frames": []}
-        elif block is not None:
-            if msg.startswith("Process:"):
-                block["pkg"] = msg.split("Process:")[1].split(",")[0].strip()
-            elif msg.strip().startswith("at "):
-                block["frames"].append(msg.strip()[3:])
-            elif block["exc"] is None and msg.strip() and not msg.startswith("Caused by"):
-                block["exc"] = msg.strip()
-    close()
-    for line in main.splitlines():
-        m = ANR_RE.match(line)
-        if m and m.group(2).split(":")[0] == pkg:
-            out.append({"kind": "ANR", "exception": "ANR", "message": line.strip(), "frame": "",
-                        "epoch_ms": int(float(m.group(1)) * 1000), "signature": f"ANR @ {pkg}"})
     return out
+
+
+def require_device(o: PerturbationOrchestrator, pkg: str) -> None:
+    """Stops before saving an app whose arms outlived the device: no device reads as "no failures"."""
+    if o.adb.run_shell("echo alive").strip() != "alive":
+        raise SystemExit(f"[RQ3] device lost during {pkg}; it is not saved. Continue with --resume.")
 
 
 def fresh_launch(o: PerturbationOrchestrator, pkg: str) -> None:
@@ -212,13 +174,11 @@ def main(events: int = 60, seed: int = 4242) -> Dict[str, Any]:
         arms = {}
         for treat in order:
             arms["TREATMENT" if treat else "CONTROL"] = run_arm(o, pkg, treat, seed, events)
+        require_device(o, pkg)
         ctrl_sigs = {f["signature"] for f in arms["CONTROL"]["failures"]}
         treat_fail = arms["TREATMENT"]["failures"]
         if treat_fail:
-            rep = o.correlate_failures([{
-                "id": f"{pkg}#{i}", "type": f["exception"].split(".")[-1].upper()
-                if f["kind"] == "CRASH" else f["kind"], "description": f["message"],
-                "component": pkg, "epoch_ms": f["epoch_ms"]} for i, f in enumerate(treat_fail)])
+            rep = o.correlate_failures(to_attribution_input(treat_fail, pkg))
             for f, a in zip(treat_fail, rep["attributions"]):
                 f["attributed_trigger"], f["confidence"] = a["primary_trigger"], a["confidence"]
                 f["attribution_basis"] = a.get("attribution_basis")
@@ -229,6 +189,7 @@ def main(events: int = 60, seed: int = 4242) -> Dict[str, Any]:
             wo = replay(o, pkg, f["segment"], sig, seed, events, False)
             validations.append({"signature": sig, "episode": f["episode"], "repro_with_episode": f"{w}/3",
                                 "repro_without_episode": f"{wo}/3", "environment_dependent": w > 0 and wo == 0})
+        require_device(o, pkg)
         apps[pkg] = {
             "order": ["TREATMENT" if t else "CONTROL" for t in order],
             "control": arms["CONTROL"], "treatment": arms["TREATMENT"],

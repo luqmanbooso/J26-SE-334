@@ -46,14 +46,19 @@ class ADBClient:
         self._shell_lock = threading.Lock()
         self._emu_sock = None
         self._emu_lock = threading.Lock()
-        self._accumulated_latency_ms: float = 0.0
+        # Per thread: the app monitor and interruption schedule issue adb commands of their own,
+        # which must not be counted as the latency of an injection running on another thread.
+        self._latency = threading.local()
         self._initialize_connection()
 
     def consume_latency_ms(self) -> float:
-        """Returns accumulated ADB execution latency since the last check and resets it."""
-        val = round(self._accumulated_latency_ms, 2)
-        self._accumulated_latency_ms = 0.0
+        """Returns this thread's accumulated ADB execution latency since the last check and resets it."""
+        val = round(getattr(self._latency, "ms", 0.0), 2)
+        self._latency.ms = 0.0
         return val
+
+    def _add_latency(self, t0: float) -> None:
+        self._latency.ms = getattr(self._latency, "ms", 0.0) + (time.perf_counter() - t0) * 1000.0
 
     @staticmethod
     def _resolve_adb_binary() -> str:
@@ -194,7 +199,7 @@ class ADBClient:
                 print(f"[ADB Warning] Command failed '{cmd}': {e}")
                 return ""
         finally:
-            self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
+            self._add_latency(t0)
 
     def _ensure_persistent_shell(self):
         """Returns an active persistent `adb -s <serial> shell` process for sub-20ms dispatch."""
@@ -216,8 +221,14 @@ class ADBClient:
         self._shell_proc = subprocess.Popen(argv, **kwargs)
         return self._shell_proc
 
-    def run_shell(self, shell_cmd: str) -> str:
-        """Executes an 'adb shell' command via fast persistent pipe with AdbDevice fallback."""
+    # Longest C1 command is a 40 s Monkey segment; anything beyond this is a hung device.
+    SHELL_TIMEOUT_SEC = 120.0
+
+    def run_shell(self, shell_cmd: str, timeout: Optional[float] = None) -> str:
+        """Executes an 'adb shell' command via fast persistent pipe with AdbDevice fallback.
+
+        A command that exceeds `timeout` is abandoned and returns "": it is not run a second time.
+        """
         t0 = time.perf_counter()
         self.command_history.append(f"adb shell {shell_cmd}")
         try:
@@ -233,8 +244,20 @@ class ADBClient:
             if "pytest" not in sys.modules and not os.environ.get("PYTEST_CURRENT_TEST"):
                 marker = f"__HRT_{int(time.perf_counter() * 1e6)}__"
                 with self._shell_lock:
+                    timed_out = threading.Event()
+                    watchdog = None
                     try:
                         proc = self._ensure_persistent_shell()
+
+                        # readline() blocks, so a deadline checked between lines cannot stop a
+                        # silent hang; killing the shell from a timer unblocks it with EOF.
+                        def _abort(p=proc):
+                            timed_out.set()
+                            p.kill()
+
+                        watchdog = threading.Timer(timeout or self.SHELL_TIMEOUT_SEC, _abort)
+                        watchdog.daemon = True
+                        watchdog.start()
                         assert proc.stdin is not None and proc.stdout is not None
                         # Marker on its own line: valid after any command, including ones
                         # ending in '&' or ';' ("cmd &; echo" is a syntax error that used to
@@ -242,8 +265,7 @@ class ADBClient:
                         proc.stdin.write(f"{shell_cmd}\necho {marker}\n")
                         proc.stdin.flush()
                         out_lines: List[str] = []
-                        deadline = time.monotonic() + 8.0
-                        while time.monotonic() < deadline:
+                        while True:
                             ln = proc.stdout.readline()
                             if not ln:
                                 raise RuntimeError("persistent shell EOF")
@@ -260,6 +282,13 @@ class ADBClient:
                         except Exception:
                             pass
                         self._shell_proc = None
+                        if timed_out.is_set():
+                            print(f"[ADB Warning] Command timed out after "
+                                  f"{timeout or self.SHELL_TIMEOUT_SEC:g}s: shell {shell_cmd}")
+                            return ""
+                    finally:
+                        if watchdog is not None:
+                            watchdog.cancel()
 
             try:
                 res = self._device.run("shell", shell_cmd, timeout=12)
@@ -273,7 +302,7 @@ class ADBClient:
                 print(f"[ADB Warning] Command failed 'shell {shell_cmd}': {e}")
                 return ""
         finally:
-            self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
+            self._add_latency(t0)
 
     @staticmethod
     def is_emulator_serial(dev_id: Optional[str]) -> bool:
@@ -373,7 +402,7 @@ class ADBClient:
                 print(f"[ADB Warning] Command failed 'emu {emu_cmd}': {e}")
                 return ""
         finally:
-            self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
+            self._add_latency(t0)
 
     def _handle_simulated_cmd(self, cmd: str) -> str:
         """Emulates realistic responses for common Android shell & emulator commands."""
