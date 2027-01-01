@@ -84,9 +84,10 @@ def test_rotating_back_can_still_cause_a_crash_at_that_moment():
 
 
 def test_one_off_event_is_not_active_forever():
-    sms = [_e(T - 600_000, "INTERRUPTION_SMS", "SMS_NOTIFICATION_BANNER", message="x")]
-    assert _blame(sms, "NULLPOINTER")["primary_trigger"] == UNCLASSIFIED
-    assert _blame(sms, "NULLPOINTER", T - 599_000)["primary_trigger"] == "SMS_NOTIFICATION_BANNER"
+    # (An SMS banner served here until engine v3, which no longer blames one for a state failure.)
+    trim = [_e(T - 600_000, "SYSTEM_RAM", "LMK_TRIM_BROADCAST", level="COMPLETE")]
+    assert _blame(trim, "NULLPOINTER")["primary_trigger"] == UNCLASSIFIED
+    assert _blame(trim, "NULLPOINTER", T - 599_000)["primary_trigger"] == "LMK_TRIM_BROADCAST"
     resumed = [_e(T - 60_000, "INTERRUPTION_LIFECYCLE", "APP_BACKGROUNDED"),
                _e(T - 50_000, "INTERRUPTION_LIFECYCLE", "APP_RESUMED")]
     assert _blame(resumed, "STATE_LOSS")["primary_trigger"] == UNCLASSIFIED
