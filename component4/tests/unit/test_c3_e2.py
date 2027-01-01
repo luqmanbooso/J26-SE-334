@@ -5,6 +5,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 
+import pytest
+
 from c4.c3_interface import C3LiveClient, C3Verdict
 from c4.c3_interface.normalize import normalize_defect_type, normalize_verdict
 from c4.execution.models import ExecutionResult, ExecutionStatus, FailureInfo, FailureKind
@@ -160,3 +162,40 @@ def test_pipeline_hands_execution_artifacts_to_c3(tmp_path) -> None:
     assert records[0].c3_status == "used"
     assert records[0].c3_verdict is not None
     assert (tmp_path / "runs" / "journey" / "c3_verdict.json").is_file()
+
+
+@pytest.mark.parametrize(
+    "error_type,expected_status",
+    [("unavailable", "unavailable"), ("invalid", "invalid")],
+)
+def test_pipeline_classifies_failure_verdict_errors(
+    tmp_path, error_type, expected_status
+) -> None:
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    (run_dir / "page_source.xml").write_text("<hierarchy />", encoding="utf-8")
+    (run_dir / "screenshot.png").write_bytes(
+        b"\x89PNG\r\n\x1a\n" + b"\x00\x00\x00\x0dIHDR"
+        + struct.pack(">II", 20, 30) + b"\x08\x06\x00\x00\x00"
+    )
+
+    class OfflineC3:
+        def get_verdict(self, *args, **kwargs):
+            if error_type == "invalid":
+                C3Verdict.model_validate({})
+            raise OSError("service unavailable")
+
+    pipeline = Pipeline(
+        object(),
+        SimpleNamespace(),
+        execution=SimpleNamespace(),
+        c3_client=OfflineC3(),
+        use_c3=False,
+    )
+    journey = SimpleNamespace(session_id="session", failure=_failure())
+    execution = SimpleNamespace(failure=object())
+
+    assert pipeline._c3_execution_handoff(journey, execution, run_dir) == (
+        None,
+        expected_status,
+    )

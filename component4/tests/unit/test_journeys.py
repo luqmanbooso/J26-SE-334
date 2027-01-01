@@ -9,6 +9,7 @@ from c4.schemas import (
     document_to_journey,
     journey_to_document,
 )
+from c4.schemas.journey_doc import PerturbationHint
 
 
 def _journey() -> FailureJourney:
@@ -61,6 +62,36 @@ def test_journey_document_round_trip_preserves_synthesis_fields() -> None:
     assert document.seed.targets[0].label == "Settings"
     assert document.seed.failing_step_index == 0
     assert document.seed.perturbation_hints[0].stressor == "network"
+
+
+def test_imported_seed_metadata_is_preserved_on_reexport() -> None:
+    document = journey_to_document(_journey(), [])
+    seed = document.seed.model_copy(
+        update={
+            "targets": [
+                document.seed.targets[0].model_copy(
+                    update={
+                        "label": "C1 supplied target",
+                        "locator": {"content_desc": "C1 target"},
+                    }
+                )
+            ],
+            "perturbation_hints": [
+                PerturbationHint(
+                    stressor="NETWORK_LATENCY",
+                    step_index=0,
+                    reason="C1 attributed this failure to network stress.",
+                    basis="c1_attribution",
+                )
+            ],
+        }
+    )
+    document = document.model_copy(update={"seed": seed})
+
+    restored = document_to_journey(document)
+    reexported = journey_to_document(restored, [])
+
+    assert reexported.seed == document.seed
 
 
 def test_journey_export_is_deterministic_and_sanitizes_ids(tmp_path) -> None:

@@ -250,7 +250,9 @@ non-breaking mutations.
 
 The healing evaluation compares:
 
-- B0 exact-locator-only, which never attempts to heal;
+- B0 exact-locator-only, which never attempts to heal. Its result rows report
+  whether the unchanged locator has zero, one, or multiple matches in the new
+  hierarchy; this offline lookup is not an Appium execution;
 - B1 structure-only, using ancestor-path similarity and sibling position;
 - B2 semantic-only;
 - B3 proposed healing with the old hierarchy as a baseline; and
@@ -259,6 +261,15 @@ The healing evaluation compares:
 Each retained scenario is verified against the new hierarchy so its recorded
 locator is genuinely broken. Scenarios that fail a mutation precondition or
 remain non-breaking are reported as skipped rather than included in metrics.
+
+Metric denominators are explicit in `summary.json` and `threshold_sweep.csv`:
+healing accuracy and missed-heal rate use in-scope scenarios; safe-refusal and
+unsafe-refusal-case rates use out-of-scope scenarios. False-repair rate is the
+number of false-repair classifications divided by all scenarios, preserving the
+reported scenario-level rate; the separate unsafe-refusal-case rate captures
+false repairs specifically among scenarios expected to be refused. The
+threshold sweep reports `post_heal_execution_status=not_run`, since it evaluates
+hierarchy decisions only and does not execute repaired tests.
 
 ## C3 interface
 
@@ -284,9 +295,11 @@ failing screen, and C4 uses it in test synthesis and failure diagnosis.
   (`--c3-veto-confidence`), the element is gone because of a defect, so healing
   is refused with status `refused_visual_defect` and the test is left unchanged.
   Other defect types, low confidence, an inconclusive verdict, and a verdict
-  that was not actually obtained do not block a repair. The veto applies in the
-  pipeline and CLI, where C3 inspects the failure screen; the desktop panel
-  attaches C3 evidence at generation time only.
+  that was not actually obtained do not block a repair in normal mode. With
+  `--c3-strict`, healing is skipped and the record is marked as an error unless
+  valid failure-screen evidence was obtained. The veto applies in the pipeline
+  and CLI, where C3 inspects the failure screen; the desktop panel attaches C3
+  evidence at generation time only.
 
 **Evidence exchange**
 
@@ -295,8 +308,9 @@ failing screen, and C4 uses it in test synthesis and failure diagnosis.
 - C4 reads the UI hierarchy from the Appium session and never runs
   `uiautomator dump`.
 - Every pipeline record carries a `c3_status`: `not_requested`, `used`,
-  `unavailable`, `invalid` or `no_evidence`. With `--c3-strict`, an
-  unavailable or invalid response marks the record as an error.
+  `unavailable`, `invalid` or `no_evidence`. With `--c3-strict`, a missing
+  failure artifact or a response that is unavailable, invalid, or contains no
+  evidence marks the record as an error and prevents healing.
 
 **Dependencies on C3**
 
@@ -434,6 +448,10 @@ tap the Android system (permission dialogs) are dropped and counted, and the dri
 sets `debug.wm.disable_deprecated_target_sdk_dialog` so Android 15 does not cover
 older apps with its compatibility dialog. A target config can set `wait_activity`
 (Appium's `appWaitActivity`) for apps whose launch screen redirects.
+The run writes `compatibility_summary.json` with APK survey exclusions and their
+reasons, separate from `summary.json`'s runtime infrastructure and healing outcomes.
+Only releases marked compatible are selected for healing pairs; excluded releases
+are not counted as healing failures.
 
 Measured results, with the commands and environment, are in
 [`docs/experiment-log.md`](docs/experiment-log.md). On the 21 AndroR2 crash
