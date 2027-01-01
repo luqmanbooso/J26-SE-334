@@ -4633,7 +4633,7 @@ class HeartSimpleApp(ctk.CTk):
                     ("Bottom Nav: Primary", orig_w * 0.25, orig_h * 0.92, 70, 50),
                 ], active_pkg, profile=persona, seed=seed)
             buttons_found = len(session.buttons())
-            self._append_log(f"[PIPELINE PHASE 2/5] Page Traversal: {buttons_found} buttons on the first page (risky ones left out). Persona '{persona}', seed {seed}.")
+            self._append_log(f"[PIPELINE PHASE 2/5] Page Traversal: {buttons_found} buttons on the first page (risky ones left out). Persona '{persona}', seed {seed}, stress effect on touch: {session.strength}.")
             update_hud("PHASE 2/5: MAPPED", f"{buttons_found} buttons on the first page. Initiating chaos exploration...", f"Buttons: {buttons_found}", "#4f46e5", "#e0e7ff")
 
             # -------------------------------------------------------------
@@ -4735,8 +4735,9 @@ class HeartSimpleApp(ctk.CTk):
                         v_res = oracle_service.evaluate_device(
                             serial=dev_id,
                             action_context=f"e2e_step_{step_idx+1}_{target['name']}",
-                            # Link the verdict to the C2 tap that produced the screen (C3 requires the act_ prefix)
-                            action_id=f"act_{e2e_session_id}_step{step_idx+1}",
+                            # Link the verdict to the C2 tap that produced the screen (C3 requires the act_ prefix).
+                            # The number is the tap's place in C2's saved timeline, where swipes count too.
+                            action_id=f"act_{e2e_session_id}_action{session.actions}",
                             session_id=e2e_session_id,
                             enable_sahi=False  # tile views are not validated with the current adapter
                         )
@@ -4856,12 +4857,14 @@ class HeartSimpleApp(ctk.CTk):
                 "path": live_chart_path,
                 "kpis": [
                     ("Peak Stress", f"{peak_stress:.2f}", "On a scale from 0 to 1", THEME["danger"]),
-                    ("Miss Rate", f"{miss_rate:.1f}%", f"{misses_count} Misses / {total_actions_run} Actions", THEME["warning"] if miss_rate > 0 else THEME["success"]),
+                    ("Miss Rate", f"{miss_rate:.1f}%", f"{misses_count} of {total_actions_run} taps, {session.strength} effect", THEME["warning"] if miss_rate > 0 else THEME["success"]),
                     ("Coupled Actions", f"{total_actions_run} Steps", f"{profiles_tested_count} Profiles Tested", THEME["primary"]),
                     ("Stress Source", "Live", "How the app reacted", THEME["success"]) if on_phone else
                     ("Stress Source", "None", "Practice run, no phone", THEME["text_muted"])
                 ],
                 "desc": f"Live E2E Pipeline Adaptive Timeline: Dynamically generated from {total_actions_run} autonomous test steps across {profiles_tested_count} chaos profiles. Tracks cognitive stress (Scog), the app's response time, and touch dispersion."
+                        + (" The effect of stress on touch is exaggerated to make it visible, so the miss rate is not that of a real person."
+                           if session.strength == "exaggerated" else "")
                         + ("" if on_phone else " PRACTICE RUN: no phone was connected, so nothing here is a measurement."),
             }
 
@@ -4892,7 +4895,7 @@ class HeartSimpleApp(ctk.CTk):
                     ("" if on_phone else "PRACTICE RUN: no phone was connected, nothing was measured.\n\n")
                     + f"• Target Package: {active_pkg}\n"
                     f"• Faults (C1): {profiles_tested_count} profiles, {taps_per_fault} taps each\n"
-                    f"• Touches (C2): {total_actions_run} taps, {misses_count} beside the button, highest stress {peak_stress:.2f}\n"
+                    f"• Touches (C2): {total_actions_run} taps, {misses_count} beside the button ({session.strength} effect), highest stress {peak_stress:.2f}\n"
                     f"• Findings (C2 and C3): {len(defects_found)}\n"
                     f"• The timeline is shown in the KPI tab."
                 )

@@ -134,7 +134,9 @@ def test_a_phone_that_hides_its_density_is_refused():
 def test_the_run_is_saved_with_the_trace_for_c4(bridge, tmp_path):
     session = session_on(bridge, profile="rushed", seed=5, run_id="e2e_7")
     session.tap(session.next_target())
+    assert (session.actions, session.strength) == (1, "exaggerated")
     session.scroll()
+    assert session.actions == 2             # the next tap is the third record
     session.save(tmp_path / "runs" / "e2e")
     timeline = json.loads((tmp_path / "runs" / "e2e_timeline.json").read_text())
     trace = json.loads((tmp_path / "runs" / "e2e_trace.json").read_text())

@@ -66,6 +66,16 @@ class AppSession:
         return self.controller.cognitive.stress
 
     @property
+    def actions(self):
+        """How many actions were done, swipes included: the last one's place in the timeline."""
+        return len(self.controller.timeline.records)
+
+    @property
+    def strength(self):
+        """How strongly stress shows in the touches: "exaggerated" or "published"."""
+        return self.controller.timeline.conditions["strength"]
+
+    @property
     def state(self):
         return self.controller.cognitive.state.value
 
