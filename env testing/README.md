@@ -16,7 +16,7 @@ The **Context-Aware Environmental Perturbation Engine** systematically orchestra
 3. **Environment-to-Failure Attribution Engine:** Correlates high-precision timestamped perturbation event logs with crash, ANR, and non-crash GUI defects to output root-cause attribution reports.
 4. **Dual Hardware/Virtual Bridge:** Seamlessly drives physical Android devices/emulators via ADB, or falls back to a simulation mode that logs the commands without measuring anything (for offline tests).
 5. **Overhead & Latency Targets:** injection latency < 100 ms and host overhead < 15%. The latency target is met by some stressors only; see the measured values in section 2b.
-6. **Defect Exposure (open question):** the proposal's target is a >30% increase in detected defects. No result supports it yet: RQ3 has run on 11 of 18 apps and found no crash or ANR in either arm. The Themis benchmark has not been acquired.
+6. **Defect Exposure (open question):** the proposal's target is a >30% increase in detected defects. No result supports it. RQ3 ran on all 18 apps: stressed runs showed more ANRs on a slow emulator, but replay confirmed none as environment-dependent. In a separate replay of four documented Themis crashes, C1 triggered three in 5 of 5 runs (0 of 5 without it), but attribution named the right event in only 5 of those 15 crashes.
 
 ---
 
@@ -101,7 +101,7 @@ by `publication/C1_SCSE2027/build_paper.js` straight from the JSON files, so the
 |---|---|---|---|
 | RQ1 | Do perturbations take effect, and what do they cost? | `verify_live_device.py`, `measure_overhead.py` | `results/live_verification_report.json`, `results/overhead_report.json` |
 | RQ2 | Does step-armed injection hit the intended test step better than wall-clock schedules? | `evaluation/step_sync_experiment.py` | `results/step_sync_experiment.json` |
-| RQ3 | Does C1 expose failures that identical Monkey exploration misses? (18 F-Droid apps planned, replay-validated; **partial: 11 of 18 done**, finish with `--resume`) | `evaluation/defect_exposure_experiment.py` | `results/defect_exposure_experiment.json` |
+| RQ3 | Does C1 expose failures that identical Monkey exploration misses? (18 F-Droid apps planned, replay-validated; all 18 done) | `evaluation/defect_exposure_experiment.py` | `results/defect_exposure_experiment.json` |
 | RQ4 | How accurate is failure attribution against ground truth and baselines? | `evaluation/attribution_benchmark.py` | `results/attribution_benchmark_<engine>_seed<seed>.json` |
 
 RQ4 found two defects in the first attribution design (case-sensitive message matching; "last matching event
