@@ -4,6 +4,8 @@ With 'USB debugging (Security settings)' off, MIUI refuses adb input events and 
 C1 logged those perturbations as APPLIED and attribution then blamed them for failures. reset_all
 also overwrote the owner's own settings with fixed defaults.
 """
+import time
+
 import pytest
 
 import orchestrator as orch_mod
@@ -182,6 +184,35 @@ def test_resuming_an_app_keeps_the_injected_orientation(unlocked):
     before, after = cmd.split("monkey -p", 1)
     assert "U=$(settings get system user_rotation)" in before
     assert "accelerometer_rotation 0" in after and 'user_rotation "$U"' in after
+
+
+def test_ram_pressure_is_topped_up_again_after_android_frees_memory(unlocked, monkeypatch):
+    o, _ = unlocked
+    s = o.system
+    monkeypatch.setattr(s, "RAM_TOPUP_SETTLE_SEC", 0.01)
+    monkeypatch.setattr(s, "RAM_HOLD_CHECK_SEC", 0.01)
+    mem = {"MemTotal": 8_000_000, "MemAvailable": 4_000_000}
+    launched = []
+
+    def launch(chunks):
+        launched.append(chunks)
+        mem["MemAvailable"] -= chunks * 64 * 1024
+    monkeypatch.setattr(s, "_read_meminfo_kb", lambda: dict(mem))
+    monkeypatch.setattr(s, "_launch_ram_holders", launch)
+
+    def wait(n):
+        end = time.time() + 3
+        while len(launched) < n and time.time() < end:
+            time.sleep(0.01)
+    s.set_ram_pressure(85); wait(1)
+    time.sleep(0.1)
+    mem["MemAvailable"] += 600_000            # Android killed a background app
+    wait(2)
+    assert len(launched) >= 2 and 1 - mem["MemAvailable"] / mem["MemTotal"] > 0.83
+    s.set_ram_pressure(0); time.sleep(0.05)
+    count = len(launched)
+    mem["MemAvailable"] += 600_000; time.sleep(0.1)
+    assert len(launched) == count             # cleared: nothing is allocated any more
 
 
 def test_cpu_plan_counts_parked_cores_too(unlocked):

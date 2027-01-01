@@ -135,7 +135,11 @@ class SystemStressor(BaseStressor):
 
     @injection
     def set_cpu_load(self, target_pct: int = 85, duration_sec: Optional[float] = None) -> None:
-        """Holds whole-device CPU utilisation at target_pct (10-98%) until cleared, or clears it when <= 0.
+        """Adds a CPU load of target_pct (10-98%) of the whole device until cleared, or clears it when <= 0.
+
+        The load comes on top of whatever the device is already doing, so total utilisation is
+        higher than target_pct on a busy device. Background load is not subtracted: a short burst
+        at injection time would leave the device under-stressed once it ended.
 
         Workers run at nice 19 so system_server, surfaceflinger and adbd still get scheduled.
         They stop when revert/clear removes the sentinel file, or after duration_sec
@@ -252,6 +256,7 @@ class SystemStressor(BaseStressor):
 
     RAM_TOPUP_ROUNDS = 5
     RAM_TOPUP_SETTLE_SEC = 2.0
+    RAM_HOLD_CHECK_SEC = 5.0   # afterwards: how often the pressure is checked and topped up again
 
     def _launch_ram_holders(self, chunks: int) -> None:
         if chunks > 0:
@@ -267,7 +272,9 @@ class SystemStressor(BaseStressor):
     def _ram_topup(self, generation: int, pressure_pct: int) -> None:
         """Closed loop: the kernel answers the first allocation partly by swapping other memory out,
         so MemAvailable falls less than C1 allocated. Re-read and top up until the target (or the
-        safety floor) is reached. Stops as soon as the RAM stress is changed or cleared."""
+        safety floor) is reached. Then hold it: Android keeps freeing memory by killing and
+        compressing apps, which let an 85% target drift to about 81%. Stops as soon as the RAM
+        stress is changed, cleared or expires."""
         for _ in range(self.RAM_TOPUP_ROUNDS):
             time.sleep(self.RAM_TOPUP_SETTLE_SEC)
             if generation != self._ram_generation:
@@ -284,6 +291,17 @@ class SystemStressor(BaseStressor):
             mem = self._read_meminfo_kb()
         if generation == self._ram_generation and "MemTotal" in mem:
             self.current_state["ram_used_pct_reached"] = round(100.0 * (1 - mem["MemAvailable"] / mem["MemTotal"]), 1)
+        while True:
+            time.sleep(self.RAM_HOLD_CHECK_SEC)
+            if generation != self._ram_generation or time.time() >= self.current_state.get("ram_expires_at", 0):
+                return
+            mem = self._read_meminfo_kb()
+            if "MemTotal" not in mem or "MemAvailable" not in mem:
+                continue
+            chunks = self._ram_deficit_chunks(mem, pressure_pct)
+            if chunks > 0 and generation == self._ram_generation:
+                self._launch_ram_holders(chunks)
+                self.current_state["ram_held_mb"] = self.current_state.get("ram_held_mb", 0) + chunks * self.RAM_CHUNK_MB
 
     @injection
     def set_ram_pressure(self, pressure_pct: int = 80, target_package: Optional[str] = None,

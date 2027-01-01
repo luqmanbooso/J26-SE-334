@@ -1,9 +1,10 @@
 {
   "device": "emulator-5554",
   "model": "Google sdk_gphone64_x86_64 (Android 16)",
-  "timestamp": "2026-12-26T08:03:59Z",
+  "timestamp": "2027-01-01T05:21:18Z",
   "passed": 45,
   "total": 45,
+  "skipped": 0,
   "checks": [
     {
       "req": "SETUP",
@@ -15,7 +16,7 @@
       "req": "FR-C1-07",
       "feature": "monitor: windowed samples in timeline",
       "ok": true,
-      "evidence": "{'dialog_dismissed': False, 'effective_interval_sec': 2.124, 'windows': [{'frames_rendered': 25, 'jank_pct': 84.0, 'ui_delay_ms': 300.0, 'sample_cost_ms': 193.53}, {'frames_rendered': 47, 'jank_pct': 78.72, 'ui_delay_ms': 117.0, 'sample_cost_ms': 148.68}, {'frames_rendered': 53, 'jank_pct': 58.49, '"
+      "evidence": "{'dialog_dismissed': False, 'effective_interval_sec': 8.741, 'windows': [{'frames_rendered': 119, 'jank_pct': 62.18, 'ui_delay_ms': 150.0, 'sample_cost_ms': 248.16}, {'frames_rendered': 104, 'jank_pct': 45.19, 'ui_delay_ms': 85.0, 'sample_cost_ms': 322.37}, {'frames_rendered': 127, 'jank_pct': 40.16"
     },
     {
       "req": "FR-C1-01",
@@ -39,13 +40,13 @@
       "req": "FR-C1-01",
       "feature": "latency +1200 ms (TCP connect time)",
       "ok": true,
-      "evidence": "baseline=149.0ms stressed=1380.5ms"
+      "evidence": "baseline=101.5ms stressed=1290.0ms"
     },
     {
       "req": "FR-C1-01",
       "feature": "latency cleared",
       "ok": true,
-      "evidence": "after=175.0ms"
+      "evidence": "after=91.0ms"
     },
     {
       "req": "FR-C1-01",
@@ -63,7 +64,7 @@
       "req": "FR-C1-01",
       "feature": "packet loss 50% via proxy (some fail, some pass)",
       "ok": true,
-      "evidence": "http_proxy=127.0.0.1:8899 codes=['503', '503', '204', '503', '204', '503', '503', '204', '204', '503', '204', '503']"
+      "evidence": "http_proxy=127.0.0.1:8899 codes=['503', '503', '503', '204', '204', '503', '503', '503', '503', '503', '503', '204']"
     },
     {
       "req": "FR-C1-01",
@@ -81,37 +82,37 @@
       "req": "FR-C1-02",
       "feature": "CPU 85% target reached on device",
       "ok": true,
-      "evidence": "baseline=2.6% stressed=91.3% plan={'full_workers': 3, 'duty_fraction': 0.4, 'cores': 4}"
+      "evidence": "baseline=1.9% stressed=89.5% plan={'full_workers': 3, 'duty_fraction': 0.4, 'cores': 4}"
     },
     {
       "req": "FR-C1-02",
       "feature": "CPU load still held after 65 s",
       "ok": true,
-      "evidence": "busy=92.1% state=85"
+      "evidence": "busy=90.4% state=85"
     },
     {
       "req": "FR-C1-02",
       "feature": "CPU 40% target tracks (35-60% incl. baseline)",
       "ok": true,
-      "evidence": "busy=50.2%"
+      "evidence": "busy=38.5%"
     },
     {
       "req": "FR-C1-02",
       "feature": "CPU cleared, no workers left",
       "ok": true,
-      "evidence": "busy=1.6% (40% stage 50.2%, idle baseline 2.6%) workers=0 sentinel=gone"
+      "evidence": "busy=0.9% (40% stage 38.5%, idle baseline 1.9%) workers=0 sentinel=gone"
     },
     {
       "req": "FR-C1-02",
       "feature": "RAM 85% really allocated on device",
       "ok": true,
-      "evidence": "MemAvailable 1199->485 MB of 2971 MB (used 83.7%), C1 allocated=832 MB, dd holders=13, stressor_reached=83.5%"
+      "evidence": "MemAvailable 1259->464 MB of 2971 MB (used 84.4%), C1 allocated=960 MB, dd holders=15, stressor_reached=83.1%"
     },
     {
       "req": "FR-C1-02",
       "feature": "RAM released on clear",
       "ok": true,
-      "evidence": "MemAvailable back to 1325 MB"
+      "evidence": "MemAvailable back to 1427 MB"
     },
     {
       "req": "FR-C1-02",
@@ -135,7 +136,7 @@
       "req": "FR-C1-02",
       "feature": "disk I/O runs in background (non-blocking)",
       "ok": true,
-      "evidence": "call=8ms dd_seen=1"
+      "evidence": "call=3ms dd_seen=1"
     },
     {
       "req": "FR-C1-03",
@@ -153,13 +154,13 @@
       "req": "FR-C1-03",
       "feature": "SMS delivered to inbox",
       "ok": true,
-      "evidence": "matches=15"
+      "evidence": "matches=1"
     },
     {
       "req": "FR-C1-03",
-      "feature": "app switch background/resume",
+      "feature": "app switch: leaves the screen, then returns",
       "ok": true,
-      "evidence": "topResumedActivity=ActivityRecord{160694399 u0 com.android.settings/.Settings t214}\nFailed to write while dumping service activity: Broken pipe"
+      "evidence": "method=KEYCODE_HOME during=tivity t5}\nFailed to write while dumping service activity: Broken pipe after=ings t484}\nFailed to write while dumping service activity: Broken pipe"
     },
     {
       "req": "FR-C1-03",
@@ -207,7 +208,7 @@
       "req": "FR-C1-04",
       "feature": "GPS fix observed on device (Kandy)",
       "ok": true,
-      "evidence": "last location=Location[gps 7.290600,80.633700 hAcc=5.0 et=+15m20s500ms alt=0.0 vAcc=0.5 mslAlt=92.61836328512145 mslAltA"
+      "evidence": "last location=Location[gps 7.290600,80.633700 hAcc=5.0 et=+7m52s359ms alt=0.0 vAcc=0.5 mslAlt=92.61836328512145 mslAltAc"
     },
     {
       "req": "FR-C1-05",
@@ -219,13 +220,13 @@
       "req": "FR-C1-05",
       "feature": "trigger_step(PRE_INPUT) -> font 1.3 only",
       "ok": true,
-      "evidence": "[{'action': 'font_scale', 'params': {'scale': 1.3}, 'status': 'APPLIED', 'dispatch_ms': 117.41}]"
+      "evidence": "[{'action': 'font_scale', 'params': {'scale': 1.3}, 'status': 'APPLIED', 'dispatch_ms': 83.74}]"
     },
     {
       "req": "FR-C1-05",
       "feature": "trigger_step(MID_TRANSACTION) -> +1500 ms latency",
       "ok": true,
-      "evidence": "baseline=233.5ms stressed=1619.5ms dispatch=395.96ms"
+      "evidence": "baseline=141.0ms stressed=1638.5ms dispatch=366.02ms"
     },
     {
       "req": "FR-C1-05",
@@ -243,13 +244,13 @@
       "req": "FR-C1-05",
       "feature": "compound YAML profile: CPU+RAM+thermal+latency+loss/DNS on device",
       "ok": true,
-      "evidence": "cpu=99.5% mem_used=84.1% latency=True proxy=127.0.0.1:8899 unapplied=None"
+      "evidence": "cpu=97.4% mem_used=87.1% latency=True proxy=127.0.0.1:8899 unapplied=None refused=None"
     },
     {
       "req": "FR-C1-06",
       "feature": "timestamped timeline",
       "ok": true,
-      "evidence": "110 events"
+      "evidence": "105 events"
     },
     {
       "req": "FR-C1-06",
@@ -261,19 +262,19 @@
       "req": "FR-C1-07",
       "feature": "app telemetry fps/jank/p95/ANR/errors",
       "ok": true,
-      "evidence": "{'app_alive': True, 'fps': 26.78, 'jank_pct': 55.37, 'ui_delay_ms': 150.0, 'anr_flag': False, 'error_count': 0}"
+      "evidence": "{'app_alive': True, 'fps': 36.97, 'jank_pct': 38.38, 'ui_delay_ms': 133.0, 'anr_flag': False, 'error_count': 0}"
     },
     {
       "req": "FR-C1-07",
       "feature": "monitor flags killed app -> attributed to active stressor",
       "ok": true,
-      "evidence": "flagged=1 failure=[{'id': 'MON_1', 'type': 'CRASH_LMK', 'description': 'App process not running (killed or crashed) during monitoring', 'component': 'com.android.settings', 'epoch_ms': 1798272229599}] trigger=LMK_MEMORY_PRESSURE basis=causality_window"
+      "evidence": "alive_before=True flagged=1 failure=[{'id': 'MON_0', 'type': 'CRASH_LMK', 'description': 'App process not running (killed or crashed) during monitoring', 'component': 'com.android.settings', 'epoch_ms': 1798780868536}] trigger=LMK_MEMORY_PRESSURE basis=causality_window"
     },
     {
       "req": "RESET",
-      "feature": "reset_all restores nominal device",
+      "feature": "reset_all restores the device's own settings",
       "ok": true,
-      "evidence": "{'airplane': '0', 'rotation': '0', 'night': 'Night mode: no', 'font': '1.0', 'proxy': 'null', 'thermal4': False, 'locale': 'en-US', 'app_locale': 'Locales for com.android.settings for user 0 are []', 'cpu_workers': '0', 'ram_holders': '0', 'mem_avail_mb': 1248, 'doze': 'ACTIVE', 'latency': True}"
+      "evidence": "{'changed': {}, 'thermal_override': False, 'locale': 'en-US', 'app_locale': 'Locales for com.android.settings for user 0 are []', 'cpu_workers': '0', 'ram_holders': '0', 'mem_avail_mb': 1239, 'doze': 'ACTIVE', 'latency_clear': True}"
     }
   ]
 }
