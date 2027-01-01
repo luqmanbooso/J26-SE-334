@@ -145,10 +145,15 @@ def test_a_fault_that_switched_itself_off_is_not_taken_for_one_still_on():
 
 def test_the_end_of_a_fault_is_worked_out_when_c1_did_not_log_it():
     def fault(at): return {"action": "CPU_LOAD_INJECTED", "epoch_ms": at,
+                           "category": "SYSTEM_CPU",
                            "parameters": {"target_cpu_pct": 92, "ttl_sec": 3600.0}}
     applied = {"action": "PROFILE_APPLIED", "epoch_ms": 1100,
                "parameters": {"profile_name": "cpu"}}
-    log = an.with_time_limits([fault(1000), applied])
+    # Applying a CPU-only profile also clears the kinds of fault it does not use.
+    others = [{"action": a, "category": c, "epoch_ms": 1050, "parameters": {}} for a, c in
+              (("RAM_PRESSURE_CLEARED", "SYSTEM_RAM"), ("INTERRUPTIONS_CLEARED", "INTERRUPTION"),
+               ("NETWORK_RESET_NOMINAL", "NETWORK"))]
+    log = an.with_time_limits([fault(1000), *others, applied])
     assert an.governing_profile(log, 3_600_000)["profile_name"] == "cpu"
     assert an.governing_profile(log, 3_602_000) is None
     # Started again, or reset, before the limit: only the last start can run out.
@@ -156,6 +161,8 @@ def test_the_end_of_a_fault_is_worked_out_when_c1_did_not_log_it():
     assert [e["epoch_ms"] for e in again if e["action"] == "STRESS_TTL_EXPIRED"] == [6_600_000]
     reset = {"action": "ENVIRONMENT_FULL_RESET", "epoch_ms": 2000, "parameters": {}}
     assert an.with_time_limits([fault(1000), applied, reset]) == [fault(1000), applied, reset]
+    cleared = {"action": "CPU_LOAD_CLEARED", "category": "SYSTEM_CPU", "epoch_ms": 2000}
+    assert an.with_time_limits([fault(1000), cleared]) == [fault(1000), cleared]
 
 
 def test_the_share_of_slow_taps_leaves_out_taps_that_say_nothing():
@@ -208,12 +215,20 @@ def test_a_session_is_analysed_by_run(tmp_path, monkeypatch, runs):
             error = 10 + run + (20 if arm == "full-adaptive" else 0)
             records = [_record(level or 0.8, error, i % 4 > 0) for i in range(8)]
             (tmp_path / name).write_text(json.dumps({"records": records}))
-            arms.append({"arm": arm, "run": run, "fixed_stress": level, "timeline": name})
+            arms.append({"arm": arm, "run": run, "fixed_stress": level, "timeline": name,
+                         "started_epoch_ms": 600 if run == 1 else 1000, "elapsed_s": 0.1})
     (tmp_path / "manifest.json").write_text(json.dumps({"session": "t", "arms": arms}))
-    (tmp_path / "perturbation_event_log.json").write_text("[]")
+    # Two logs, as when C1's tool was started again in a pause.
+    for part, at in (("", 500), ("_2", 900)):
+        (tmp_path / f"perturbation_event_log{part}.json").write_text(json.dumps([
+            {"action": "PROFILE_APPLIED", "category": "ORCHESTRATOR", "epoch_ms": at,
+             "parameters": {"profile_name": f"cpu{part}"}},
+            {"action": "ENVIRONMENT_FULL_RESET", "category": "ORCHESTRATOR", "epoch_ms": at + 300}]))
     monkeypatch.setattr(sys, "argv", ["analyze_exp02.py", str(tmp_path)])
     an.main()
     out = json.loads((tmp_path / "analysis.json").read_text())
+    held = {n: a["c1_governing_profile"]["profile_name"] for n, a in out["arms"].items()}
+    assert all(v == ("cpu" if runs == 1 or n.endswith("#1") else "cpu_2") for n, v in held.items())
     result = out["comparison"]["full-adaptive vs noise-only"]
     assert (tmp_path / "analysis.png").exists() and len(out["arms"]) == 3 * runs
     if runs == 1:

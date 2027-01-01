@@ -150,10 +150,13 @@ def arm_metrics(records):
 def with_time_limits(events):
     """C1's log plus the moment each fault reached its time limit.
 
-    The phone ends a CPU or RAM fault by itself after `ttl_sec`, and C1 logs that
-    only if its state is asked for afterwards. A fault cleared or started again
-    before its limit gets no entry here.
+    The phone ends a CPU fault by itself after `ttl_sec`, and C1 logs that only if
+    its state is asked for afterwards. A fault cleared or started again before its
+    limit gets no entry here. Clearing another kind of fault changes nothing: C1
+    does that while it applies a profile. C1 logs no limit with a RAM fault, so
+    the end of one is not worked out.
     """
+    cleared = {"ENVIRONMENT_FULL_RESET", "SYSTEM_RESET_NOMINAL"}
     ends = []
     for e in events:
         limit = (e.get("parameters") or {}).get("ttl_sec")
@@ -161,7 +164,7 @@ def with_time_limits(events):
             continue
         end = e["epoch_ms"] + int(float(limit) * 1000)
         if not any(e["epoch_ms"] < o.get("epoch_ms", 0) <= end
-                   and (o["action"] in RESET_ACTIONS or o["action"] == e["action"])
+                   and (o["action"] in cleared or o.get("category") == e.get("category"))
                    for o in events):
             ends.append({"epoch_ms": end, "category": "SYSTEM",
                          "action": "STRESS_TTL_EXPIRED", "parameters": {"from_limit": limit}})
@@ -211,17 +214,16 @@ def main():
     session = Path(args.session)
     manifest = json.loads((session / "manifest.json").read_text())
 
-    # C1's log: prefer the copy inside the session folder (provenance), fall
-    # back to the repo-root live file with a warning.
-    events = []
-    for cand in (session / "perturbation_event_log.json",
-                 Path(__file__).resolve().parent.parent / "perturbation_event_log.json"):
-        if cand.exists():
-            events = with_time_limits(json.loads(cand.read_text()))
-            if cand.parent != session:
-                print(f"[warn] using repo-root C1 log ({cand}) — copy it into "
-                      f"the session folder for provenance")
-            break
+    # C1's log: prefer the copies inside the session folder (provenance), fall
+    # back to the repo-root live file with a warning. C1's tool begins an empty
+    # log at every start, so a session may hold several: perturbation_event_log*.json.
+    logs = sorted(session.glob("perturbation_event_log*.json"))
+    live = Path(__file__).resolve().parent.parent / "perturbation_event_log.json"
+    if not logs and live.exists():
+        logs = [live]
+        print(f"[warn] using repo-root C1 log ({live}) — copy it into "
+              f"the session folder for provenance")
+    events = with_time_limits([e for log in logs for e in json.loads(log.read_text())])
     if not events:
         print("[warn] no C1 perturbation log found — arm comparison only")
 
