@@ -18,7 +18,7 @@ from dataclasses import asdict, dataclass, field
 
 # Of the timeline as written out. Raise the first number when a field is removed
 # or changes its meaning, the second when one is added. Files without it are 1.x.
-SCHEMA_VERSION = "2.0"
+SCHEMA_VERSION = "2.1"
 
 
 @dataclass(frozen=True)
