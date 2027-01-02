@@ -60,6 +60,14 @@ class MutationResult:
         )
 
 
+def _font(size: int):
+    """Arial, or Pillow's own font at the same size where Arial is not installed."""
+    try:
+        return ImageFont.truetype("arial.ttf", size)
+    except OSError:
+        return ImageFont.load_default(size)
+
+
 class SyntheticMutator:
     """
     Executes programmatic defect injection across clean mobile screens.
@@ -275,10 +283,7 @@ class SyntheticMutator:
         cut_x = ix1 + int((ix2 - ix1) * self.rng.uniform(0.5, 0.75))
         draw.rectangle([cut_x, iy1, ix2 + 2, iy2], fill=bg)
         if self.rng.random() < 0.7:
-            try:
-                font = ImageFont.truetype("arial.ttf", max(12, int((iy2 - iy1) * 0.9)))
-            except Exception:
-                font = ImageFont.load_default()
+            font = _font(max(12, int((iy2 - iy1) * 0.9)))
             draw.text((cut_x, iy1 - int((iy2 - iy1) * 0.1)), "...", fill=self._contrast_color(bg), font=font)
 
         # The label covers the whole truncated text line, as annotators draw it.
@@ -331,10 +336,7 @@ class SyntheticMutator:
             side = max(10, min(x2 - x1, y2 - y1) // 2)
             cx, cy = (x1 + x2) // 2, (y1 + y2) // 2
             draw.rectangle([cx - side // 2, cy - side // 2, cx + side // 2, cy + side // 2], fill=(50, 110, 200))
-            try:
-                qfont = ImageFont.truetype("arial.ttf", max(10, side - 2))
-            except Exception:
-                qfont = ImageFont.load_default()
+            qfont = _font(max(10, side - 2))
             draw.text((cx - side // 4, cy - side // 2), "?", fill=(255, 255, 255), font=qfont)
 
         bbox = self._normalize_box((x1, y1, x2, y2), w, h)
@@ -378,10 +380,7 @@ class SyntheticMutator:
         draw.rectangle([x1, y1, x2, y2], fill=bg_color)
         null_str = self.rng.choice(self.null_strings)
         font_size = max(14, min(36, int((y2 - y1) * 0.7)))
-        try:
-            font = ImageFont.truetype("arial.ttf", font_size)
-        except Exception:
-            font = ImageFont.load_default()
+        font = _font(font_size)
 
         draw.text((x1 + 4, y1 + 2), null_str, fill=self._contrast_color(bg_color), font=font)
 

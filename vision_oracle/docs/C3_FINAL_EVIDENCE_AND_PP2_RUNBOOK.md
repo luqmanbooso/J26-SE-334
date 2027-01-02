@@ -81,7 +81,9 @@ Parts of it do. Say so first.
 
 What C3 adds, as a combination not found in the papers read so far: the defect is resolved to an Android `resource-id`, tied to the stress action that led to it, and handed to C4 to build a regression test.
 
-## 6. Integration after merging `develop` (`64a86f3`), 2 January 2027
+## 6. Integration after merging `develop` (`4d0aa66`), 2 January 2027
+
+The live runs were made on the merge of `64a86f3`. The only later change on `develop` was C1's walkthrough page.
 
 ### Automated tests
 CPU only, with the `c4` package importable and no Android device attached.
@@ -95,7 +97,9 @@ CPU only, with the `c4` package importable and no Android device attached.
 | `component4/tests/` (C4) | 252 | 3 |
 | **Total** | **1,413** | **7** |
 
-One C1 timing test (`test_monitor_backs_off_when_sampling_is_slow`) failed when all suites ran at the same time and passed when C1 ran alone.
+One C1 timing test (`test_monitor_backs_off_when_sampling_is_slow`) failed once while five suites ran at the same time. It passed in every run since.
+
+Until 2 January, four of these tests passed on the development laptop only because C3's database held old captures with the same action names. C3's tests now use a temporary database and a fake phone, so they capture a screen every time and do not write to `results/`.
 
 The desktop app starts, opens the C3 tab and runs its main loop without errors. Notebook 10 ran from start to end in 55 s.
 
