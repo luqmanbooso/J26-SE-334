@@ -20,6 +20,7 @@ class ExecutionStatus(str, Enum):
 class FailureKind(str, Enum):
     """Classification used to decide whether execution is retryable."""
 
+    APP_CRASH = "app_crash"     # the failure the test was written for, or another one of the app
     LOCATOR_NOT_FOUND = "locator_not_found"
     ELEMENT_STATE = "element_state"
     INFRASTRUCTURE = "infrastructure"

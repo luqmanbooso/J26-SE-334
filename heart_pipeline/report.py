@@ -30,7 +30,9 @@ def _failure_row(number, failure):
             f"{_e(failure['source'])}<br>action {failure['action']}, seen {failure['times']}x",
             f"{_e(cause['primary_trigger'])}<br>rule score {cause['confidence']:.2f}" if explained
             else _e(cause["root_cause_explanation"]),
-            outcome + (f"<br>{_e(test['reason'])}" if test.get("reason") else ""))
+            outcome + (f"<br>{_e(test['reason'])}" if test.get("reason") else "")
+            + {True: "<br>the test makes the app crash again", False: "<br>the app survived the test"}.get(
+                test.get("reproduced"), ""))
 
 
 def write_html(run, records, events, path):

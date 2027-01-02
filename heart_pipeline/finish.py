@@ -42,6 +42,21 @@ def target_config(adb, package, appium_url="http://127.0.0.1:4723"):
                            udid=None if adb.is_simulated else adb.device_id, appium_url=appium_url)
 
 
+def _why(execution):
+    if execution is None:
+        return None
+    return (execution.failure.message if execution.failure else None) or execution.error_message
+
+
+def _reproduced(execution):
+    """Whether C4's test made the app crash again. None: it was not run, or did not get that far."""
+    if execution is None:
+        return None
+    if execution.failure and execution.failure.kind.value == "app_crash":
+        return True
+    return False if execution.status.value == "passed" else None
+
+
 def _write_tests(failures, out_dir, llm, no_llm_reason, target, execute, healer, log):
     """One C4 pipeline run per failure. A failure of C4 is recorded and costs only that test."""
     for number, failure in enumerate(failures, start=1):
@@ -71,7 +86,8 @@ def _write_tests(failures, out_dir, llm, no_llm_reason, target, execute, healer,
                     "steps": len(record.synthesis.steps) if record.synthesis else 0,
                     "c3_status": record.synthesis.c3_status if record.synthesis else None,
                     "execution": record.execution.status.value if record.execution else None,
-                    "execution_error": record.execution.error_message if record.execution else None,
+                    "execution_error": _why(record.execution),
+                    "reproduced": _reproduced(record.execution),
                     "healing": record.healing.final_status if record.healing else None}
         except Exception as error:
             failure["c4"] = {"status": "error", "reason": f"{type(error).__name__}: {error}"}

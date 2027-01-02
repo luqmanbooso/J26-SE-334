@@ -53,7 +53,7 @@ flowchart TD
   V["C3 verdict (optional evidence)"] --> D
   D --> E["Execution: run on device through Appium, save run artifacts"]
   E -->|"pass"| F["Done; the screens are saved as a baseline for later healing"]
-  E -->|"other failure"| K["Recorded, no healing"]
+  E -->|"the app crashed, or another failure"| K["Recorded, no healing"]
   E -->|"fail: locator not found"| CF["C3 reads the failure screen (pipeline)"]
   CF --> W{"Missing component or frozen screen?"}
   W -->|"yes"| X["Refuse, script unchanged"]
@@ -78,6 +78,15 @@ Each part is checked and retried on its own, then the steps are merged and
 re-indexed. This keeps each request short on slow hardware and lets journeys
 exceed the 30-step response limit. The attempts in a result carry a `part`
 label such as `part 2 of 3`.
+
+## What a generated test checks
+
+The test performs the steps and then reads the device log for a crash or ANR of
+the app since it began. It fails with `app_crash` while the bug is there and
+passes once it is fixed. A click that crashes the app returns normally, so
+without this check the test would pass with the bug. A button that is missing
+because the app has crashed is also `app_crash`, and is not healed. Defects that
+are only visible need C3: the test itself does not look at the screen.
 
 ## Quick start
 

@@ -345,3 +345,75 @@ def test_live_qwen_synthesis() -> None:
         pytest.skip("Set C4_LIVE_LLM=1 to run Ollama integration test")
     result = SynthesisService(OllamaQwenClient()).synthesize(journey())
     assert result.status == "generated"
+
+
+class _Phone:
+    """What a generated script asks of a driver. `log` is what the device writes at each step."""
+
+    def __init__(self, log=(), missing=()):
+        self.log, self.missing, self.lines, self.taps = log, missing, ["01-02 10:00:00.0 E AndroidRuntime: FATAL EXCEPTION: main",
+                                                                      "01-02 10:00:00.0 E AndroidRuntime: Process: com.app, PID: 1"], 0
+        self.command_executor, self.page_source = self, "<hierarchy/>"
+
+    def add_command(self, *command): pass
+    def implicitly_wait(self, seconds): pass
+    def get_device_time(self, pattern): return "01-02 10:00:05"
+    def get_screenshot_as_file(self, path): return True
+    def quit(self): pass
+
+    def execute(self, command, arguments):
+        lines, self.lines = self.lines, []
+        return {"value": [{"message": line} for line in lines]}
+
+    def find_element(self, by, value):
+        if value in self.missing:
+            raise LookupError("NoSuchElementException")
+        return self
+
+    def click(self):
+        self.taps += 1
+        if self.log:
+            self.lines += [f"01-02 10:00:0{6 + self.taps}.1 E AndroidRuntime: {line}" for line in self.log]
+
+
+def _run_generated(phone, tmp_path, monkeypatch):
+    from c4.execution.classifier import classify_failure
+    steps = [SynthStep(index=n, action="tap", target={"resource_id": f"com.app:id/b{n}"}) for n in range(2)]
+    script = AppiumScriptGenerator().generate(steps, capabilities={"appPackage": "com.app"})
+    space = {"__name__": "generated"}
+    exec(compile(script, "synthesized_test.py", "exec"), space)
+    monkeypatch.setenv("C4_RUN_DIR", str(tmp_path))
+    monkeypatch.setattr(space["webdriver"], "Remote", lambda url, options: phone)
+    monkeypatch.setattr(space["time"], "sleep", lambda s: None)
+    monkeypatch.setattr(space["time"], "monotonic", iter(range(1000)).__next__)
+    try:
+        space["run_test"]()
+    except Exception as error:
+        payload = json.loads((tmp_path / "failure.json").read_text(encoding="utf-8"))
+        return classify_failure(payload, str(error)).value, payload
+    return "passed", None
+
+
+CRASH = ["FATAL EXCEPTION: main", "Process: com.app, PID: 2", "java.lang.IllegalStateException: boom"]
+
+
+def test_a_generated_test_passes_on_an_app_that_survives(tmp_path, monkeypatch):
+    """The crash at 10:00:00 is from before the test began."""
+    assert _run_generated(_Phone(), tmp_path, monkeypatch) == ("passed", None)
+
+
+def test_a_generated_test_fails_when_its_last_step_crashes_the_app(tmp_path, monkeypatch):
+    kind, failure = _run_generated(_Phone(CRASH), tmp_path, monkeypatch)
+    assert kind == "app_crash" and failure["step_index"] == 1
+    assert failure["message"] == "java.lang.IllegalStateException: boom"
+
+
+def test_a_button_missing_after_a_crash_is_not_a_broken_locator(tmp_path, monkeypatch):
+    kind, failure = _run_generated(_Phone(CRASH, missing={"com.app:id/b1"}), tmp_path, monkeypatch)
+    assert kind == "app_crash" and failure["step_index"] == 1
+    assert _run_generated(_Phone(missing={"com.app:id/b1"}), tmp_path, monkeypatch)[0] == "locator_not_found"
+
+
+def test_another_apps_crash_does_not_fail_the_test(tmp_path, monkeypatch):
+    other = [line.replace("com.app", "com.other") for line in CRASH]
+    assert _run_generated(_Phone(other), tmp_path, monkeypatch)[0] == "passed"

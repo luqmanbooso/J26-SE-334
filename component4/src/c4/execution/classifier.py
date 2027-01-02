@@ -32,6 +32,8 @@ def classify_failure(
 ) -> FailureKind:
     """Classify a subprocess failure using stable exception markers."""
     exception_type = str((failure_json or {}).get("exception_type", ""))
+    if exception_type == "AppCrashed":      # before the rest: its message can hold any words
+        return FailureKind.APP_CRASH
     haystack = f"{exception_type}\n{stderr}"
     if "NoSuchElementException" in haystack or "no such element" in haystack.lower():
         return FailureKind.LOCATOR_NOT_FOUND
