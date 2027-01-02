@@ -1,0 +1,95 @@
+{
+  "sessions": 2000,
+  "seed": 7,
+  "window_ms": 3500,
+  "c1_attribution_basis_counts": {
+    "causality_window": 1151,
+    "active_stressor": 849
+  },
+  "methods": {
+    "B1_last_event": {
+      "accuracy_overall_pct": 26.9,
+      "accuracy_causal_pct": 33.3,
+      "accuracy_short_lag_pct": 59.2,
+      "accuracy_long_lag_pct": 7.8,
+      "accuracy_pulse_sessions_pct": 0.0,
+      "family_level_accuracy_causal_pct": 34.8,
+      "null_correct_rejection_pct": 0.0,
+      "per_family_accuracy_pct": {
+        "NET": 33.9,
+        "SYS": 29.8,
+        "CTX": 34.6,
+        "INT": 35.1
+      },
+      "n": {
+        "short": 800,
+        "long": 812,
+        "null": 388,
+        "pulse": 187
+      }
+    },
+    "B2_type_matched_last": {
+      "accuracy_overall_pct": 75.7,
+      "accuracy_causal_pct": 88.4,
+      "accuracy_short_lag_pct": 100.0,
+      "accuracy_long_lag_pct": 77.0,
+      "accuracy_pulse_sessions_pct": 0.0,
+      "family_level_accuracy_causal_pct": 100.0,
+      "null_correct_rejection_pct": 22.9,
+      "per_family_accuracy_pct": {
+        "NET": 82.0,
+        "SYS": 81.7,
+        "CTX": 100.0,
+        "INT": 90.3
+      },
+      "n": {
+        "short": 800,
+        "long": 812,
+        "null": 388,
+        "pulse": 187
+      }
+    },
+    "B3_window_only": {
+      "accuracy_overall_pct": 56.6,
+      "accuracy_causal_pct": 49.6,
+      "accuracy_short_lag_pct": 100.0,
+      "accuracy_long_lag_pct": 0.0,
+      "accuracy_pulse_sessions_pct": 0.0,
+      "family_level_accuracy_causal_pct": 49.6,
+      "null_correct_rejection_pct": 85.6,
+      "per_family_accuracy_pct": {
+        "NET": 48.4,
+        "SYS": 46.7,
+        "CTX": 52.3,
+        "INT": 51.2
+      },
+      "n": {
+        "short": 800,
+        "long": 812,
+        "null": 388,
+        "pulse": 187
+      }
+    },
+    "C1_full_engine": {
+      "accuracy_overall_pct": 95.8,
+      "accuracy_causal_pct": 100.0,
+      "accuracy_short_lag_pct": 100.0,
+      "accuracy_long_lag_pct": 100.0,
+      "accuracy_pulse_sessions_pct": 100.0,
+      "family_level_accuracy_causal_pct": 100.0,
+      "null_correct_rejection_pct": 78.4,
+      "per_family_accuracy_pct": {
+        "NET": 100.0,
+        "SYS": 100.0,
+        "CTX": 100.0,
+        "INT": 100.0
+      },
+      "n": {
+        "short": 800,
+        "long": 812,
+        "null": 388,
+        "pulse": 187
+      }
+    }
+  }
+}

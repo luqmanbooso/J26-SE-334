@@ -1,6 +1,6 @@
 import os
 import json
-from typing import Dict, Any, Tuple
+from typing import Dict, Any, Optional, Tuple
 import yaml
 
 class ProfileValidationError(Exception):
@@ -14,7 +14,34 @@ class ProfileParser:
     """
 
     ALLOWED_THERMAL_STATES = {"None", "Normal", "Warn", "Critical"}
-    ALLOWED_BANDWIDTH_PROFILES = {"nominal", "lte", "3g", "edge", "offline", "unthrottled"}
+    KNOWN_FIELDS = {
+        "name", "description", "targetModule", "cpuStress", "ramStress", "diskIo", "latency",
+        "packetLoss", "dnsFailure", "thermalState", "networkProfile", "interruptionType",
+        "interruptionFreq", "locale", "localePackage", "timeline", "seed",
+    }
+    # networkProfile is a free-text label ("3G Slow", "2G / EDGE", "Cellular Dead Zone"). First
+    # matching row wins; the slower network comes first in labels that name several.
+    _NETWORK_LABELS = (
+        (("edge", "2g", "gprs"), ("bandwidth", {"profile": "edge"})),
+        (("dead zone", "offline", "airplane"), ("network_mode", {"mode": "offline"})),
+        (("3g", "hspa", "hsdpa", "umts"), ("bandwidth", {"profile": "hsdpa"})),
+        (("4g", "5g", "lte"), ("bandwidth", {"profile": "lte"})),
+    )
+    _NOMINAL_NETWORK_LABELS = {"", "none", "nominal", "normal", "unthrottled", "full", "wifi", "wi-fi"}
+
+    @classmethod
+    def resolve_network_profile(cls, label: Any) -> Optional[Tuple[str, Dict[str, Any]]]:
+        """Maps a networkProfile label to (action, params), or None for a nominal/unknown label."""
+        text = str(label or "").strip().lower()
+        for words, target in cls._NETWORK_LABELS:
+            if any(w in text for w in words):
+                return target[0], dict(target[1])
+        return None
+
+    @classmethod
+    def is_known_network_profile(cls, label: Any) -> bool:
+        return (str(label or "").strip().lower() in cls._NOMINAL_NETWORK_LABELS
+                or cls.resolve_network_profile(label) is not None)
 
     @classmethod
     def parse_file(cls, filepath: str) -> Dict[str, Any]:
@@ -75,8 +102,15 @@ class ProfileParser:
             "thermalState": str(raw.get("thermalState", "None")),
             "networkProfile": str(raw.get("networkProfile", "Nominal")),
             "interruptionType": str(raw.get("interruptionType", "None")),
-            "interruptionFreq": int(raw.get("interruptionFreq", 0))
+            "interruptionFreq": int(raw.get("interruptionFreq", 0)),
+            "locale": str(raw.get("locale") or ""),
+            "localePackage": str(raw.get("localePackage") or ""),
         }
+        if raw.get("seed") is not None:   # makes packet loss and interruption schedules repeatable
+            try:
+                profile["seed"] = int(raw["seed"])
+            except (TypeError, ValueError):
+                raise ProfileValidationError(f"seed must be an integer, got {raw['seed']!r}")
 
         # Range checks
         if not (0 <= profile["cpuStress"] <= 100):
@@ -90,6 +124,10 @@ class ProfileParser:
 
         if not (0 <= profile["packetLoss"] <= 100):
             raise ProfileValidationError(f"packetLoss must be between 0 and 100 %, got {profile['packetLoss']}")
+
+        if not (0 <= profile["interruptionFreq"] <= 30):
+            raise ProfileValidationError(
+                f"interruptionFreq is interruptions per minute, 0-30 (one every 2 s at most), got {profile['interruptionFreq']}")
 
         if profile["thermalState"] not in cls.ALLOWED_THERMAL_STATES:
             raise ProfileValidationError(
@@ -129,6 +167,7 @@ class ProfileParser:
             return list(validated["timeline"])
 
         timeline = []
+        seed = {"seed": validated["seed"]} if "seed" in validated else {}
         if validated["cpuStress"] > 0:
             timeline.append({"offset_ms": 0, "step": "PRE_INPUT", "action": "cpu", "params": {"target_pct": validated["cpuStress"]}})
         if validated["ramStress"] > 0:
@@ -140,23 +179,36 @@ class ProfileParser:
         if validated["latency"] > 0:
             timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "latency", "params": {"latency_ms": validated["latency"]}})
         if validated["packetLoss"] > 0:
-            timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "packet_loss", "params": {"loss_pct": validated["packetLoss"]}})
+            timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "packet_loss", "params": {"loss_pct": validated["packetLoss"], **seed}})
         if validated["dnsFailure"]:
             timeline.append({"offset_ms": 150, "step": "MID_TRANSACTION", "action": "dns_fail", "params": {"enabled": True}})
-        net_prof = validated["networkProfile"].lower()
-        if "edge" in net_prof or "2g" in net_prof:
-            timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "bandwidth", "params": {"profile": "edge"}})
-        elif "cellular dead zone" in net_prof or "offline" in net_prof:
-            timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "network_mode", "params": {"mode": "offline"}})
-        elif "4g" in net_prof:
-            timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": "bandwidth", "params": {"profile": "lte"}})
+        net = cls.resolve_network_profile(validated["networkProfile"])
+        if net:
+            timeline.append({"offset_ms": 100, "step": "MID_TRANSACTION", "action": net[0], "params": net[1]})
         itype = validated["interruptionType"]
+        sched_kinds = []
+        if validated["interruptionFreq"] > 0:
+            from stressors.interruption_stressor import InterruptionStressor
+            sched_kinds = InterruptionStressor.schedule_kinds(itype)
+        if sched_kinds:  # interruptionFreq: a repeating schedule replaces the one-shot interruptions
+            timeline.append({"offset_ms": 200, "step": "ASYNC_WAIT", "action": "interruption_schedule",
+                             "params": {"kinds": sched_kinds, "per_minute": validated["interruptionFreq"], **seed}})
+            itype = ""
         if "Call" in itype:
             timeline.append({"offset_ms": 200, "step": "ASYNC_WAIT", "action": "call", "params": {"phone_number": "15555215554"}})
         if "Low Battery" in itype:
             timeline.append({"offset_ms": 200, "step": "PRE_INPUT", "action": "battery", "params": {"level": 3, "unplugged": True}})
         if "LMK" in itype:
             timeline.append({"offset_ms": 250, "step": "ASYNC_WAIT", "action": "ram", "params": {"pressure_pct": 95}})
+        if "SMS" in itype or "Notification" in itype:
+            timeline.append({"offset_ms": 200, "step": "ASYNC_WAIT", "action": "sms", "params": {"message": "One-Time Passcode: 882910"}})
+        if "Airplane" in itype:
+            timeline.append({"offset_ms": 300, "step": "MID_TRANSACTION", "action": "network_mode", "params": {"mode": "offline"}})
+        if validated["locale"]:
+            loc_params = {"locale": validated["locale"]}
+            if validated["localePackage"]:
+                loc_params["package_name"] = validated["localePackage"]
+            timeline.append({"offset_ms": 0, "step": "PRE_INPUT", "action": "locale", "params": loc_params})
         return timeline
 
     @classmethod

@@ -21,6 +21,7 @@ import io
 import time
 import uuid
 import logging
+import re
 from typing import Optional, Dict, Any, List, Union
 from pathlib import Path
 from PIL import Image
@@ -46,20 +47,22 @@ FRESH_DUMP_MAX_SKEW_MS = 10000.0
 
 
 def extract_foreground_package(device: AdbDevice) -> Optional[str]:
-    """Retrieves current foreground package name via dumpsys window or activity."""
-    import re
+    """Package that has the focus now, or None.
+
+    Reads the displays part of `dumpsys window`, as C2 does. `dumpsys window windows`
+    has no focus line on recent Android versions, and the first entry of `dumpsys
+    activity top` can be the launcher while another app is in front.
+    """
     try:
-        out = device.shell("dumpsys", "window", "windows")
-        for line in out.splitlines():
-            if "mCurrentFocus" in line or "mFocusedApp" in line:
-                m = re.search(r"([a-zA-Z0-9._]+)/", line)
-                if m:
-                    return m.group(1)
-        # Fallback to activity top
-        out_act = device.shell("dumpsys", "activity", "top")
-        for line in out_act.splitlines():
-            if "ACTIVITY" in line:
-                m = re.search(r"([a-zA-Z0-9._]+)/", line)
+        out = device.shell("dumpsys", "window", "displays") or ""
+        if "mCurrentFocus" not in out and "mFocusedApp" not in out:
+            out = device.shell("dumpsys", "window") or ""
+            # The full report opens with the screen as it was at the last ANR.
+            out = out[max(0, out.rfind("WINDOW MANAGER DISPLAY CONTENTS")):]
+        # A system window (shade, keyguard) can hold mCurrentFocus without naming an app.
+        for key in ("mCurrentFocus", "mFocusedApp"):
+            for line in out.splitlines():
+                m = re.search(r"([a-zA-Z0-9._]+)/", line) if key in line else None
                 if m:
                     return m.group(1)
     except Exception as exc:

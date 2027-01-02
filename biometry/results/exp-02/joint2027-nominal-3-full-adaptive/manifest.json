@@ -1,0 +1,24 @@
+{
+  "experiment": "EXP-02 coupling ablation",
+  "session": "joint2027-nominal-3-full-adaptive",
+  "started_utc": "2027-01-01T08:08:07Z",
+  "device": "emulator-5554",
+  "package": "com.google.android.dialer",
+  "px_per_mm": 16.535,
+  "seed": 2026,
+  "profile": "default",
+  "stressor": "none (nominal device)",
+  "excluded_targets": "Call,Home,Contacts,Voicemail,*,0,#,dialpad_view",
+  "arms": [
+    {
+      "arm": "full-adaptive",
+      "fixed_stress": null,
+      "actions": 60,
+      "targets_on_screen": 10,
+      "elapsed_s": 47.2,
+      "started_epoch_ms": 1798790889638,
+      "timeline": "results\\exp-02\\joint2027-nominal-3-full-adaptive\\full-adaptive_timeline.json"
+    }
+  ],
+  "finished_utc": "2027-01-01T08:08:57Z"
+}

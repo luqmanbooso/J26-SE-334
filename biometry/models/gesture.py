@@ -2,8 +2,8 @@
 
 A human swipe is not a straight line swept at constant speed. The finger bows
 away from the chord, trembles around its own path, accelerates out of the
-press and brakes into the release — and under frustration it sometimes lets
-go before the gesture is finished. Each of those distortions is produced
+press, runs a little past where it meant to stop and comes back — and under
+frustration it sometimes lets go before the gesture is finished. Each of those distortions is produced
 here, and every one of them scales through the same single coupling term the
 tap models use, so one alpha still moves the whole engine.
 
@@ -42,6 +42,14 @@ class GestureDistortionSynthesizer:
     SENSITIVITY_RELEASE = 1.00  # chance the drag is let go early
     SENSITIVITY_SPEED = 0.60    # duration shortens with haste (same weight as taps)
 
+    SENSITIVITY_OVERSHOOT = 1.00  # how far it runs past the end
+
+    # Overshoot: the finger passes its goal and corrects back, as fast reaches
+    # do. Its size and the share of the time spent getting there are assumptions.
+    OVERSHOOT_SIGMA_FRACTION = 0.03  # spread as a fraction of chord length, at rest
+    OVERSHOOT_MAX = 0.25             # never more than this much of the chord
+    OVERSHOOT_TURN = 0.80            # share of the duration before turning back
+
     BOW_SIGMA_FRACTION = 0.04       # bow spread as a fraction of chord length, at rest
     TREMOR_MM = 0.25                # per-point lateral shake at rest
     P_EARLY_RELEASE_BASE = 0.03     # chance per drag at rest
@@ -56,6 +64,24 @@ class GestureDistortionSynthesizer:
         self.px_per_mm = px_per_mm
         self.coupling = coupling if coupling is not None else StressCoupling()
         self.rng = rng if rng is not None else np.random.default_rng()
+        # A child generator, so older seeds keep their endpoints and bows.
+        self._overshoot_rng = self.rng.spawn(1)[0]
+
+    def _overshoot(self, stress):
+        """How far past the end the finger runs, as a fraction of the chord."""
+        sigma = (self.OVERSHOOT_SIGMA_FRACTION
+                 * self.coupling.factor(stress, self.SENSITIVITY_OVERSHOOT))
+        return min(self.OVERSHOOT_MAX, abs(float(self._overshoot_rng.normal(0.0, sigma))))
+
+    def _progress(self, tau, reach, overshoot):
+        """Fraction of the chord covered at time fraction tau: a minimum-jerk
+        reach, then a second, smaller one back from the overshoot."""
+        if overshoot <= 0.0:
+            return _min_jerk(tau) * reach
+        turn = self.OVERSHOOT_TURN
+        if tau <= turn:
+            return _min_jerk(tau / turn) * (reach + overshoot)
+        return reach + overshoot * (1.0 - _min_jerk((tau - turn) / (1.0 - turn)))
 
     def _endpoint(self, x, y, stress):
         """Scatter a free-space endpoint by the absolute imprecision floor.
@@ -98,6 +124,11 @@ class GestureDistortionSynthesizer:
         released_early = bool(self.rng.random() < p_release)
         lo, hi = self.EARLY_RELEASE_SPAN
         release_fraction = float(self.rng.uniform(lo, hi)) if released_early else 1.0
+        # A finger that let go early never got as far as overshooting. Drawn
+        # either way, so one early release does not shift the later swipes.
+        overshoot = self._overshoot(stress)
+        if released_early:
+            overshoot = 0.0
 
         if duration_s is None:
             median = (self.BASE_DURATION_S
@@ -112,7 +143,7 @@ class GestureDistortionSynthesizer:
         path = []
         for i in range(self.N_POINTS):
             tau = i / (self.N_POINTS - 1)
-            s = _min_jerk(tau) * release_fraction
+            s = self._progress(tau, release_fraction, overshoot)
             # Quadratic Bezier point at parameter s.
             px = (1 - s) ** 2 * sx + 2 * (1 - s) * s * cx + s ** 2 * ex
             py = (1 - s) ** 2 * sy + 2 * (1 - s) * s * cy + s ** 2 * ey
@@ -133,5 +164,6 @@ class GestureDistortionSynthesizer:
             "released_early": released_early,
             "release_fraction": round(release_fraction, 4),
             "bow_px": round(bow, 2),
+            "overshoot_fraction": round(overshoot, 4),
             "stress": stress,
         }

@@ -1,4 +1,5 @@
 import os
+import re
 import shlex
 import shutil
 import socket
@@ -24,7 +25,8 @@ class ADBClient:
     """Robust ADB interface with hardware execution and virtual device simulation fallback."""
 
     def __init__(self, device_id: Optional[str] = None, force_simulation: bool = False):
-        self.device_id = device_id
+        # ANDROID_SERIAL is adb's own way to choose a device when several are attached.
+        self.device_id = device_id or os.environ.get("ANDROID_SERIAL") or None
         self.force_simulation = force_simulation
         self.is_simulated = False
         self.simulated_device_name = "Google Pixel 7 (API 34) [Virtual Emulator]"
@@ -45,14 +47,19 @@ class ADBClient:
         self._shell_lock = threading.Lock()
         self._emu_sock = None
         self._emu_lock = threading.Lock()
-        self._accumulated_latency_ms: float = 0.0
+        # Per thread: the app monitor and interruption schedule issue adb commands of their own,
+        # which must not be counted as the latency of an injection running on another thread.
+        self._latency = threading.local()
         self._initialize_connection()
 
     def consume_latency_ms(self) -> float:
-        """Returns accumulated ADB execution latency since the last check and resets it."""
-        val = round(self._accumulated_latency_ms, 2)
-        self._accumulated_latency_ms = 0.0
+        """Returns this thread's accumulated ADB execution latency since the last check and resets it."""
+        val = round(getattr(self._latency, "ms", 0.0), 2)
+        self._latency.ms = 0.0
         return val
+
+    def _add_latency(self, t0: float) -> None:
+        self._latency.ms = getattr(self._latency, "ms", 0.0) + (time.perf_counter() - t0) * 1000.0
 
     @staticmethod
     def _resolve_adb_binary() -> str:
@@ -95,6 +102,10 @@ class ADBClient:
             if res.returncode == 0:
                 lines = [d.strip() for d in res.stdout.splitlines() if d.strip() and not d.startswith("List of")]
                 active_devices = [l for l in lines if "\tdevice" in l]
+                serials = [l.split("\t")[0] for l in active_devices]
+                if self.device_id and self.device_id not in serials:
+                    self._enable_simulation(f"Requested device {self.device_id} is not attached (attached: {serials}).")
+                    return
                 if active_devices:
                     target = active_devices[0].split("\t")[0]
                     self.device_id = self.device_id or target
@@ -111,6 +122,21 @@ class ADBClient:
 
     def connect(self, device_id: Optional[str] = None) -> bool:
         """Explicitly switch or re-evaluate live ADB connection to given device."""
+        # Close any stale persistent shell/emulator sockets from a previous target
+        with self._shell_lock:
+            if self._shell_proc is not None:
+                try:
+                    self._shell_proc.kill()
+                except Exception:
+                    pass
+                self._shell_proc = None
+        with self._emu_lock:
+            if self._emu_sock is not None:
+                try:
+                    self._emu_sock.close()
+                except Exception:
+                    pass
+                self._emu_sock = None
         if device_id:
             self.device_id = device_id
         self.is_simulated = False
@@ -178,7 +204,7 @@ class ADBClient:
                 print(f"[ADB Warning] Command failed '{cmd}': {e}")
                 return ""
         finally:
-            self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
+            self._add_latency(t0)
 
     def _ensure_persistent_shell(self):
         """Returns an active persistent `adb -s <serial> shell` process for sub-20ms dispatch."""
@@ -200,8 +226,14 @@ class ADBClient:
         self._shell_proc = subprocess.Popen(argv, **kwargs)
         return self._shell_proc
 
-    def run_shell(self, shell_cmd: str) -> str:
-        """Executes an 'adb shell' command via fast persistent pipe with AdbDevice fallback."""
+    # Longest C1 command is a 40 s Monkey segment; anything beyond this is a hung device.
+    SHELL_TIMEOUT_SEC = 120.0
+
+    def run_shell(self, shell_cmd: str, timeout: Optional[float] = None) -> str:
+        """Executes an 'adb shell' command via fast persistent pipe with AdbDevice fallback.
+
+        A command that exceeds `timeout` is abandoned and returns "": it is not run a second time.
+        """
         t0 = time.perf_counter()
         self.command_history.append(f"adb shell {shell_cmd}")
         try:
@@ -217,14 +249,28 @@ class ADBClient:
             if "pytest" not in sys.modules and not os.environ.get("PYTEST_CURRENT_TEST"):
                 marker = f"__HRT_{int(time.perf_counter() * 1e6)}__"
                 with self._shell_lock:
+                    timed_out = threading.Event()
+                    watchdog = None
                     try:
                         proc = self._ensure_persistent_shell()
+
+                        # readline() blocks, so a deadline checked between lines cannot stop a
+                        # silent hang; killing the shell from a timer unblocks it with EOF.
+                        def _abort(p=proc):
+                            timed_out.set()
+                            p.kill()
+
+                        watchdog = threading.Timer(timeout or self.SHELL_TIMEOUT_SEC, _abort)
+                        watchdog.daemon = True
+                        watchdog.start()
                         assert proc.stdin is not None and proc.stdout is not None
-                        proc.stdin.write(f"{shell_cmd}; echo {marker}\n")
+                        # Marker on its own line: valid after any command, including ones
+                        # ending in '&' or ';' ("cmd &; echo" is a syntax error that used to
+                        # stall the pipe for the 8 s deadline and drop the command).
+                        proc.stdin.write(f"{shell_cmd}\necho {marker}\n")
                         proc.stdin.flush()
                         out_lines: List[str] = []
-                        deadline = time.monotonic() + 8.0
-                        while time.monotonic() < deadline:
+                        while True:
                             ln = proc.stdout.readline()
                             if not ln:
                                 raise RuntimeError("persistent shell EOF")
@@ -241,6 +287,13 @@ class ADBClient:
                         except Exception:
                             pass
                         self._shell_proc = None
+                        if timed_out.is_set():
+                            print(f"[ADB Warning] Command timed out after "
+                                  f"{timeout or self.SHELL_TIMEOUT_SEC:g}s: shell {shell_cmd}")
+                            return ""
+                    finally:
+                        if watchdog is not None:
+                            watchdog.cancel()
 
             try:
                 res = self._device.run("shell", shell_cmd, timeout=12)
@@ -254,15 +307,26 @@ class ADBClient:
                 print(f"[ADB Warning] Command failed 'shell {shell_cmd}': {e}")
                 return ""
         finally:
-            self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
+            self._add_latency(t0)
+
+    @staticmethod
+    def is_emulator_serial(dev_id: Optional[str]) -> bool:
+        """Returns True for emulator serials including TCP-bridged 127.0.0.1:5555 / localhost:5555."""
+        if not dev_id:
+            return True
+        s = str(dev_id).strip()
+        return s.startswith("emulator-") or s in ("127.0.0.1:5555", "localhost:5555")
 
     def _send_tcp_emu_cmd(self, emu_cmd: str) -> Optional[str]:
         """Dispatches an emulator console command over persistent TCP socket (<15ms latency)."""
         dev_id = self.device_id or "emulator-5554"
-        if not dev_id.startswith("emulator-"):
+        if not self.is_emulator_serial(dev_id):
             return None
         try:
-            port = int(dev_id.split("-")[1])
+            if str(dev_id) in ("127.0.0.1:5555", "localhost:5555"):
+                port = 5554
+            else:
+                port = int(str(dev_id).split("-")[1])
         except Exception:
             return None
 
@@ -343,7 +407,7 @@ class ADBClient:
                 print(f"[ADB Warning] Command failed 'emu {emu_cmd}': {e}")
                 return ""
         finally:
-            self._accumulated_latency_ms += (time.perf_counter() - t0) * 1000.0
+            self._add_latency(t0)
 
     def _handle_simulated_cmd(self, cmd: str) -> str:
         """Emulates realistic responses for common Android shell & emulator commands."""
@@ -447,6 +511,17 @@ class ADBClient:
                 "size_mb": file_size_mb
             }
 
+    @staticmethod
+    def keep_rotation_lock(shell_cmd: str) -> str:
+        """Wraps a `monkey` command so the rotation lock survives it.
+
+        Monkey always re-enables auto-rotate (and rewrites user_rotation) when it exits, which
+        silently undid an injected landscape orientation and changed the phone owner's setting.
+        """
+        return ("R=$(settings get system accelerometer_rotation); U=$(settings get system user_rotation); "
+                f'{shell_cmd}; if [ "$R" = 0 ]; then settings put system accelerometer_rotation 0; '
+                'settings put system user_rotation "$U"; fi')
+
     def launch_app(self, package_name: str) -> Dict[str, Any]:
         """Launches target app package via Android monkey launcher intent."""
         if self.is_simulated:
@@ -456,13 +531,57 @@ class ADBClient:
                 "message": f"Simulated process start for '{package_name}'."
             }
 
-        cmd = f"shell monkey -p {package_name} -c android.intent.category.LAUNCHER 1"
-        res = self.run_cmd(cmd)
+        res = self.run_shell(self.keep_rotation_lock(
+            f"monkey -p {package_name} -c android.intent.category.LAUNCHER 1"))
         return {
             "success": "Events injected: 1" in res or "No activities" not in res,
             "package_name": package_name,
             "message": res
         }
+
+    def _read_live_state(self) -> Dict[str, Any]:
+        """Reads battery, network, theme, rotation and locale from the real device in one shell call.
+
+        Live mode used to return the simulator's placeholder dict (100% battery, Mountain View
+        GPS) whatever the device was doing. Fields that cannot be read are left out, not guessed.
+        """
+        sep = "__HRT_SEP__"
+        out = self.run_shell(
+            f"dumpsys battery; echo {sep}; settings get global airplane_mode_on; echo {sep}; "
+            f"cmd uimode night; echo {sep}; settings get system user_rotation; echo {sep}; "
+            f"cmd locale get-device-locale 2>/dev/null; echo {sep}; settings get system font_scale"
+        )
+        parts = [p.strip() for p in (out or "").split(sep)]
+        while len(parts) < 6:
+            parts.append("")
+        battery, airplane, night, rotation, locale, font = parts[:6]
+        state: Dict[str, Any] = {"source": "device"}
+
+        def _field(name: str) -> Optional[str]:
+            m = re.search(rf"^\s*{name}:\s*(\S+)", battery, re.MULTILINE)
+            return m.group(1) if m else None
+
+        level, temp = _field("level"), _field("temperature")
+        if level and level.isdigit():
+            state["battery_level"] = int(level)
+        if temp and temp.lstrip("-").isdigit():
+            state["battery_temp"] = int(temp)
+        plugged = [_field(f"{k} powered") for k in ("AC", "USB", "Wireless")]
+        if any(v is not None for v in plugged):
+            state["battery_unplugged"] = not any(v == "true" for v in plugged)
+        if airplane in ("0", "1"):
+            state["network_mode"] = "offline" if airplane == "1" else "online"
+        if "Night mode:" in night:
+            state["dark_mode"] = night.split(":", 1)[1].strip() == "yes"
+        if rotation.isdigit():
+            state["orientation"] = int(rotation)
+        if locale and " " not in locale:
+            state["locale"] = locale
+        try:
+            state["font_scale"] = float(font)
+        except ValueError:
+            pass
+        return state
 
     def get_device_info(self) -> Dict[str, Any]:
         """Returns live device status metadata."""
@@ -478,7 +597,7 @@ class ADBClient:
                 "device_id": self.device_id,
                 "is_simulated": False,
                 "target_model": model_str,
-                "state": self.simulated_state
+                "state": self._read_live_state(),
             }
 
         return {

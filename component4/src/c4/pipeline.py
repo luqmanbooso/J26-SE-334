@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import json
+import logging
 import re
 import struct
+import urllib.error
 from pathlib import Path
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from c4.c3_interface.client import C3Client
 from c4.c3_interface.live_client import C3LiveClient
@@ -24,6 +26,8 @@ from c4.schemas import EventSource, FailureJourney, journey_to_document
 from c4.journeys.export import load_hint_rules
 from c4.sessionization.service import SessionizationService
 from c4.synthesis.service import SynthesisResult, SynthesisService
+
+logger = logging.getLogger(__name__)
 
 
 class PipelineRecord(BaseModel):
@@ -175,17 +179,22 @@ class Pipeline:
             c3_verdict = result.c3_verdict
             c3_status = result.c3_status
             failure_verdict = None
+            c3_strict_failure = False
             if execution.failure is not None:
                 handoff = self._c3_execution_handoff(
                     journey, execution, root / safe_id
                 )
-                if handoff is not None:
+                if handoff is None:
+                    c3_verdict = None
+                    c3_status = "no_evidence"
+                else:
                     c3_verdict, c3_status = handoff
                     # Only a verdict for the failure screen may block a repair; the
                     # one from synthesis describes a different screen.
                     failure_verdict = c3_verdict if c3_status == "used" else None
-                    if self.c3_strict and c3_status in {"unavailable", "invalid"}:
-                        record_status = "error"
+                if self.c3_strict and c3_status != "used":
+                    record_status = "error"
+                    c3_strict_failure = True
             baseline_store = getattr(self.healer, "baseline_store", None)
             if (
                 capture_baseline
@@ -199,6 +208,7 @@ class Pipeline:
                 self.healer is not None
                 and execution.failure is not None
                 and execution.failure.kind is FailureKind.LOCATOR_NOT_FOUND
+                and not c3_strict_failure
             ):
                 healing = self.healer.heal_and_rerun(
                     result,
@@ -251,23 +261,39 @@ class Pipeline:
             return None
         try:
             width, height = _png_dimensions(screenshot_path)
+            hierarchy_xml = hierarchy_path.read_text(encoding="utf-8")
+        except ValueError as error:
+            logger.warning("C3 failure evidence is invalid: %s", type(error).__name__)
+            return None, "invalid"
+        except (OSError, UnicodeError) as error:
+            logger.warning("C3 failure evidence is unavailable: %s", type(error).__name__)
+            return None, "unavailable"
+        try:
             verdict = client.get_verdict(
                 journey.session_id,
                 journey.failure,
                 journey,
-                hierarchy_xml=hierarchy_path.read_text(encoding="utf-8"),
+                hierarchy_xml=hierarchy_xml,
                 screenshot_path=str(screenshot_path),
                 screenshot_width=width,
                 screenshot_height=height,
             )
-        except Exception:
-            return None
+            verdict = normalize_verdict(verdict)
+        except ValidationError as error:
+            logger.warning("C3 returned an invalid failure verdict: %s", type(error).__name__)
+            return None, "invalid"
+        except (OSError, TimeoutError, urllib.error.URLError, json.JSONDecodeError) as error:
+            logger.warning("C3 failure verdict is unavailable: %s", type(error).__name__)
+            return None, "unavailable"
         status = getattr(client, "last_status", "used")
+        if status not in {"used", "unavailable", "invalid", "no_evidence"}:
+            logger.warning("C3 returned an invalid status: %s", status)
+            return None, "invalid"
         (run_dir / "c3_verdict.json").write_text(
             json.dumps(verdict.model_dump(mode="json"), indent=2, sort_keys=True),
             encoding="utf-8",
         )
-        return normalize_verdict(verdict), status
+        return verdict, status
 
 
 def _safe_name(value: str) -> str:

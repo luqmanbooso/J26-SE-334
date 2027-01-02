@@ -1,10 +1,11 @@
 import time
 from orchestrator import PerturbationOrchestrator
 
-def run_themis_benchmark_test(package_name="com.themis.benchmark.ecommerce"):
-    """Demonstrates Component 1 stress injection against a Themis benchmark app flow."""
+def run_themis_benchmark_test(package_name="com.android.settings"):
+    """Demo of step-synchronised stress injection. It uses no Themis benchmark app or bug: that
+    dataset has not been acquired (the file name is historical)."""
     print("=" * 80)
-    print("  THEMIS BENCHMARK ROBUSTNESS TEST: ENVIRONMENTAL PERTURBATION SUITE")
+    print("  STEP-SYNCHRONISED ENVIRONMENTAL PERTURBATION DEMO")
     print(f"  Target Application: {package_name}")
     print("=" * 80)
 
@@ -78,7 +79,7 @@ def run_themis_benchmark_test(package_name="com.themis.benchmark.ecommerce"):
     finally:
         print("\n[Step 5] Reverting environment back to baseline nominal state...")
         orchestrator.reset_all()
-        print("\n[+] Themis benchmark test run complete.")
+        print("\n[+] Step-synchronised demo complete.")
 
 if __name__ == "__main__":
     run_themis_benchmark_test()

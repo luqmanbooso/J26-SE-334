@@ -1,0 +1,177 @@
+{
+ "sdk": "30",
+ "sessions_per_app": 4,
+ "engine_sha": "bed1f823ef4b041a9a619a642f4f67bd94e3b56ad04db32710a0b766334b1bdb",
+ "apps": {
+  "APhotoManager-0.6.4.180314-debug-#116.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ActivityDiary-1.1.8-debug-#118.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ActivityDiary-1.4.0-debug-#285.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AmazeFileManager-3.2.1-#1232.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AmazeFileManager-3.3.2-#1558.apk": {
+   "installed": true,
+   "sessions_with_crash": 2
+  },
+  "AmazeFileManager-3.3.2-#1796.apk": {
+   "installed": true,
+   "sessions_with_crash": 2
+  },
+  "AmazeFileManager-3.3.2-#3304.apk": {
+   "installed": true,
+   "sessions_with_crash": 2
+  },
+  "AmazeFileManager-3.6.1-#2647.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AmazeFileManager-3.6.1-#2736.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AmazeFileManager-3.6.7-#3207.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AmazeFileManager-3.7.0-#3333.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.15.6-#10545.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.15alpha17-#7934.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.15alpha39-#8460.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.16alpha2-#9164.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.16alpha33-#9914.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.16alpha48-#11280.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.16alpha54-#10687.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.16alpha58-#10840.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-2.16alpha67-debug-#11586.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.10beta3-#6145.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.6beta6-#4200.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.7beta1-#4451.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.9-#4977.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.9.1-#5638.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.9.4-#5756.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-2.9alpha4-#4707.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AnkiDroid-debug-v2.6beta6-#4200.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "AntennaPod-2.4.0-#5636.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "markor-0.3.9-#264.apk": {
+   "installed": true,
+   "sessions_with_crash": 2
+  },
+  "markor-2.6.0-#1329.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "markor-2.8.5-#1698.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "myExpenses-r454-debug-#825.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "Omni-Notes-5.4.0-debug-#377.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "Omni-Notes-6.1.0-#745.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "Phonograph-0.15.0-#112.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "Scarlet-Notes-6.9.5-#114.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "and-bible-3.0.286-#261.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "and-bible-build-309-#375.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "and-bible-build-327-#480.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "and-bible-build-369-#697.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "and-bible-build-377-#703.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  }
+ },
+ "crashes": [],
+ "first_session": 4
+}

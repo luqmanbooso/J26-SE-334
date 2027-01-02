@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "HostOverhead": {
+      "properties": {
+        "cpu_percent": {
+          "title": "Cpu Percent",
+          "type": "number"
+        },
+        "process_mem_percent": {
+          "title": "Process Mem Percent",
+          "type": "number"
+        },
+        "mem_percent": {
+          "description": "Memory use of the whole host, not of C1.",
+          "title": "Mem Percent",
+          "type": "number"
+        },
+        "compliant": {
+          "title": "Compliant",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "cpu_percent",
+        "process_mem_percent",
+        "mem_percent",
+        "compliant"
+      ],
+      "title": "HostOverhead",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One timestamped entry of the environment timeline.",
+  "properties": {
+    "schema_version": {
+      "const": "c1.event/1",
+      "default": "c1.event/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "epoch_ms": {
+      "description": "Host clock, milliseconds since the Unix epoch.",
+      "title": "Epoch Ms",
+      "type": "integer"
+    },
+    "timestamp": {
+      "description": "Same instant, ISO 8601 local time.",
+      "title": "Timestamp",
+      "type": "string"
+    },
+    "category": {
+      "description": "Stressor family and kind, e.g. NETWORK_LATENCY, SYSTEM_CPU, APP_TELEMETRY.",
+      "title": "Category",
+      "type": "string"
+    },
+    "action": {
+      "title": "Action",
+      "type": "string"
+    },
+    "parameters": {
+      "additionalProperties": true,
+      "title": "Parameters",
+      "type": "object"
+    },
+    "status": {
+      "description": "APPLIED, FAILED, FAILED_AT_MODEM, OBSERVED or FAILURE_SIGNAL.",
+      "title": "Status",
+      "type": "string"
+    },
+    "injection_latency_ms": {
+      "title": "Injection Latency Ms",
+      "type": "number"
+    },
+    "latency_compliant": {
+      "title": "Latency Compliant",
+      "type": "boolean"
+    },
+    "host_overhead": {
+      "$ref": "#/$defs/HostOverhead"
+    },
+    "telemetry": {
+      "additionalProperties": true,
+      "default": {},
+      "title": "Telemetry",
+      "type": "object"
+    }
+  },
+  "required": [
+    "epoch_ms",
+    "timestamp",
+    "category",
+    "action",
+    "parameters",
+    "status",
+    "injection_latency_ms",
+    "latency_compliant",
+    "host_overhead"
+  ],
+  "title": "PerturbationEvent",
+  "type": "object"
+}

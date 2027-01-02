@@ -35,7 +35,9 @@ SYSTEM_PREFIXES = ("com.android.", "android:", "android.")
 
 CSV_FIELDS = (
     "pair", "package", "source", "source_commit", "target", "target_commit", "steps", "system_steps_removed",
+    "source_compatibility_status", "target_compatibility_status",
     "source_status", "source_failure", "target_status", "target_failure", "failed_step",
+    "source_failure_category", "target_failure_category",
     "heal_status", "healed_locator", "heal_baseline", "heal_without_baseline", "final_status",
 )
 
@@ -85,6 +87,16 @@ def survey_apk(adb: str, serial: str | None, package: str, apk: Path, settle_sec
     if COMPATIBILITY_DIALOG in focus:
         return "blocked: Android shows an older-version compatibility dialog on every launch"
     return "ok"
+
+
+def survey_release(adb: str, serial: str | None, package: str, apk: Path) -> str:
+    """Return an explicit survey status even when the APK or device cannot be checked."""
+    if not apk.is_file():
+        return "apk missing"
+    try:
+        return survey_apk(adb, serial, package, apk)
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return f"survey failed: {type(error).__name__}"
 
 
 def without_system_steps(journey: Any, package: str) -> tuple[Any, int]:
@@ -146,12 +158,16 @@ def run_pair(
     embedder_name: str,
     embedder: Any,
     execution_factory: Any = ExecutionService,
+    source_compatibility_status: str = "not surveyed",
+    target_compatibility_status: str = "not surveyed",
 ) -> dict[str, Any]:
     package = source["app_package"]
     pair = f"{source['trace_id']}->{target['trace_id']}"
     row: dict[str, Any] = {field: "" for field in CSV_FIELDS}
     row.update(pair=pair, package=package, source=source["trace_id"], source_commit=source["app_version"][:8],
-               target=target["trace_id"], target_commit=target["app_version"][:8])
+               target=target["trace_id"], target_commit=target["app_version"][:8],
+               source_compatibility_status=source_compatibility_status,
+               target_compatibility_status=target_compatibility_status)
     source_target = apk_target(base, package, apk_root / source["app_apk"])
     target_target = apk_target(base, package, apk_root / target["app_apk"])
     journey, removed = without_system_steps(journey, package)
@@ -168,6 +184,7 @@ def run_pair(
     row["source_status"] = first.status.value
     if first.status is not ExecutionStatus.PASSED:
         row["source_failure"] = _failure_text(first)
+        row["source_failure_category"] = _execution_failure_category(first)
         row["final_status"] = "source release does not pass"
         return row
     test_id = pair.replace("->", "_to_")
@@ -180,6 +197,10 @@ def run_pair(
     if second.failure is not None:
         row["target_failure"] = second.failure.kind.value
         row["failed_step"] = "" if second.failure.step_index is None else second.failure.step_index
+        row["target_failure_category"] = _execution_failure_category(second)
+    elif second.status is not ExecutionStatus.PASSED:
+        row["target_failure"] = _failure_text(second)
+        row["target_failure_category"] = _execution_failure_category(second)
     if second.status is ExecutionStatus.PASSED:
         row["final_status"] = "passes unchanged on the other release"
         return row
@@ -206,17 +227,117 @@ def run_pair(
 def summarize(rows: list[dict[str, Any]]) -> dict[str, Any]:
     ran = [r for r in rows if r["source_status"] == "passed"]
     broke = [r for r in ran if r["target_failure"] == FailureKind.LOCATOR_NOT_FOUND.value]
+    source_infrastructure_failures = sum(
+        row.get("source_failure_category") == "infrastructure" for row in rows
+    )
+    target_infrastructure_failures = sum(
+        row.get("target_failure_category") == "infrastructure" for row in ran
+    )
     return {
         "pairs": len(rows),
         "source_passes": len(ran),
         "pass_unchanged": sum(r["final_status"].startswith("passes unchanged") for r in ran),
         "locator_failures": len(broke),
-        "other_failures": sum(r["target_status"] not in ("passed", "") and r not in broke for r in ran),
+        "source_infrastructure_failures": source_infrastructure_failures,
+        "target_infrastructure_failures": target_infrastructure_failures,
+        "runtime_infrastructure_failures": (
+            source_infrastructure_failures + target_infrastructure_failures
+        ),
+        "other_failures": sum(
+            r["target_status"] not in ("passed", "")
+            and r not in broke
+            and r.get("target_failure_category") != "infrastructure"
+            for r in ran
+        ),
         "healed_and_verified": sum(r["final_status"] == "passed_after_healing" for r in broke),
         "refused": sum(r["final_status"] == "refused" for r in broke),
         "failed_after_healing": sum(r["final_status"] == "failed_after_healing" for r in broke),
         "healed_without_baseline": sum(r["heal_without_baseline"] == "healed" for r in broke),
     }
+
+
+def summarize_compatibility(
+    traces: list[dict[str, Any]],
+    compatible: dict[str, str],
+    pairs: list[tuple[dict[str, Any], dict[str, Any]]],
+) -> dict[str, Any]:
+    """Report surveyed APK compatibility separately from healing outcomes."""
+    releases = []
+    for trace in traces:
+        trace_id = str(trace["trace_id"])
+        key = trace_id.removeprefix("andror2-")
+        status = compatible.get(key, "not surveyed")
+        releases.append(
+            {
+                "trace_id": trace_id,
+                "package": trace.get("app_package", ""),
+                "version": trace.get("app_version", ""),
+                "apk": trace.get("app_apk", ""),
+                "survey_status": status,
+                "compatibility_category": _compatibility_category(status),
+            }
+        )
+    status_counts: dict[str, int] = {}
+    category_counts: dict[str, int] = {}
+    for release in releases:
+        status = release["survey_status"]
+        category = release["compatibility_category"]
+        status_counts[status] = status_counts.get(status, 0) + 1
+        category_counts[category] = category_counts.get(category, 0) + 1
+    selected_releases = {
+        trace["trace_id"]
+        for pair in pairs
+        for trace in pair
+    }
+    return {
+        "release_count": len(releases),
+        "surveyed_release_count": sum(
+            release["compatibility_category"] != "not_surveyed"
+            for release in releases
+        ),
+        "compatible_release_count": category_counts.get("compatible", 0),
+        "excluded_release_count": sum(
+            release["compatibility_category"] != "compatible"
+            for release in releases
+        ),
+        "status_counts": dict(sorted(status_counts.items())),
+        "category_counts": dict(sorted(category_counts.items())),
+        "excluded_releases": [
+            release for release in releases
+            if release["compatibility_category"] != "compatible"
+        ],
+        "selected_pair_count": len(pairs),
+        "selected_release_count": len(selected_releases),
+    }
+
+
+def _compatibility_category(status: str) -> str:
+    normalized = status.strip().lower()
+    if normalized == "ok":
+        return "compatible"
+    if normalized == "not surveyed":
+        return "not_surveyed"
+    if normalized == "apk missing":
+        return "missing_apk"
+    if normalized.startswith("install failed:"):
+        return "install_incompatible"
+    if normalized.startswith("launch failed:"):
+        return "launch_incompatible"
+    if normalized.startswith("blocked:"):
+        return "device_blocked"
+    return "survey_failure"
+
+
+def _execution_failure_category(result: Any) -> str:
+    if result.failure is not None:
+        if result.failure.kind is FailureKind.INFRASTRUCTURE:
+            return "infrastructure"
+        if result.failure.kind is FailureKind.LOCATOR_NOT_FOUND:
+            return "locator"
+        return result.failure.kind.value
+    if result.status is not ExecutionStatus.PASSED:
+        return "execution_error"
+    return ""
 
 
 def _failure_text(result: Any) -> str:
@@ -258,7 +379,12 @@ def main(argv: list[str] | None = None) -> int:
         for trace in traces:
             key = trace["trace_id"].removeprefix("andror2-")
             apk = Path(args.apk_root) / trace["app_apk"]
-            results[key] = survey_apk(base.adb_path, base.udid, trace["app_package"], apk) if apk.is_file() else "apk missing"
+            results[key] = survey_release(
+                base.adb_path,
+                base.udid,
+                trace["app_package"],
+                apk,
+            )
             print(f"{key}: {results[key]}", flush=True)
         Path(args.out).write_text(json.dumps(results, indent=2, sort_keys=True) + "\n", encoding="utf-8")
         return 0
@@ -268,8 +394,18 @@ def main(argv: list[str] | None = None) -> int:
     from evaluation.run_synthesis_eval import collect_journeys
 
     compat = json.loads(Path(args.compat).read_text(encoding="utf-8"))
+    if not isinstance(compat, dict) or not all(
+        isinstance(key, str) and isinstance(status, str)
+        for key, status in compat.items()
+    ):
+        raise ValueError("compatibility survey must map release ids to status strings")
     pairs = select_pairs(traces, compat, max_steps=args.max_steps, per_app=args.per_app)
     pairs = pairs[: args.limit] if args.limit else pairs
+    compatibility = summarize_compatibility(traces, compat, pairs)
+    runs_dir = Path(args.runs_dir)
+    runs_dir.mkdir(parents=True, exist_ok=True)
+    rows = []
+    _write(runs_dir, rows, compatibility)
     journeys = {j.session_id: j for j in collect_journeys(Path(args.traces).parent, source="trace", max_actions=30)}
     if args.embedder == "sbert":
         from c4.healing.semantic import SentenceBertEmbedder
@@ -278,27 +414,55 @@ def main(argv: list[str] | None = None) -> int:
         embedder = LexicalEmbedder()
     llm = OllamaQwenClient(model=args.model, timeout_seconds=300.0, num_predict=2048)
     synthesis = SynthesisService(llm, target=base, use_c3=False)
-    runs_dir = Path(args.runs_dir)
-    runs_dir.mkdir(parents=True, exist_ok=True)
-    rows = []
     for source, target in pairs:
         print(f"{source['trace_id']} -> {target['trace_id']}", flush=True)
-        rows.append(run_pair(source, target, journeys[source["trace_id"]], synthesis=synthesis, base=base,
-                             apk_root=Path(args.apk_root), runs_dir=runs_dir,
-                             embedder_name=args.embedder, embedder=embedder))
+        rows.append(
+            run_pair(
+                source,
+                target,
+                journeys[source["trace_id"]],
+                synthesis=synthesis,
+                base=base,
+                apk_root=Path(args.apk_root),
+                runs_dir=runs_dir,
+                embedder_name=args.embedder,
+                embedder=embedder,
+                source_compatibility_status=compat.get(
+                    source["trace_id"].removeprefix("andror2-"), "not surveyed"
+                ),
+                target_compatibility_status=compat.get(
+                    target["trace_id"].removeprefix("andror2-"), "not surveyed"
+                ),
+            )
+        )
         print("   ", rows[-1]["final_status"], flush=True)
-        _write(runs_dir, rows)  # after every pair, so a long run keeps what it has finished
-    print(json.dumps(summarize(rows), indent=2))
+        _write(runs_dir, rows, compatibility)  # persist each completed pair
+    summary = summarize(rows)
+    summary["compatibility"] = compatibility
+    print(json.dumps(summary, indent=2))
     return 0
 
 
-def _write(runs_dir: Path, rows: list[dict[str, Any]]) -> None:
+def _write(
+    runs_dir: Path,
+    rows: list[dict[str, Any]],
+    compatibility: dict[str, Any] | None = None,
+) -> None:
     with (runs_dir / "results.csv").open("w", encoding="utf-8", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=CSV_FIELDS)
         writer.writeheader()
         writer.writerows(rows)
+    summary = summarize(rows)
+    if compatibility is not None:
+        summary["compatibility"] = compatibility
+        (runs_dir / "compatibility_summary.json").write_text(
+            json.dumps(compatibility, indent=2, sort_keys=True) + "\n",
+            encoding="utf-8",
+        )
     (runs_dir / "summary.json").write_text(
-        json.dumps(summarize(rows), indent=2, sort_keys=True) + "\n", encoding="utf-8")
+        json.dumps(summary, indent=2, sort_keys=True) + "\n",
+        encoding="utf-8",
+    )
 
 
 if __name__ == "__main__":

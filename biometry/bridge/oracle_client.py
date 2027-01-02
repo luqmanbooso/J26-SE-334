@@ -1,8 +1,8 @@
 """C2's side of IF-C2-to-C3: the action-complete trigger.
 
 C3's oracle exposes `POST /api/oracle/trigger` (202, enqueued) and captures
-the screen when a trigger arrives. Two timing rules make that capture worth
-having, both enforced here rather than hoped for:
+the screen when a trigger arrives. Three timing rules make that capture worth
+having, all enforced here rather than hoped for:
 
 1. **Injection must be complete.** The controller calls the notifier only
    after the dispatcher has returned — `input swipe` blocks for the gesture's
@@ -14,12 +14,26 @@ having, both enforced here rather than hoped for:
    The notifier waits `settle_ms` (default 200, per the agreed 150-250 band)
    before posting, so C3 photographs the resting frame.
 
+3. **C2 waits for the capture.** C3 answers once it has the screenshot and the
+   hierarchy, and reading a hierarchy takes seconds on a slow device (4.4 s on a
+   busy emulator). Giving up earlier would count a delivered trigger as failed,
+   and the next touch would change the screen under C3's capture.
+
 A capture is telemetry, not control flow: a dead or absent oracle must never
 break the engine's loop, so failures are counted and reported, not raised.
 """
 import json
 import time
 import urllib.request
+from datetime import datetime
+
+from engine.controller import SCHEMA_VERSION
+
+
+def new_session_id(name):
+    """A session name no earlier run has used. C3 answers a repeated action id
+    with the old capture, so a second run under the same name gets none."""
+    return "{}-{}".format(name, datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
 
 
 class OracleNotifier:
@@ -27,7 +41,7 @@ class OracleNotifier:
 
     def __init__(self, base_url, session_id="live_session", settle_ms=200.0,
                  timeout_s=10.0, sleep=time.sleep, device_serial=None,
-                 app_package=None, include_observation=False):
+                 app_package=None):
         self.url = base_url.rstrip("/") + "/api/oracle/trigger"
         self.session_id = session_id
         self.settle_ms = settle_ms
@@ -35,7 +49,6 @@ class OracleNotifier:
         self.sleep = sleep
         self.device_serial = device_serial
         self.app_package = app_package
-        self.include_observation = include_observation
         self.sent = 0
         self.failed = 0
         self._action_seq = 0
@@ -43,16 +56,6 @@ class OracleNotifier:
     def __call__(self, record):
         """Notify C3 that one action (tap, burst or gesture) has completed."""
         self._action_seq += 1
-        completed_epoch_ms = getattr(record, "action_completed_epoch_ms", None)
-        if completed_epoch_ms is None:
-            completed_epoch_ms = int(time.time() * 1000)
-        started_epoch_ms = getattr(record, "action_started_epoch_ms", None)
-        if started_epoch_ms is None:
-            dur_ms = int(round(
-                ((getattr(record, "delay_s", 0.0) or 0.0) * 1000.0)
-                + (getattr(record, "ui_delay_ms", 0.0) or 0.0)
-            ))
-            started_epoch_ms = max(0, int(completed_epoch_ms) - max(0, dur_ms))
         if self.settle_ms > 0:
             self.sleep(self.settle_ms / 1000.0)
         payload = {
@@ -62,30 +65,22 @@ class OracleNotifier:
             "stress_level": record.stress_s,
             "delay_ms": self.settle_ms,     # the settle this trigger waited
             "device_serial": self.device_serial,
+            "app_package": self.app_package,
+            "action_started_epoch_ms": record.started_epoch_ms,
+            "action_completed_epoch_ms": record.completed_epoch_ms,
+            # FR9's gesture type and final point go in C3's open-ended field, so
+            # C3's format does not have to change.
+            "observation": {
+                "schema_version": SCHEMA_VERSION,
+                "gesture_type": record.gesture,
+                "final_point": dict(zip("xy", record.sent_end)),
+                "hit": record.sent_hit,
+                "repeat_taps": record.rage_taps,
+                "cognitive_state": record.cognitive_state,
+                "app_signal": record.signal,
+                "response_ms": record.response_ms,
+            },
         }
-        if self.app_package:
-            payload["app_package"] = self.app_package
-        if self.include_observation:
-            rage_taps = int(getattr(record, "rage_taps", 0) or 0)
-            gesture_type = getattr(record, "gesture_type", None) or (
-                "rage_burst" if rage_taps > 0 else "tap"
-            )
-            final_point = getattr(record, "final_point", None)
-            if final_point is None and hasattr(record, "x") and hasattr(record, "y"):
-                final_point = [round(float(record.x), 2), round(float(record.y), 2)]
-            payload["action_started_epoch_ms"] = int(started_epoch_ms)
-            payload["action_completed_epoch_ms"] = int(completed_epoch_ms)
-            payload["observation"] = {
-                "gesture_type": gesture_type,
-                "final_point": list(final_point) if final_point is not None else None,
-                "responded": bool(getattr(record, "responded", True)),
-                "ui_delay_ms": getattr(record, "ui_delay_ms", None),
-                "rage_taps": rage_taps,
-                "hit_flag": bool(getattr(record, "hit_flag", True)),
-                "cognitive_state": getattr(record, "cognitive_state", None),
-                "contended": bool(getattr(record, "contended", False)),
-                "error_px": getattr(record, "error_px", None),
-            }
         req = urllib.request.Request(
             self.url, data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST")

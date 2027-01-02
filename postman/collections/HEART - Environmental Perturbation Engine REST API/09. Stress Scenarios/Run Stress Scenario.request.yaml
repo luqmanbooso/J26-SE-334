@@ -1,0 +1,24 @@
+$kind: http-request
+description: Applies the scenario's stressors, explores the app with a seeded Monkey (about 1 minute) and returns what was observed.
+url: "{{baseUrl}}/api/scenarios/{{scenarioId}}/run"
+method: POST
+headers:
+  Content-Type: application/json
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("Status code is 200 OK", function () {
+          pm.response.to.have.status(200);
+      });
+      pm.test("Response has valid JSON format", function () {
+          var data = pm.response.json();
+          pm.expect(data).to.be.an("object");
+      });
+
+      pm.test("Reports an observed outcome", function () {
+          var data = pm.response.json();
+          pm.expect(data.bug_id).to.eql(pm.environment.get("scenarioId"));
+          pm.expect(data.status).to.be.oneOf(["FAILURE_OBSERVED", "NO_FAILURE_OBSERVED", "APP_NOT_INSTALLED", "SIMULATED"]);
+      });
+    language: text/javascript
+order: 2000
