@@ -6,7 +6,7 @@ module.exports = function (L) {
 
   add(H1("Evaluation"));
   add(P(["We ask five questions, one per component and one about two components acting together. ", it("RQ1"), " (C1): do the stressors take effect on an unrooted device, and does step arming place them in the intended step? ", it("RQ2"), " (C2): does the input model reproduce published touch data and the intended stress effects? ", it("RQ3"), " (C1 + C2): when C1 degrades the device, does C2\u2019s adaptive stress respond? ", it("RQ4"), " (C3): how well does the local oracle detect visual defects, and what does fine-tuning add? ", it("RQ5"), " (C4): are generated tests complete, and are locators repaired without false repairs?"]));
-  add(P(["C1, C2 and the joint study ran on a Pixel 9 Pro emulator (Android 16, 4 cores, 3 GB RAM) on a laptop with a Ryzen CPU and an RTX 3050 GPU. C3 was trained and evaluated on the same model of laptop GPU (4 GB). C4\u2019s experiments used an Android 15 emulator and a laptop with a 2 GB GPU, on which the language model ran mostly on the CPU. Each component lead ran their own experiments; C3 and C4 numbers are taken from the leads\u2019 evaluation records."]));
+  add(P(["C1, C2 and the joint study ran on a Pixel 9 Pro emulator (Android 16, 4 cores, 3 GB RAM) on a laptop with a Ryzen CPU and an RTX 3050 GPU. C3 was trained and evaluated on the same model of laptop GPU (4 GB). C4\u2019s experiments used an Android 15 emulator and a laptop with a 2 GB GPU, on which the language model ran mostly on the CPU. Each component lead was responsible for their own experiments; C3 and C4 numbers are taken from the leads\u2019 evaluation records."]));
 
   // ------------------------------------------------------------ RQ1
   add(H2("RQ1: C1 Stressors and Step Arming"));
@@ -77,7 +77,7 @@ module.exports = function (L) {
 
   if (CAMERA) {
     add(H1u("Acknowledgment"));
-    add(P(["We thank our supervisors for their guidance. An AI assistant (Anthropic Claude) was used to help write evaluation scripts and to draft and edit parts of the text; the authors reviewed all content, ran every experiment and take responsibility for the paper."], { noIndent: true }));
+    add(P(["We thank our supervisors for their guidance. An AI assistant (Anthropic Claude) was used to write parts of the C1 engine and the evaluation scripts, to run many of the C1 and joint C1\u2013C2 experiments and analyse their results under the authors\u2019 direction, and to draft and edit parts of the text. The authors reviewed all content and take full responsibility for the paper."], { noIndent: true }));
   }
 
   // ------------------------------------------------------------ abstract (assembled from the same numbers)

@@ -81,10 +81,12 @@ module.exports = function (L) {
   // ============================================================ III. APPROACH
   add(H1("The C1 Perturbation Engine"));
   add(P(["Fig. 1 shows the architecture. A test runner, either a scripted test or a GUI explorer, drives the app. The orchestrator holds the four stressor families and a scheduler, and can be used as a Python library or through a REST API (", String(R.api_endpoints), " endpoints), so any runner can arm a profile or fire a step. Every perturbation, revert and monitor sample is written to a timestamped event log, which the attribution engine reads."]));
-  add(figure("fig1_architecture.png", "Architecture of C1. The runner fires named steps; armed perturbations are applied through adb, the emulator console or a local proxy; the monitor and the event log feed attribution."));
+  const fig1 = () => add(figure("fig1_architecture.png", "Architecture of C1. The runner fires named steps; armed perturbations are applied through adb, the emulator console or a local proxy; the monitor and the event log feed attribution."));
+  if (!CAMERA) fig1();   // the author block shifts the text: in the camera-ready the figure fits only after the next paragraph
 
   add(H2("Stressor Families"));
   add(P(["Table I lists the perturbations. All run without root. Network shaping uses the emulator console ", c("emu"), "; packet loss and DNS failure use a local HTTP(S) proxy that the device reaches through ", code("adb reverse"), " and that answers dropped requests with HTTP 503 (loss) or 502 (DNS), which also works on physical phones. CPU load is held at a whole-device target by planning ", it("k"), " fully busy workers plus one duty-cycled worker (e.g. 85% of four cores is three workers plus one busy 40% of the time); workers run at nice 19 so system services stay responsive, and they stop when a sentinel file is removed or a safety timeout expires. Memory pressure is genuine: the engine allocates incompressible blocks until available memory falls to the target, then sends the matching trim-memory signal. Interruptions include emulated GSM calls, SMS, backgrounding with resume, Doze and a seeded repeating schedule (", code("interruptionFreq"), "). A single ", code("reset_all"), " restores the nominal device."]));
+  if (CAMERA) fig1();
   add(table("Perturbations Implemented by C1", [
     ["Family", "Perturbations", "Mechanism (no root)"],
     ["Network", "latency, bandwidth (EDGE/3G/LTE), loss, DNS failure, offline, Wi-Fi\u2194data handover", "emulator console; proxy via adb reverse; airplane/svc"],
