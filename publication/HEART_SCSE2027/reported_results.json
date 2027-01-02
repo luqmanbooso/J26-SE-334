@@ -6,6 +6,9 @@
     "base_model": "Qwen2-VL-2B-Instruct, 4-bit NF4, QLoRA rank 16, 18,464,768 trainable params (0.83%)",
     "live_phone_run": {"source": "vision_oracle/docs/C3_FINAL_EVIDENCE_AND_PP2_RUNBOOK.md, 'Live C1 to C4 on a phone' (run5; evidence/26_live_closed_loop is on the C3 lead's machine)",
       "phone": "OnePlus 3T, Android 9", "planted_bug": true, "taps": 18, "broken_screens": 3, "caught": 3, "clean_screens": 15, "false_alarms": 0, "journey_steps": 10, "test_generated": false},
+    "live_freeze_runs": {"source": "same runbook, 'Frozen screens on a phone (FR3)' (evidence/27_live_freeze is on the C3 lead's machine)",
+      "planted_bug": true, "first_rule": {"freezes": 2, "caught": 0, "false_alarms": 0, "other_taps": 16},
+      "current_rule": {"runs": 2, "freezes": 4, "caught": 4, "false_alarms": 0, "other_taps": 27}},
     "v4_current": {
       "source": "vision_oracle/docs/C3_FINAL_EVIDENCE_AND_PP2_RUNBOOK.md, sections 1-4 and 6 (2027-01-02); it names the evidence files and their SHA-256",
       "adapter": "c3_v4_vision_3ep_frozen", "training_examples": 4289, "epochs": 3, "seeds": 1, "default_threshold": 0.7,

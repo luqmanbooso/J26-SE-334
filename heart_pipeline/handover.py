@@ -56,17 +56,19 @@ def from_touches(timeline, already, package):
     return found
 
 
-def from_verdict(verdict, action, epoch_ms):
-    """C3's `verdict_v2`, or None if it does not report a defect."""
+def from_verdict(verdict, action, epoch_ms, touched=None):
+    """C3's `verdict_v2`, or None if it does not report a defect. `touched` is the button of the action."""
     if verdict.get("decision") != "defect_detected":
         return None
     finding = verdict.get("primary_finding") or (verdict.get("findings") or [{}])[0]
     kind = str(finding.get("type") or "other_defect")
     element = finding.get("element_ref")
+    # A freeze covers the whole screen: only the button tells one from another.
+    where = element or (touched if kind == "frozen_state" else None) or finding.get("bbox_xyxy")
     return {
         "source": "c3_vision_oracle", "type": f"C3VisualDefect:{kind}",
         "message": finding.get("explanation") or kind, "epoch_ms": epoch_ms,
-        "key": f"{kind} @ {element or finding.get('bbox_xyxy')}", "action": action,
+        "key": f"{kind} @ {where}", "action": action,
         "verdict_id": verdict.get("verdict_id"), "confidence": finding.get("confidence"),
         "bbox_xyxy": finding.get("bbox_xyxy"), "element_ref": element,
         "for_c1": {"id": verdict.get("verdict_id"), "type": _C3_AS_C1.get(kind, "C3_DEFECT"),

@@ -306,3 +306,24 @@ def test_a_stored_verdict_does_not_judge_the_screen_a_test_failed_on(tmp_path):
     assert client.get_verdict("s", None).has_gui_defect and client.last_status == "used"
     assert not client.get_verdict("s", None, screenshot_path="failed.png").has_gui_defect
     assert client.last_status == "no_evidence"
+
+
+def test_freezes_after_different_buttons_are_different_failures(orchestrator, session, tmp_path, monkeypatch):
+    """C3 marks the whole screen for a freeze, so only the button tells two of them apart."""
+    def frozen(n):
+        return {"decision": "defect_detected", "verdict_id": f"v{n}", "primary_finding": {
+            "type": "frozen_state", "bbox_xyxy": [0, 0, 1080, 2400], "source": "temporal_rule", "confidence": 0.96,
+            "explanation": "The app did not answer for at least 3.0 s"}}
+    first, second = session.buttons()[:2]
+    session.tap(first)                              # this one freezes without any fault
+    time.sleep(0.01)
+    orchestrator.system.set_cpu_load(90)
+    time.sleep(0.01)
+    session.tap(second), session.tap(second)        # this one only under C1's load
+    run = run_with(orchestrator, session, tmp_path, monkeypatch, verdicts=[(n, frozen(n)) for n in (1, 2, 3)])
+    own, loaded = run["failures"]
+    assert (own["times"], own["times_without_fault"], own["attribution"]["attribution_basis"]) == (1, 1, "none")
+    assert (loaded["times"], loaded["times_without_fault"]) == (2, 0)
+    assert loaded["attribution"]["primary_trigger"] == "CPU_LOAD_INJECTED"
+    journey = json.loads(read(tmp_path, loaded["c4"]["journey_file"]))
+    assert journey["seed"]["perturbation_hints"][0]["params"]["target_cpu_pct"] == 90

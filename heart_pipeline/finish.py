@@ -125,7 +125,8 @@ def finish(*, orchestrator, timeline, package, out_dir, verdicts=(), started_epo
     found = handover.from_device_log(logged, timeline, package)
     found += handover.from_touches(timeline, found, package)
     for action, verdict in verdicts:
-        failure = handover.from_verdict(verdict, action, records[action - 1].completed_epoch_ms)
+        touch = records[action - 1]
+        failure = handover.from_verdict(verdict, action, touch.completed_epoch_ms, touch.target_element_id)
         if failure:
             delivered = (verdict.get("metadata") or {}).get("c4_handover") or {}
             path = delivered.get("inbox_verdict_path")

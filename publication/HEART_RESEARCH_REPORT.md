@@ -111,6 +111,17 @@ Its bug is planted: a failed request shows "null". Source: C3's runbook, section
 C4 built a 10-step journey that names the fault. No test was generated from it. The three broken screens are
 the same page, so this checks the connection and not C3's accuracy. This run was not repeated for this report.
 
+C3 can now also report a frozen screen, which one picture cannot show. It asks the app to answer after each tap;
+no answer for 2 s and an unchanged screen count as a freeze. This is a rule, not the model. Tested on the same phone with a
+planted freeze, caused by C1's network delay:
+
+| Version | Freezes caught | False alarms on other taps |
+|---|---|---|
+| First (1 run) | 0 of 2 | 0 of 16 |
+| Current (2 runs, one ended early by a USB disconnect) | 4 of 4 | 0 of 27 |
+
+Freezes shorter than 2 s, and a loading spinner that never ends, are not reported.
+
 ### Faults that only the live runs showed
 
 Each of these passed the component's own tests and is now fixed.
@@ -131,6 +142,8 @@ Each of these passed the component's own tests and is now fixed.
 - C4's earlier replay "passes" were recorded before a crash could fail a test. They mean that the steps ran.
 - C3 and C4 results are copied from their leads' records, which are only partly in this repository. Both
   blocks in `HEART_SCSE2027/reported_results.json` still say `confirmed_by_lead: false`.
+- C1 names only CPU and memory stress as the cause of a freeze, not a slow network, although that is what caused the
+  freezes in C3's phone test. The run still lists the fault that was active. Engine v4 was left as it was evaluated.
 - C2's stress scale has not been checked with real users.
 
 ## What to do next

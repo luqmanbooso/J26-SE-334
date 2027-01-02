@@ -86,7 +86,7 @@ What C3 adds, as a combination not found in the papers read so far: the defect i
 The live runs were made on the merge of `64a86f3`. The only later change on `develop` was C1's walkthrough page.
 
 ### Automated tests
-CPU only, with the `c4` package importable and no Android device attached. These are the counts for the merge above. After the changes for the phone run, `tests/` has 106 passed, C2 525, C3 291 and C4 252, with no failures. With a phone attached C1 skips 7 more tests by design (234 passed, 8 skipped).
+CPU only, with the `c4` package importable and no Android device attached. These are the counts for the merge above. After the changes for the phone run, `tests/` has 106 passed, C2 525, C3 291 and C4 252, with no failures. After the freeze check was added, C3 has 310. With a phone attached C1 skips 7 more tests by design (234 passed, 8 skipped).
 
 | Suite | Passed | Skipped |
 |---|---:|---:|
@@ -159,6 +159,28 @@ C2 made 18 taps in three equal parts. C1 dropped all network requests in the sec
 
 This shows the four components working together. It is one planted bug on two page designs, and the three "null" screens are the same page, so it is not an accuracy measurement.
 
+### Frozen screens on a phone (FR3)
+`evidence/27_live_freeze/`. Same phone and day. C3 reports `frozen_state` when two things are both true:
+1. After its screenshot, C3 asks the app for an answer and gets none for at least 2 s (it stops asking at 3 s).
+2. A second screenshot is the same as the first (average pixel difference of at most 0.005).
+
+This is a rule, not the model. The model scored these screens about 0.003, because one picture cannot show a freeze. The finding's 0.96 is a fixed value, not a probability. C4 does not repair a test when C3 reports a freeze.
+
+**The bug is planted:** the demo app's Refresh button blocks the app until the server answers. C1 delayed each request by 10 s in the second part. The app logged how long it was really blocked.
+
+| Run | Taps | Real freezes (about 10 s each) | Caught | Other taps | False alarms |
+|---|---:|---:|---:|---:|---:|
+| `run1`, first version | 18 | 2 | **0** | 16 | 0 |
+| `run2`, current rule | 18 | 2 | 2 | 16 | 0 |
+| `run3`, layout skipped while frozen; stopped by a USB disconnect | 13 | 2 | 2 | 11 | 0 |
+
+- **Why `run1` missed both:** it relied on C2's "frozen" signal, but C2 saw the button's press animation and reported "smooth". It also compared with the screen from the previous tap, which differed slightly.
+- In `run2`, four of the other 16 taps were Refresh on a working network. Nothing visibly changed, and C3 correctly reported nothing.
+- A healthy app answered in 0.03 to 0.10 s. In `run2` a frozen capture took 10.6 s, over C2's 10 s limit, because the layout read waited for the app. C3 now skips the layout while the app is frozen: 4.8 s in `run3`.
+- "null" test repeated on the changed details page (`null_run1`): 4 of 4 caught, no false alarms on 14 clean screens.
+
+**Limits:** one planted freeze of one length on one phone. A freeze that ends before C3 asks, or that lasts under 2 s, is not reported. An app that is waiting but still answers, such as an endless loading spinner, is not reported as frozen.
+
 ### Not run
 - **Test generation with Qwen3.** Ollama is not installed on this machine. The automated test covers that step with a fixed reply in place of the model.
 - **A bug that was not planted**, in an app we did not write.
@@ -181,6 +203,9 @@ This shows the four components working together. It is one planted bug on two pa
 | `evidence/22_baseline_diff/exp22_part_b_records.json` | `7b55bbc0e25591fbb29b2861d80b97bbbc293b654f6c87e5783f35f1671e7418` |
 | `evidence/25_post_merge_live_proof/gpu_proof.json` | `43c742b96cd8ac6620441e82f15320e50107a26be789d026574ec3dcd1c2bf69` |
 | `evidence/25_post_merge_live_proof/live_session_summary.json` | `ef43285491825f070e76bcb6205782cc572b8a754774329aa55a0e49fa3579da` |
+| `evidence/27_live_freeze/run1/summary.json` | `67e3054a87958c56bef6a317e94e1b53d18bd79781e1519458e28600c034b41d` |
+| `evidence/27_live_freeze/run2/summary.json` | `a031cbc82d2b7752f07351fa7702b5d4720c73385247e664dcdc0dcdb0e1f93e` |
+| `evidence/27_live_freeze/null_run1/summary.json` | `a07f8213b5991b1e41f3745b93727eef3c2b5b6569ebac2b71c4ef0c8989a666` |
 | `evidence/25_post_merge_live_proof/defect_handover_15686_v3_null.json` | `c2ba8d0e38dbaf9b22d9ea3a9eb08f3a994bdd133796404df52bc3e7ca115c36` |
 
 ## 8. PP2 demo
@@ -226,7 +251,7 @@ python vision_oracle/live_demo.py --serial <serial from adb devices> --out visio
 $trace = Get-ChildItem vision_oracle\results\c4_traces\live-closed-loop-*_latest_trace.json | Sort-Object LastWriteTime | Select-Object -Last 1
 python -m c4 journeys --telemetry $trace.FullName --source trace --print
 ```
-It takes three to four minutes; `--taps 2` is shorter. Say that the bug is planted. The fault is removed from the phone at the end. If the USB cable is pulled during the fault, run `adb shell settings put global http_proxy :0` after reconnecting, or the phone stays without internet.
+It takes three to four minutes; `--taps 2` is shorter. Add `--fault latency` to show the frozen screen instead of "null". Say that the bug is planted. The fault is removed from the phone at the end. If the USB cable is pulled during the fault, run `adb shell settings put global http_proxy :0` after reconnecting, or the phone stays without internet.
 
 **D. Notebook**
 ```powershell
