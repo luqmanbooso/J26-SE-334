@@ -2,11 +2,12 @@
 
 Every engine gets the same failure record and event log. An answer is correct when it names an event that
 brings the crash back on its own, or "unclassified" when the crash needs no event. Crashes without an
-established cause are not scored. v2 is read from git (V2_COMMIT), so both versions see identical input;
+established cause are not scored. Engines are read from git (COMMITS), so every version sees identical input;
 v2 ignores the fields it does not know (stack, causes, process start).
 
-Run:  python evaluation/score_unseen.py
-Out:  results/unseen_crash_scores.json
+Run:  python evaluation/score_unseen.py [--fdroid]
+Out:  results/unseen_crash_scores.json         Themis rounds, v3 against v2
+      results/unseen_crash_scores_fdroid.json  F-Droid round, v4 (the current file) against v3, and v2
 """
 import json
 import os
@@ -21,17 +22,17 @@ ROOT = os.path.dirname(HERE)
 sys.path[:0] = [ROOT, HERE]
 
 from attribution_engine import EnvironmentAttributionEngine  # noqa: E402
-from unseen_crash_experiment import EVENTS, OUT, OUT2  # noqa: E402
+from unseen_crash_experiment import EVENTS, OUT, OUT2, OUT3  # noqa: E402
 
-V2_COMMIT = "c08714a"
+COMMITS = {"v2": "c08714a", "v3": "407e3a0"}
 NONE = EnvironmentAttributionEngine.UNCLASSIFIED
 
 
-def engine_v2() -> Any:
-    src = subprocess.run(["git", "show", f"{V2_COMMIT}:env testing/attribution_engine.py"], cwd=ROOT,
+def engine(version: str) -> Any:
+    src = subprocess.run(["git", "show", f"{COMMITS[version]}:env testing/attribution_engine.py"], cwd=ROOT,
                          capture_output=True, check=True).stdout.decode("utf-8")
-    mod = types.ModuleType("attribution_engine_v2")
-    exec(compile(src, "attribution_engine_v2.py", "exec"), mod.__dict__)
+    mod = types.ModuleType(f"attribution_engine_{version}")
+    exec(compile(src, f"attribution_engine_{version}.py", "exec"), mod.__dict__)
     return mod.EnvironmentAttributionEngine("missing.json")
 
 
@@ -50,19 +51,19 @@ def wilson(k: int, n: int) -> List[float]:
     return [round(100 * (mid - half) / (1 + z * z / n), 1), round(100 * (mid + half) / (1 + z * z / n), 1)]
 
 
-def main() -> None:
-    rounds = [json.load(open(p, encoding="utf-8")) for p in (OUT, OUT2) if os.path.exists(p)]
+def main(fdroid: bool = False) -> None:
+    rounds = [json.load(open(p, encoding="utf-8")) for p in ((OUT3,) if fdroid else (OUT, OUT2)) if os.path.exists(p)]
     for i, d in enumerate(rounds, 1):
         for c in d["crashes"]:
             c["round"] = i
     data = {"apps": rounds[0]["apps"], "crashes": [c for d in rounds for c in d["crashes"]]}
     scored = [c for c in data["crashes"] if c["truth"]["causes"] is not None]
-    v2, v3 = engine_v2(), EnvironmentAttributionEngine("missing.json")
-    answer = {
-        "v3": lambda c: v3.correlate([c["failure"]], c["events"])["attributions"][0]["primary_trigger"],
-        "v2": lambda c: v2.correlate([c["failure"]], c["events"])["attributions"][0]["primary_trigger"],
-        "last_event": lambda c: last_event(c["failure"], c["events"]),
-    }
+    engines = {"v3": engine("v3"), "v2": engine("v2")}
+    if fdroid:
+        engines = {"v4": EnvironmentAttributionEngine("missing.json"), **engines}
+    answer = {n: (lambda c, e=e: e.correlate([c["failure"]], c["events"])["attributions"][0]["primary_trigger"])
+              for n, e in engines.items()}
+    answer["last_event"] = lambda c: last_event(c["failure"], c["events"])
     rows = []
     for c in scored:
         right = {a for ev in c["truth"]["causes"] for a in EVENTS[ev][1]} or {NONE}
@@ -82,15 +83,16 @@ def main() -> None:
         out["methods"][name] = {g: {"correct": sum(r[name + "_ok"] for r in rs), "n": len(rs),
                                     "ci95_pct": wilson(sum(r[name + "_ok"] for r in rs), len(rs))}
                                 for g, rs in groups.items()}
-    better = sum(r["v3_ok"] and not r["v2_ok"] for r in rows)
-    worse = sum(r["v2_ok"] and not r["v3_ok"] for r in rows)
+    new, old = ("v4", "v3") if fdroid else ("v3", "v2")
+    better = sum(r[new + "_ok"] and not r[old + "_ok"] for r in rows)
+    worse = sum(r[old + "_ok"] and not r[new + "_ok"] for r in rows)
     n = better + worse
     p = min(1.0, 2 * sum(comb(n, k) for k in range(min(better, worse) + 1)) / 2 ** n) if n else 1.0
-    out["v3_vs_v2"] = {"only_v3_right": better, "only_v2_right": worse, "mcnemar_exact_p": round(p, 4)}
+    out[f"{new}_vs_{old}"] = {f"only_{new}_right": better, f"only_{old}_right": worse, "mcnemar_exact_p": round(p, 4)}
     out["rows"] = rows
-    json.dump(out, open(os.path.join(ROOT, "results", "unseen_crash_scores.json"), "w", encoding="utf-8"), indent=2)
+    json.dump(out, open(os.path.join(ROOT, "results", f"unseen_crash_scores{'_fdroid' if fdroid else ''}.json"), "w", encoding="utf-8"), indent=2)
     print(json.dumps({k: v for k, v in out.items() if k != "rows"}, indent=1))
 
 
 if __name__ == "__main__":
-    main()
+    main("--fdroid" in sys.argv)

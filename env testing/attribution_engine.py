@@ -36,6 +36,7 @@ class EnvironmentAttributionEngine:
     LATENT_DISCOUNT = 0.8
     LATENT_HORIZON_MS = 10_000            # a plain state failure: about one or two user steps
     LATENT_EVIDENCE_HORIZON_MS = 60_000   # lifecycle code in the stack, process start unknown
+    RESTART_GAP_MS = 2_000                # a process started this soon after a return was started by it
     # What the framework leaves in the stack, the message or the "Caused by" chain. "leave": state is
     # saved and the activity stopped. "relaunch": a configuration change. "either": the activity or
     # fragment is gone or being restored, which both can cause.
@@ -171,15 +172,25 @@ class EnvironmentAttributionEngine:
             since = fail_epoch - self.LATENT_HORIZON_MS
         else:
             since = started if started is not None else fail_epoch - self.LATENT_EVIDENCE_HORIZON_MS
+            since = min([since] + [e["epoch_ms"] for e in self._left_before_restart(events, started)])
         return [e for e in events if since <= e.get("epoch_ms", 0) <= fail_epoch
                 and str(e.get("category", "")).upper().split("_")[0] in self.LIFECYCLE_FAMILIES]
 
     def _left_before_restart(self, events: List[Dict[str, Any]], started: Optional[int]) -> List[Dict[str, Any]]:
-        """The user had left the app when its process started: Android had reclaimed the app and is now
-        restoring it, so leaving it can be the cause although it predates the process."""
+        """The event that made Android restore a reclaimed app, which can be the cause although it predates
+        the process: leaving the app if it was still away when its process started, or else the return
+        that started the process (C1 logs the return just before Android reports the new process)."""
         if started is None:
             return []
-        return [e for e in self._active_stressor_events(events, started) if e.get("action") == "APP_BACKGROUNDED"]
+        away = [e for e in self._active_stressor_events(events, started) if e.get("action") == "APP_BACKGROUNDED"]
+        if away:
+            return away
+        before = sorted((e for e in events if e.get("epoch_ms", 0) <= started and e.get("status") != "FAILED"
+                         and e.get("action") in ("APP_BACKGROUNDED", "APP_RESUMED")), key=lambda e: e.get("epoch_ms", 0))
+        if [e["action"] for e in before[-2:]] == ["APP_BACKGROUNDED", "APP_RESUMED"] \
+                and started - before[-1]["epoch_ms"] <= self.RESTART_GAP_MS:
+            return before[-1:]
+        return []
 
     def _can_cause_state_failure(self, e: Dict[str, Any], started: Optional[int], left_ids: set) -> bool:
         """A lifecycle event only affects a process that was already running (or is being restored);

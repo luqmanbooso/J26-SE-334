@@ -101,3 +101,29 @@ def test_reader_collects_stack_causes_and_process_start():
     assert f[0]["causes"] == ["java.io.NotSerializableException: a.B"] and len(f[0]["stack"]) == 2
     assert f[0]["process_start_ms"] == 1_799_999_990_000
     assert to_attribution_input(f, PKG)[0]["process_start_ms"] == 1_799_999_990_000
+
+
+RESTORE = ["android.app.Activity.performRestoreInstanceState(Activity.java:1)"]
+
+
+def test_return_logged_just_before_the_restored_process_starts_is_kept():
+    # Amaze #1558: the return was logged 80 ms before Android reported the new process.
+    a = blame([DARK, ev(-4_620, "INTERRUPTION_LIFECYCLE", "APP_BACKGROUNDED", duration_sec=0),
+               ev(-2_060, "INTERRUPTION_LIFECYCLE", "APP_RESUMED", package=PKG)], stack=RESTORE, process_start_ms=T - 1_980)
+    assert a["primary_trigger"] == "APP_RESUMED"
+
+
+def test_that_return_is_still_kept_when_the_crash_comes_after_the_window():
+    a = blame([DARK, LEFT, BACK], stack=RESTORE, process_start_ms=T - 5_500)
+    assert a["primary_trigger"] == "APP_RESUMED" and a["attribution_basis"] == "latent_lifecycle"
+
+
+def test_return_long_before_the_process_started_is_ruled_out():
+    a = blame([LEFT, ev(-3_400, "INTERRUPTION_LIFECYCLE", "APP_RESUMED", package=PKG)], stack=RESTORE, process_start_ms=T - 500)
+    assert a["primary_trigger"] == EnvironmentAttributionEngine.UNCLASSIFIED
+
+
+def test_rotation_before_the_restored_process_started_is_still_ruled_out():
+    rot = ev(-3_000, "CONTEXT_ORIENTATION", "ORIENTATION_CHANGED", mode="landscape")
+    a = blame([rot], stack=RESTORE, process_start_ms=T - 2_900)
+    assert a["primary_trigger"] == EnvironmentAttributionEngine.UNCLASSIFIED

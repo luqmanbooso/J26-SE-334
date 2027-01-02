@@ -21,9 +21,16 @@ Round 2 (added on 2 Jan 2027, before any scoring, to get more crashes; the live 
 of round 1 had been seen). Same apps, rules and engine, with sessions 4-7 in place of 0-3. Crashes already
 found in round 1 are skipped. score_unseen.py reports the rounds separately and together.
 
+F-Droid round (2 Jan 2027, engine v4). v4 fixes a v3 bug seen in the rounds above (a return logged just before
+the restored process starts was discarded), so those crashes are used up. This round draws 100 other apps with
+fetch_fdroid_apps.py. The rules are the same except that every session contains "leave" and Android reclaims the
+app in two of three sessions, because that is the situation the fix is about. The main comparison is v4 against
+v3 on all crashes with an established cause. App list, rules and engine were committed before the first run.
+
 The full records are stored, so any engine version can be scored on identical input (score_unseen.py).
 
-Run:  ANDROID_SERIAL=emulator-5554 python evaluation/unseen_crash_experiment.py [sessions] [--resume] [--only TEXT] [--round2]
+Run:  ANDROID_SERIAL=emulator-5554 python evaluation/unseen_crash_experiment.py [sessions] [--resume] [--only TEXT]
+      [--round2 | --fdroid] [--limit N]      (--limit: stop after N more apps, to restart the emulator)
 """
 import glob
 import hashlib
@@ -45,6 +52,7 @@ from orchestrator import PerturbationOrchestrator  # noqa: E402
 from themis_replay_experiment import THEMIS_DIR, fresh_data  # noqa: E402
 
 OUT = os.path.join(ROOT, "results", "unseen_crash_experiment.json")
+OUT3 = os.path.join(ROOT, "results", "unseen_crash_experiment_fdroid.json")
 OUT2 = os.path.join(ROOT, "results", "unseen_crash_experiment_round2.json")
 NEED_ACCOUNT = ("WordPress", "commons", "nextcloud", "Frost", "MaterialFBook")
 USED_IN_REPLAY = ("#8972.apk", "#8973.apk", "#744.apk", "#1837.apk")
@@ -165,9 +173,26 @@ def find_apps() -> List[Dict[str, str]]:
     return apps
 
 
+def fdroid_apps() -> List[Dict[str, str]]:
+    from fetch_fdroid_apps import BASE, LIST
+    return [{"apk": os.path.join(BASE, "apks", a["file"]), "name": a["file"], "pkg": a["pkg"], "activity": a["activity"]}
+            for a in json.load(open(LIST, encoding="utf-8"))["apps"]]
+
+
+def make_plan(name: str, s: int, fdroid: bool) -> Dict[str, Any]:
+    rng = random.Random(f"{name}/{s}")
+    preset = rng.choice(["dark", "font"])
+    if fdroid:
+        slots = ["leave"] + rng.sample([e for e in EVENTS if e not in (preset, "leave")], 3)
+        rng.shuffle(slots)
+        return {"seed": 9000 + 100 * s, "preset": preset, "reclaim": s % 3 != 0, "slots": slots}
+    return {"seed": 9000 + 100 * s, "preset": preset, "reclaim": s % 2 == 1,
+            "slots": rng.sample([e for e in EVENTS if e != preset], 4)}
+
+
 def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, out_path: str = OUT,
-         first: int = 0) -> None:
-    log = "unseen_crash_events_round2.json" if first else "unseen_crash_events.json"
+         first: int = 0, fdroid: bool = False, limit: Optional[int] = None) -> None:
+    log = f"unseen_crash_events{'_fdroid' if fdroid else '_round2' if first else ''}.json"
     o = PerturbationOrchestrator(log_path=os.path.join(ROOT, "results", log))
     if o.adb.is_simulated:
         raise SystemExit("This experiment needs a live device.")
@@ -187,10 +212,15 @@ def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, ou
             raise SystemExit("The engine changed since round 1.")
         earlier = r1["crashes"]
         out["first_session"] = first
-    for app in find_apps():
+    done = 0
+    for app in fdroid_apps() if fdroid else find_apps():
         name = app["name"]
         if name in out["apps"] or (only and only not in name):
             continue
+        if limit is not None and done >= limit:
+            print("[UNSEEN] LIMIT", flush=True)
+            return
+        done += 1
         alive(o)
         sh(f"pm uninstall {app['pkg']}")
         ins = subprocess.run([o.adb._resolve_adb_binary(), "-s", o.adb.device_id, "install", "-r", "-g", "-t", app["apk"]],
@@ -202,10 +232,7 @@ def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, ou
         found: List[Dict[str, Any]] = []
         n_crash = 0
         for s in range(first, first + sessions):
-            rng = random.Random(f"{name}/{s}")
-            preset = rng.choice(["dark", "font"])
-            plan = {"seed": 9000 + 100 * s, "preset": preset, "reclaim": s % 2 == 1,
-                    "slots": rng.sample([e for e in EVENTS if e != preset], 4)}
+            plan = make_plan(name, s, fdroid)
             alive(o)
             r = session(o, app, plan, set(plan["slots"]))
             if not r["crash"]:
@@ -236,7 +263,8 @@ def main(sessions: int = 3, resume: bool = False, only: Optional[str] = None, ou
 if __name__ == "__main__":
     a = sys.argv[1:]
     text = a[a.index("--only") + 1] if "--only" in a else None
+    second, fd = "--round2" in a, "--fdroid" in a
+    lim = int(a.pop(a.index("--limit") + 1)) if "--limit" in a else None
     nums = [x for x in a if x.isdigit()]
-    second = "--round2" in a
     main(int(nums[0]) if nums else 3, "--resume" in a, text,
-         os.environ.get("UNSEEN_OUT", OUT2 if second else OUT), 4 if second else 0)
+         os.environ.get("UNSEEN_OUT", OUT3 if fd else OUT2 if second else OUT), 4 if second else 0, fd, lim)
