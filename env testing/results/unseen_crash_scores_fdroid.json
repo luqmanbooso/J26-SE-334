@@ -1,0 +1,289 @@
+{
+  "apps_tested": 100,
+  "distinct_crashes": 9,
+  "scored": 6,
+  "left_out": [
+    {
+      "app": "com.slothwerks.hearthstone.compendiumforhearthstone_2.apk",
+      "signature": "java.lang.IllegalStateException @ se.emilsjolander.stickylistheaders.StickyListHeadersListView.onSaveInstanceState(StickyListHeadersListView.java)",
+      "why": "sometimes occurs without any event"
+    },
+    {
+      "app": "com.ultramegasoft.flavordex2_22.apk",
+      "signature": "java.lang.IllegalStateException @ com.ultramegasoft.flavordex2.e.e$1$1.run(Unknown Source)",
+      "why": "no single event brings it back reliably"
+    },
+    {
+      "app": "de.naturalnet.mirwtfapp_9.apk",
+      "signature": "java.lang.IllegalArgumentException @ de.naturalnet.mirwtfapp.MainActivity$WTFDownloadTask.onPostExecute(MainActivity.java)",
+      "why": "no single event brings it back reliably"
+    }
+  ],
+  "methods": {
+    "v4": {
+      "all": {
+        "correct": 5,
+        "n": 6,
+        "ci95_pct": [
+          43.6,
+          97.0
+        ]
+      },
+      "caused_by_event": {
+        "correct": 2,
+        "n": 3,
+        "ci95_pct": [
+          20.8,
+          93.9
+        ]
+      },
+      "no_event_needed": {
+        "correct": 3,
+        "n": 3,
+        "ci95_pct": [
+          43.8,
+          100.0
+        ]
+      },
+      "round_1": {
+        "correct": 5,
+        "n": 6,
+        "ci95_pct": [
+          43.6,
+          97.0
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "v3": {
+      "all": {
+        "correct": 5,
+        "n": 6,
+        "ci95_pct": [
+          43.6,
+          97.0
+        ]
+      },
+      "caused_by_event": {
+        "correct": 2,
+        "n": 3,
+        "ci95_pct": [
+          20.8,
+          93.9
+        ]
+      },
+      "no_event_needed": {
+        "correct": 3,
+        "n": 3,
+        "ci95_pct": [
+          43.8,
+          100.0
+        ]
+      },
+      "round_1": {
+        "correct": 5,
+        "n": 6,
+        "ci95_pct": [
+          43.6,
+          97.0
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "v2": {
+      "all": {
+        "correct": 2,
+        "n": 6,
+        "ci95_pct": [
+          9.7,
+          70.0
+        ]
+      },
+      "caused_by_event": {
+        "correct": 1,
+        "n": 3,
+        "ci95_pct": [
+          6.1,
+          79.2
+        ]
+      },
+      "no_event_needed": {
+        "correct": 1,
+        "n": 3,
+        "ci95_pct": [
+          6.1,
+          79.2
+        ]
+      },
+      "round_1": {
+        "correct": 2,
+        "n": 6,
+        "ci95_pct": [
+          9.7,
+          70.0
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "last_event": {
+      "all": {
+        "correct": 2,
+        "n": 6,
+        "ci95_pct": [
+          9.7,
+          70.0
+        ]
+      },
+      "caused_by_event": {
+        "correct": 2,
+        "n": 3,
+        "ci95_pct": [
+          20.8,
+          93.9
+        ]
+      },
+      "no_event_needed": {
+        "correct": 0,
+        "n": 3,
+        "ci95_pct": [
+          0.0,
+          56.2
+        ]
+      },
+      "round_1": {
+        "correct": 2,
+        "n": 6,
+        "ci95_pct": [
+          9.7,
+          70.0
+        ]
+      },
+      "round_2": {
+        "correct": 0,
+        "n": 0,
+        "ci95_pct": [
+          0.0,
+          0.0
+        ]
+      }
+    }
+  },
+  "v4_vs_v3": {
+    "only_v4_right": 0,
+    "only_v3_right": 0,
+    "mcnemar_exact_p": 1.0
+  },
+  "rows": [
+    {
+      "round": 1,
+      "app": "itkach.aard2_43.apk",
+      "signature": "java.lang.IllegalArgumentException @ itkach.aard2.DictionariesFragment$2.onDiscoveryFinished(DictionariesFragment.java)",
+      "causes": [
+        "dark"
+      ],
+      "v4": "DARK_MODE_TOGGLED",
+      "v4_ok": true,
+      "v3": "DARK_MODE_TOGGLED",
+      "v3_ok": true,
+      "v2": "DARK_MODE_TOGGLED",
+      "v2_ok": true,
+      "last_event": "DARK_MODE_TOGGLED",
+      "last_event_ok": true
+    },
+    {
+      "round": 1,
+      "app": "com.github.mofosyne.tagdrop_4.apk",
+      "signature": "java.lang.IllegalStateException @ com.github.mofosyne.tagdrop.main.launchBarcodeReader(main.java)",
+      "causes": [],
+      "v4": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v4_ok": true,
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": true,
+      "v2": "DARK_MODE_TOGGLED",
+      "v2_ok": false,
+      "last_event": "DARK_MODE_TOGGLED",
+      "last_event_ok": false
+    },
+    {
+      "round": 1,
+      "app": "pro.rudloff.openvegemap_8011.apk",
+      "signature": "java.lang.RuntimeException @ pro.rudloff.openvegemap.MainActivity.onCreate(MainActivity.java)",
+      "causes": [],
+      "v4": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v4_ok": true,
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": true,
+      "v2": "FONT_SCALE_CHANGED",
+      "v2_ok": false,
+      "last_event": "FONT_SCALE_CHANGED",
+      "last_event_ok": false
+    },
+    {
+      "round": 1,
+      "app": "com.ymber.eleven_1.apk",
+      "signature": "java.lang.RuntimeException @ com.ymber.eleven.provider.LocalizedStore.rebuildLocaleData(LocalizedStore.java)",
+      "causes": [],
+      "v4": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v4_ok": true,
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": true,
+      "v2": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v2_ok": true,
+      "last_event": "FONT_SCALE_CHANGED",
+      "last_event_ok": false
+    },
+    {
+      "round": 1,
+      "app": "de.dennisguse.opentracks_3213.apk",
+      "signature": "java.lang.SecurityException @ de.dennisguse.opentracks.services.LocationManagerConnector$1.run(LocationManagerConnector.java)",
+      "causes": [
+        "rotate"
+      ],
+      "v4": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v4_ok": false,
+      "v3": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v3_ok": false,
+      "v2": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "v2_ok": false,
+      "last_event": "ORIENTATION_CHANGED",
+      "last_event_ok": true
+    },
+    {
+      "round": 1,
+      "app": "eu.pretix.pretixdroid_15.apk",
+      "signature": "java.lang.RuntimeException @ eu.pretix.pretixdroid.ui.MainActivity.onRequestPermissionsResult(MainActivity.java)",
+      "causes": [
+        "rotate"
+      ],
+      "v4": "ORIENTATION_CHANGED",
+      "v4_ok": true,
+      "v3": "ORIENTATION_CHANGED",
+      "v3_ok": true,
+      "v2": "SMS_NOTIFICATION_BANNER",
+      "v2_ok": false,
+      "last_event": "SMS_NOTIFICATION_BANNER",
+      "last_event_ok": false
+    }
+  ]
+}

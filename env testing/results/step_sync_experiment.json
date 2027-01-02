@@ -1,0 +1,2028 @@
+{
+  "device": "emulator-5554",
+  "seed": 2027,
+  "runs_per_cell": 15,
+  "calibration": {
+    "runs": 8,
+    "step3_start_s": 5.158,
+    "step3_duration_s": 1.87,
+    "journey_s": 12.817,
+    "time_offset_s": 5.625
+  },
+  "summary": {
+    "NOMINAL/STEP_ARMED": {
+      "n": 15,
+      "hits": 15,
+      "hit_rate_pct": 100.0,
+      "median_abs_lead_error_ms": 386.0,
+      "median_step3_start_s": 7.04,
+      "sd_step3_start_s": 21.44,
+      "median_trigger_dispatch_ms": 366.4
+    },
+    "NOMINAL/TIME_OFFSET": {
+      "n": 15,
+      "hits": 3,
+      "hit_rate_pct": 20.0,
+      "median_abs_lead_error_ms": 581.2,
+      "median_step3_start_s": 6.52,
+      "sd_step3_start_s": 1.68,
+      "median_trigger_dispatch_ms": null
+    },
+    "NOMINAL/RANDOM_TIME": {
+      "n": 15,
+      "hits": 3,
+      "hit_rate_pct": 20.0,
+      "median_abs_lead_error_ms": 1455.5,
+      "median_step3_start_s": 6.28,
+      "sd_step3_start_s": 2.34,
+      "median_trigger_dispatch_ms": null
+    },
+    "CPU70/STEP_ARMED": {
+      "n": 15,
+      "hits": 15,
+      "hit_rate_pct": 100.0,
+      "median_abs_lead_error_ms": 1133.5,
+      "median_step3_start_s": 11.07,
+      "sd_step3_start_s": 7.05,
+      "median_trigger_dispatch_ms": 1116.1
+    },
+    "CPU70/TIME_OFFSET": {
+      "n": 15,
+      "hits": 2,
+      "hit_rate_pct": 13.3,
+      "median_abs_lead_error_ms": 4305.5,
+      "median_step3_start_s": 11.81,
+      "sd_step3_start_s": 6.28,
+      "median_trigger_dispatch_ms": null
+    },
+    "CPU70/RANDOM_TIME": {
+      "n": 15,
+      "hits": 2,
+      "hit_rate_pct": 13.3,
+      "median_abs_lead_error_ms": 2285.2,
+      "median_step3_start_s": 12.37,
+      "sd_step3_start_s": 5.83,
+      "median_trigger_dispatch_ms": null
+    }
+  },
+  "fisher_p_step_armed_vs_time_offset": {
+    "NOMINAL": 1.1e-05,
+    "CPU70": 2e-06
+  },
+  "runs": [
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.491,
+        7.716,
+        11.921,
+        14.315
+      ],
+      "journey_s": 16.354,
+      "target_window_s": [
+        7.716,
+        11.921
+      ],
+      "inject_done_s": 8.102,
+      "hit": true,
+      "lead_error_ms": 386.0,
+      "trigger_dispatch_ms": 366.41,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.486,
+        5.714,
+        9.358,
+        11.282
+      ],
+      "journey_s": 13.068,
+      "target_window_s": [
+        5.714,
+        9.358
+      ],
+      "inject_done_s": 5.997,
+      "hit": true,
+      "lead_error_ms": 282.1,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.0,
+        2.889,
+        6.147,
+        8.644,
+        10.617
+      ],
+      "journey_s": 12.339,
+      "target_window_s": [
+        6.147,
+        8.644
+      ],
+      "inject_done_s": 2.888,
+      "hit": false,
+      "lead_error_ms": -3258.9,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.082,
+        4.844,
+        9.331,
+        13.792
+      ],
+      "journey_s": 15.639,
+      "target_window_s": [
+        4.844,
+        9.331
+      ],
+      "inject_done_s": 5.388,
+      "hit": true,
+      "lead_error_ms": 544.1,
+      "trigger_dispatch_ms": 528.9,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        4.428,
+        6.439,
+        9.312,
+        12.225
+      ],
+      "journey_s": 14.035,
+      "target_window_s": [
+        6.439,
+        9.312
+      ],
+      "inject_done_s": 6.405,
+      "hit": false,
+      "lead_error_ms": -33.8,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.0,
+        4.775,
+        7.468,
+        12.403,
+        14.628
+      ],
+      "journey_s": 16.22,
+      "target_window_s": [
+        7.468,
+        12.403
+      ],
+      "inject_done_s": 7.654,
+      "hit": true,
+      "lead_error_ms": 186.1,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.79,
+        7.044,
+        10.564,
+        13.489
+      ],
+      "journey_s": 16.393,
+      "target_window_s": [
+        7.044,
+        10.564
+      ],
+      "inject_done_s": 7.403,
+      "hit": true,
+      "lead_error_ms": 358.4,
+      "trigger_dispatch_ms": 342.65,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.002,
+        4.493,
+        8.139,
+        11.863,
+        13.893
+      ],
+      "journey_s": 17.435,
+      "target_window_s": [
+        8.139,
+        11.863
+      ],
+      "inject_done_s": 7.519,
+      "hit": false,
+      "lead_error_ms": -619.4,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        4.647,
+        12.731,
+        16.828,
+        20.876
+      ],
+      "journey_s": 23.75,
+      "target_window_s": [
+        12.731,
+        16.828
+      ],
+      "inject_done_s": 3.975,
+      "hit": false,
+      "lead_error_ms": -8756.4,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        5.697,
+        10.13,
+        15.807,
+        19.295
+      ],
+      "journey_s": 21.986,
+      "target_window_s": [
+        10.13,
+        15.807
+      ],
+      "inject_done_s": 11.165,
+      "hit": true,
+      "lead_error_ms": 1035.0,
+      "trigger_dispatch_ms": 1014.15,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.934,
+        7.547,
+        10.004,
+        12.118
+      ],
+      "journey_s": 15.448,
+      "target_window_s": [
+        7.547,
+        10.004
+      ],
+      "inject_done_s": 6.775,
+      "hit": false,
+      "lead_error_ms": -771.8,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.35,
+        5.722,
+        9.685,
+        13.183
+      ],
+      "journey_s": 15.153,
+      "target_window_s": [
+        5.722,
+        9.685
+      ],
+      "inject_done_s": 5.861,
+      "hit": true,
+      "lead_error_ms": 139.7,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.715,
+        6.946,
+        12.83,
+        15.671
+      ],
+      "journey_s": 17.64,
+      "target_window_s": [
+        6.946,
+        12.83
+      ],
+      "inject_done_s": 7.398,
+      "hit": true,
+      "lead_error_ms": 452.0,
+      "trigger_dispatch_ms": 436.05,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        4.01,
+        8.136,
+        10.518,
+        13.009
+      ],
+      "journey_s": 14.845,
+      "target_window_s": [
+        8.136,
+        10.518
+      ],
+      "inject_done_s": 7.131,
+      "hit": false,
+      "lead_error_ms": -1004.7,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.798,
+        6.071,
+        8.331,
+        10.07
+      ],
+      "journey_s": 11.33,
+      "target_window_s": [
+        6.071,
+        8.331
+      ],
+      "inject_done_s": 12.137,
+      "hit": false,
+      "lead_error_ms": 6066.5,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.159,
+        7.687,
+        13.339,
+        15.453
+      ],
+      "journey_s": 18.936,
+      "target_window_s": [
+        7.687,
+        13.339
+      ],
+      "inject_done_s": 8.001,
+      "hit": true,
+      "lead_error_ms": 313.4,
+      "trigger_dispatch_ms": 298.48,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.067,
+        6.523,
+        12.005,
+        13.618
+      ],
+      "journey_s": 16.336,
+      "target_window_s": [
+        6.523,
+        12.005
+      ],
+      "inject_done_s": 6.039,
+      "hit": false,
+      "lead_error_ms": -483.4,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.766,
+        8.468,
+        10.393,
+        15.405
+      ],
+      "journey_s": 17.324,
+      "target_window_s": [
+        8.468,
+        10.393
+      ],
+      "inject_done_s": 7.099,
+      "hit": false,
+      "lead_error_ms": -1369.1,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.424,
+        6.189,
+        9.243,
+        11.025
+      ],
+      "journey_s": 13.22,
+      "target_window_s": [
+        6.189,
+        9.243
+      ],
+      "inject_done_s": 6.507,
+      "hit": true,
+      "lead_error_ms": 317.8,
+      "trigger_dispatch_ms": 301.52,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        4.089,
+        6.475,
+        9.832,
+        12.996
+      ],
+      "journey_s": 16.291,
+      "target_window_s": [
+        6.475,
+        9.832
+      ],
+      "inject_done_s": 6.118,
+      "hit": false,
+      "lead_error_ms": -357.5,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.518,
+        6.556,
+        9.909,
+        12.282
+      ],
+      "journey_s": 15.199,
+      "target_window_s": [
+        6.556,
+        9.909
+      ],
+      "inject_done_s": 5.473,
+      "hit": false,
+      "lead_error_ms": -1083.6,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.286,
+        5.841,
+        9.767,
+        13.006
+      ],
+      "journey_s": 16.239,
+      "target_window_s": [
+        5.841,
+        9.767
+      ],
+      "inject_done_s": 6.407,
+      "hit": true,
+      "lead_error_ms": 566.1,
+      "trigger_dispatch_ms": 551.24,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.002,
+        4.886,
+        7.699,
+        10.923,
+        13.17
+      ],
+      "journey_s": 16.078,
+      "target_window_s": [
+        7.699,
+        10.923
+      ],
+      "inject_done_s": 7.424,
+      "hit": false,
+      "lead_error_ms": -275.1,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.589,
+        6.309,
+        8.608,
+        10.557
+      ],
+      "journey_s": 12.753,
+      "target_window_s": [
+        6.309,
+        8.608
+      ],
+      "inject_done_s": 11.858,
+      "hit": false,
+      "lead_error_ms": 5548.6,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.27,
+        8.136,
+        11.853,
+        14.818
+      ],
+      "journey_s": 17.247,
+      "target_window_s": [
+        8.136,
+        11.853
+      ],
+      "inject_done_s": 8.547,
+      "hit": true,
+      "lead_error_ms": 411.0,
+      "trigger_dispatch_ms": 395.69,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        5.113,
+        7.779,
+        9.671,
+        11.974
+      ],
+      "journey_s": 15.188,
+      "target_window_s": [
+        7.779,
+        9.671
+      ],
+      "inject_done_s": 6.793,
+      "hit": false,
+      "lead_error_ms": -986.0,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.312,
+        5.525,
+        9.264,
+        10.591
+      ],
+      "journey_s": 12.88,
+      "target_window_s": [
+        5.525,
+        9.264
+      ],
+      "inject_done_s": 5.318,
+      "hit": false,
+      "lead_error_ms": -207.4,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        2.665,
+        6.681,
+        10.465,
+        12.158
+      ],
+      "journey_s": 13.682,
+      "target_window_s": [
+        6.681,
+        10.465
+      ],
+      "inject_done_s": 6.96,
+      "hit": true,
+      "lead_error_ms": 278.6,
+      "trigger_dispatch_ms": 262.52,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.062,
+        5.923,
+        9.028,
+        10.891
+      ],
+      "journey_s": 12.865,
+      "target_window_s": [
+        5.923,
+        9.028
+      ],
+      "inject_done_s": 5.979,
+      "hit": true,
+      "lead_error_ms": 56.8,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.16,
+        6.282,
+        10.43,
+        13.469
+      ],
+      "journey_s": 15.795,
+      "target_window_s": [
+        6.282,
+        10.43
+      ],
+      "inject_done_s": 5.508,
+      "hit": false,
+      "lead_error_ms": -773.9,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.286,
+        10.657,
+        16.533,
+        18.071
+      ],
+      "journey_s": 20.334,
+      "target_window_s": [
+        10.657,
+        16.533
+      ],
+      "inject_done_s": 11.048,
+      "hit": true,
+      "lead_error_ms": 391.0,
+      "trigger_dispatch_ms": 378.71,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.734,
+        7.027,
+        10.404,
+        12.945
+      ],
+      "journey_s": 15.267,
+      "target_window_s": [
+        7.027,
+        10.404
+      ],
+      "inject_done_s": 6.445,
+      "hit": false,
+      "lead_error_ms": -581.2,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        4.244,
+        6.794,
+        8.733,
+        10.701
+      ],
+      "journey_s": 13.088,
+      "target_window_s": [
+        6.794,
+        8.733
+      ],
+      "inject_done_s": 10.509,
+      "hit": false,
+      "lead_error_ms": 3714.3,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        3.547,
+        6.667,
+        10.335,
+        12.868
+      ],
+      "journey_s": 15.643,
+      "target_window_s": [
+        6.667,
+        10.335
+      ],
+      "inject_done_s": 6.998,
+      "hit": true,
+      "lead_error_ms": 331.4,
+      "trigger_dispatch_ms": 314.16,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.055,
+        5.554,
+        8.538,
+        11.712
+      ],
+      "journey_s": 14.195,
+      "target_window_s": [
+        5.554,
+        8.538
+      ],
+      "inject_done_s": 7.225,
+      "hit": true,
+      "lead_error_ms": 1670.4,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.964,
+        6.207,
+        9.738,
+        12.269
+      ],
+      "journey_s": 15.021,
+      "target_window_s": [
+        6.207,
+        9.738
+      ],
+      "inject_done_s": 6.213,
+      "hit": true,
+      "lead_error_ms": 5.7,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.557,
+        7.875,
+        11.579,
+        13.728
+      ],
+      "journey_s": 16.102,
+      "target_window_s": [
+        7.875,
+        11.579
+      ],
+      "inject_done_s": 8.316,
+      "hit": true,
+      "lead_error_ms": 440.9,
+      "trigger_dispatch_ms": 425.33,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        3.738,
+        7.203,
+        10.948,
+        14.013
+      ],
+      "journey_s": 16.447,
+      "target_window_s": [
+        7.203,
+        10.948
+      ],
+      "inject_done_s": 6.698,
+      "hit": false,
+      "lead_error_ms": -505.2,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        3.693,
+        7.51,
+        9.823,
+        11.976
+      ],
+      "journey_s": 13.916,
+      "target_window_s": [
+        7.51,
+        9.823
+      ],
+      "inject_done_s": 3.843,
+      "hit": false,
+      "lead_error_ms": -3667.0,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.763,
+        92.625,
+        93.775,
+        95.144
+      ],
+      "journey_s": 96.317,
+      "target_window_s": [
+        92.625,
+        93.775
+      ],
+      "inject_done_s": 92.724,
+      "hit": true,
+      "lead_error_ms": 98.2,
+      "trigger_dispatch_ms": 81.21,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.002,
+        1.055,
+        1.782,
+        4.262,
+        5.162
+      ],
+      "journey_s": 7.076,
+      "target_window_s": [
+        1.782,
+        4.262
+      ],
+      "inject_done_s": 5.685,
+      "hit": false,
+      "lead_error_ms": 3903.2,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        0.696,
+        2.218,
+        3.024,
+        4.045
+      ],
+      "journey_s": 5.303,
+      "target_window_s": [
+        2.218,
+        3.024
+      ],
+      "inject_done_s": 11.563,
+      "hit": false,
+      "lead_error_ms": 9345.1,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        1.516,
+        2.186,
+        4.938,
+        6.85
+      ],
+      "journey_s": 8.04,
+      "target_window_s": [
+        2.186,
+        4.938
+      ],
+      "inject_done_s": 2.248,
+      "hit": true,
+      "lead_error_ms": 62.5,
+      "trigger_dispatch_ms": 45.92,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.019,
+        2.381,
+        3.645,
+        4.71,
+        6.156
+      ],
+      "journey_s": 6.922,
+      "target_window_s": [
+        3.645,
+        4.71
+      ],
+      "inject_done_s": 5.744,
+      "hit": false,
+      "lead_error_ms": 2099.0,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.003,
+        1.204,
+        2.376,
+        3.136,
+        4.933
+      ],
+      "journey_s": 7.448,
+      "target_window_s": [
+        2.376,
+        3.136
+      ],
+      "inject_done_s": 3.832,
+      "hit": false,
+      "lead_error_ms": 1455.5,
+      "trigger_dispatch_ms": null,
+      "load": "NOMINAL"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        1.698,
+        3.558,
+        4.855,
+        5.43
+      ],
+      "journey_s": 7.369,
+      "target_window_s": [
+        3.558,
+        4.855
+      ],
+      "inject_done_s": 3.665,
+      "hit": true,
+      "lead_error_ms": 107.4,
+      "trigger_dispatch_ms": 86.33,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.016,
+        2.562,
+        3.852,
+        4.713,
+        6.076
+      ],
+      "journey_s": 7.083,
+      "target_window_s": [
+        3.852,
+        4.713
+      ],
+      "inject_done_s": 5.925,
+      "hit": false,
+      "lead_error_ms": 2072.7,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        2.279,
+        3.307,
+        4.654,
+        5.373
+      ],
+      "journey_s": 8.948,
+      "target_window_s": [
+        3.307,
+        4.654
+      ],
+      "inject_done_s": 9.738,
+      "hit": false,
+      "lead_error_ms": 6431.1,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        1.876,
+        2.88,
+        3.502,
+        7.23
+      ],
+      "journey_s": 8.342,
+      "target_window_s": [
+        2.88,
+        3.502
+      ],
+      "inject_done_s": 2.946,
+      "hit": true,
+      "lead_error_ms": 65.4,
+      "trigger_dispatch_ms": 50.0,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        0.825,
+        1.384,
+        1.988,
+        2.779
+      ],
+      "journey_s": 3.396,
+      "target_window_s": [
+        1.384,
+        1.988
+      ],
+      "inject_done_s": 5.689,
+      "hit": false,
+      "lead_error_ms": 4305.5,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        1.482,
+        2.129,
+        2.81,
+        3.876
+      ],
+      "journey_s": 5.028,
+      "target_window_s": [
+        2.129,
+        2.81
+      ],
+      "inject_done_s": 2.943,
+      "hit": false,
+      "lead_error_ms": 813.9,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        0.734,
+        1.717,
+        2.763,
+        4.21
+      ],
+      "journey_s": 5.539,
+      "target_window_s": [
+        1.717,
+        2.763
+      ],
+      "inject_done_s": 1.765,
+      "hit": true,
+      "lead_error_ms": 48.1,
+      "trigger_dispatch_ms": 31.21,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.007,
+        0.845,
+        1.915,
+        3.077,
+        4.05
+      ],
+      "journey_s": 5.806,
+      "target_window_s": [
+        1.915,
+        3.077
+      ],
+      "inject_done_s": 5.681,
+      "hit": false,
+      "lead_error_ms": 3766.0,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        2.534,
+        4.128,
+        8.117,
+        9.19
+      ],
+      "journey_s": 10.094,
+      "target_window_s": [
+        4.128,
+        8.117
+      ],
+      "inject_done_s": 1.843,
+      "hit": false,
+      "lead_error_ms": -2285.2,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        0.831,
+        1.602,
+        3.593,
+        4.557
+      ],
+      "journey_s": 6.134,
+      "target_window_s": [
+        1.602,
+        3.593
+      ],
+      "inject_done_s": 1.654,
+      "hit": true,
+      "lead_error_ms": 52.2,
+      "trigger_dispatch_ms": 37.53,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        0.825,
+        1.718,
+        3.209,
+        4.366
+      ],
+      "journey_s": 5.686,
+      "target_window_s": [
+        1.718,
+        3.209
+      ],
+      "inject_done_s": 5.686,
+      "hit": false,
+      "lead_error_ms": 3967.7,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        1.898,
+        3.395,
+        3.724,
+        4.556
+      ],
+      "journey_s": 5.354,
+      "target_window_s": [
+        3.395,
+        3.724
+      ],
+      "inject_done_s": 1.994,
+      "hit": false,
+      "lead_error_ms": -1400.8,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        1.852,
+        3.487,
+        4.925,
+        6.435
+      ],
+      "journey_s": 7.59,
+      "target_window_s": [
+        3.487,
+        4.925
+      ],
+      "inject_done_s": 3.538,
+      "hit": true,
+      "lead_error_ms": 51.5,
+      "trigger_dispatch_ms": 38.27,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        6.986,
+        15.093,
+        20.336,
+        37.083
+      ],
+      "journey_s": 43.134,
+      "target_window_s": [
+        15.093,
+        20.336
+      ],
+      "inject_done_s": 7.371,
+      "hit": false,
+      "lead_error_ms": -7722.1,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.0,
+        7.958,
+        16.481,
+        24.343,
+        31.222
+      ],
+      "journey_s": 39.377,
+      "target_window_s": [
+        16.481,
+        24.343
+      ],
+      "inject_done_s": 16.047,
+      "hit": false,
+      "lead_error_ms": -434.2,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        14.506,
+        26.106,
+        35.191,
+        42.699
+      ],
+      "journey_s": 50.602,
+      "target_window_s": [
+        26.106,
+        35.191
+      ],
+      "inject_done_s": 27.044,
+      "hit": true,
+      "lead_error_ms": 938.1,
+      "trigger_dispatch_ms": 923.16,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        8.301,
+        21.545,
+        26.637,
+        32.276
+      ],
+      "journey_s": 36.664,
+      "target_window_s": [
+        21.545,
+        26.637
+      ],
+      "inject_done_s": 9.145,
+      "hit": false,
+      "lead_error_ms": -12400.0,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.004,
+        6.172,
+        19.778,
+        25.891,
+        32.783
+      ],
+      "journey_s": 57.98,
+      "target_window_s": [
+        19.778,
+        25.891
+      ],
+      "inject_done_s": 6.951,
+      "hit": false,
+      "lead_error_ms": -12827.4,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        7.856,
+        20.651,
+        41.367,
+        45.106
+      ],
+      "journey_s": 50.947,
+      "target_window_s": [
+        20.651,
+        41.367
+      ],
+      "inject_done_s": 24.765,
+      "hit": true,
+      "lead_error_ms": 4113.1,
+      "trigger_dispatch_ms": 4095.76,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        4.724,
+        15.015,
+        21.816,
+        30.362
+      ],
+      "journey_s": 37.542,
+      "target_window_s": [
+        15.015,
+        21.816
+      ],
+      "inject_done_s": 14.045,
+      "hit": false,
+      "lead_error_ms": -970.0,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.061,
+        8.192,
+        14.697,
+        20.328,
+        24.951
+      ],
+      "journey_s": 28.481,
+      "target_window_s": [
+        14.697,
+        20.328
+      ],
+      "inject_done_s": 7.737,
+      "hit": false,
+      "lead_error_ms": -6959.9,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        5.523,
+        18.344,
+        39.704,
+        44.256
+      ],
+      "journey_s": 49.134,
+      "target_window_s": [
+        18.344,
+        39.704
+      ],
+      "inject_done_s": 22.837,
+      "hit": true,
+      "lead_error_ms": 4493.5,
+      "trigger_dispatch_ms": 4468.24,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.003,
+        7.941,
+        19.389,
+        24.595,
+        46.48
+      ],
+      "journey_s": 52.282,
+      "target_window_s": [
+        19.389,
+        24.595
+      ],
+      "inject_done_s": 8.888,
+      "hit": false,
+      "lead_error_ms": -10501.0,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        8.379,
+        22.469,
+        26.982,
+        30.901
+      ],
+      "journey_s": 34.927,
+      "target_window_s": [
+        22.469,
+        26.982
+      ],
+      "inject_done_s": 8.04,
+      "hit": false,
+      "lead_error_ms": -14429.0,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        6.223,
+        15.165,
+        27.25,
+        32.128
+      ],
+      "journey_s": 35.322,
+      "target_window_s": [
+        15.165,
+        27.25
+      ],
+      "inject_done_s": 18.786,
+      "hit": true,
+      "lead_error_ms": 3621.3,
+      "trigger_dispatch_ms": 3604.22,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        6.808,
+        18.557,
+        22.941,
+        26.156
+      ],
+      "journey_s": 30.189,
+      "target_window_s": [
+        18.557,
+        22.941
+      ],
+      "inject_done_s": 6.803,
+      "hit": false,
+      "lead_error_ms": -11753.6,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        5.26,
+        12.009,
+        17.407,
+        20.389
+      ],
+      "journey_s": 24.042,
+      "target_window_s": [
+        12.009,
+        17.407
+      ],
+      "inject_done_s": 4.805,
+      "hit": false,
+      "lead_error_ms": -7203.2,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        5.495,
+        10.627,
+        15.526,
+        19.011
+      ],
+      "journey_s": 22.647,
+      "target_window_s": [
+        10.627,
+        15.526
+      ],
+      "inject_done_s": 11.494,
+      "hit": true,
+      "lead_error_ms": 867.3,
+      "trigger_dispatch_ms": 857.25,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        5.335,
+        11.811,
+        18.919,
+        21.662
+      ],
+      "journey_s": 27.674,
+      "target_window_s": [
+        11.811,
+        18.919
+      ],
+      "inject_done_s": 12.699,
+      "hit": true,
+      "lead_error_ms": 888.5,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        5.612,
+        10.816,
+        15.162,
+        18.964
+      ],
+      "journey_s": 22.765,
+      "target_window_s": [
+        10.816,
+        15.162
+      ],
+      "inject_done_s": 7.004,
+      "hit": false,
+      "lead_error_ms": -3811.8,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        5.661,
+        11.94,
+        17.773,
+        22.687
+      ],
+      "journey_s": 26.583,
+      "target_window_s": [
+        11.94,
+        17.773
+      ],
+      "inject_done_s": 13.235,
+      "hit": true,
+      "lead_error_ms": 1294.6,
+      "trigger_dispatch_ms": 1278.51,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        5.801,
+        11.372,
+        17.126,
+        19.765
+      ],
+      "journey_s": 24.7,
+      "target_window_s": [
+        11.372,
+        17.126
+      ],
+      "inject_done_s": 6.732,
+      "hit": false,
+      "lead_error_ms": -4640.1,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.0,
+        5.65,
+        12.496,
+        17.943,
+        20.46
+      ],
+      "journey_s": 25.991,
+      "target_window_s": [
+        12.496,
+        17.943
+      ],
+      "inject_done_s": 5.358,
+      "hit": false,
+      "lead_error_ms": -7138.2,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.73,
+        11.541,
+        16.753,
+        19.858
+      ],
+      "journey_s": 24.228,
+      "target_window_s": [
+        11.541,
+        16.753
+      ],
+      "inject_done_s": 12.897,
+      "hit": true,
+      "lead_error_ms": 1356.3,
+      "trigger_dispatch_ms": 1341.17,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        5.188,
+        10.11,
+        15.373,
+        18.783
+      ],
+      "journey_s": 23.853,
+      "target_window_s": [
+        10.11,
+        15.373
+      ],
+      "inject_done_s": 10.623,
+      "hit": true,
+      "lead_error_ms": 513.5,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        7.642,
+        13.933,
+        19.888,
+        24.584
+      ],
+      "journey_s": 28.499,
+      "target_window_s": [
+        13.933,
+        19.888
+      ],
+      "inject_done_s": 13.149,
+      "hit": false,
+      "lead_error_ms": -784.6,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.939,
+        10.325,
+        16.051,
+        20.371
+      ],
+      "journey_s": 25.379,
+      "target_window_s": [
+        10.325,
+        16.051
+      ],
+      "inject_done_s": 11.637,
+      "hit": true,
+      "lead_error_ms": 1311.7,
+      "trigger_dispatch_ms": 1298.87,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        7.16,
+        11.951,
+        17.17,
+        22.81
+      ],
+      "journey_s": 25.323,
+      "target_window_s": [
+        11.951,
+        17.17
+      ],
+      "inject_done_s": 6.696,
+      "hit": false,
+      "lead_error_ms": -5254.2,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.0,
+        7.281,
+        13.233,
+        16.994,
+        20.519
+      ],
+      "journey_s": 25.432,
+      "target_window_s": [
+        13.233,
+        16.994
+      ],
+      "inject_done_s": 12.726,
+      "hit": false,
+      "lead_error_ms": -507.7,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        5.758,
+        11.066,
+        18.536,
+        23.917
+      ],
+      "journey_s": 27.903,
+      "target_window_s": [
+        11.066,
+        18.536
+      ],
+      "inject_done_s": 13.261,
+      "hit": true,
+      "lead_error_ms": 2195.9,
+      "trigger_dispatch_ms": 2181.07,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.001,
+        5.253,
+        11.591,
+        18.393,
+        21.486
+      ],
+      "journey_s": 25.029,
+      "target_window_s": [
+        11.591,
+        18.393
+      ],
+      "inject_done_s": 11.285,
+      "hit": false,
+      "lead_error_ms": -306.3,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.0,
+        5.014,
+        12.37,
+        18.027,
+        20.761
+      ],
+      "journey_s": 25.349,
+      "target_window_s": [
+        12.37,
+        18.027
+      ],
+      "inject_done_s": 12.689,
+      "hit": true,
+      "lead_error_ms": 319.3,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "STEP_ARMED",
+      "step_starts_s": [
+        0.0,
+        4.741,
+        11.707,
+        17.507,
+        22.113
+      ],
+      "journey_s": 24.931,
+      "target_window_s": [
+        11.707,
+        17.507
+      ],
+      "inject_done_s": 12.84,
+      "hit": true,
+      "lead_error_ms": 1133.5,
+      "trigger_dispatch_ms": 1116.13,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "TIME_OFFSET",
+      "step_starts_s": [
+        0.0,
+        7.434,
+        13.199,
+        17.898,
+        20.34
+      ],
+      "journey_s": 24.68,
+      "target_window_s": [
+        13.199,
+        17.898
+      ],
+      "inject_done_s": 7.709,
+      "hit": false,
+      "lead_error_ms": -5490.4,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    },
+    {
+      "scheduler": "RANDOM_TIME",
+      "step_starts_s": [
+        0.001,
+        4.645,
+        11.544,
+        17.446,
+        20.077
+      ],
+      "journey_s": 24.39,
+      "target_window_s": [
+        11.544,
+        17.446
+      ],
+      "inject_done_s": 11.923,
+      "hit": true,
+      "lead_error_ms": 379.5,
+      "trigger_dispatch_ms": null,
+      "load": "CPU70"
+    }
+  ],
+  "calibration_runs": [
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        1.849,
+        3.249,
+        4.325,
+        5.819
+      ],
+      "journey_s": 7.572,
+      "target_window_s": [
+        3.249,
+        4.325
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        2.374,
+        4.622,
+        5.66,
+        7.35
+      ],
+      "journey_s": 9.434,
+      "target_window_s": [
+        4.622,
+        5.66
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        2.327,
+        4.224,
+        6.499,
+        8.782
+      ],
+      "journey_s": 9.93,
+      "target_window_s": [
+        4.224,
+        6.499
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        2.406,
+        5.629,
+        7.841,
+        9.508
+      ],
+      "journey_s": 24.656,
+      "target_window_s": [
+        5.629,
+        7.841
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        3.455,
+        5.7,
+        7.378,
+        9.878
+      ],
+      "journey_s": 12.422,
+      "target_window_s": [
+        5.7,
+        7.378
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        3.177,
+        5.565,
+        7.422,
+        9.57
+      ],
+      "journey_s": 11.855,
+      "target_window_s": [
+        5.565,
+        7.422
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        2.684,
+        5.344,
+        7.221,
+        8.544
+      ],
+      "journey_s": 10.451,
+      "target_window_s": [
+        5.344,
+        7.221
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    },
+    {
+      "scheduler": "CALIBRATE",
+      "step_starts_s": [
+        0.0,
+        3.47,
+        6.931,
+        9.877,
+        12.102
+      ],
+      "journey_s": 16.216,
+      "target_window_s": [
+        6.931,
+        9.877
+      ],
+      "inject_done_s": null,
+      "hit": false,
+      "lead_error_ms": null,
+      "trigger_dispatch_ms": null
+    }
+  ]
+}

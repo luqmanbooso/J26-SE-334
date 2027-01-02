@@ -1,0 +1,1458 @@
+{
+ "sdk": "30",
+ "sessions_per_app": 3,
+ "engine_sha": "ad1a7e453e9256279fe34953c2612e099fa0c78f857c303cf53d5e7b356e258c",
+ "apps": {
+  "net.olejon.spotcommander_74.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.toulibre.cdl_7.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "itkach.aard2_43.apk": {
+   "installed": true,
+   "sessions_with_crash": 1
+  },
+  "org.surrel.facebooknotifications_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "net.fred.feedex_58.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "io.gitlab.mudassir.youtubecacher_1.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ch.rmy.android.statusbar_tacho_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.y20k.transistor_69.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.dozingcatsoftware.bouncy_21.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.knirirr.beecount_120.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.easwareapps.marbleone_ad_free_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.github.mofosyne.tagdrop_4.apk": {
+   "installed": true,
+   "sessions_with_crash": 2
+  },
+  "com.slothwerks.hearthstone.compendiumforhearthstone_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 3
+  },
+  "swati4star.createpdf_72.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.gitlab.ardash.appleflinger.android_1005006.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.example.hochi.nextcompanion_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.catrobat.paintroid_30.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.devmil.paperlaunch_11.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.tobiasbielefeld.brickgames_18.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.secuso.privacyfriendlyruler_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.ultramegasoft.flavordex2_22.apk": {
+   "installed": true,
+   "sessions_with_crash": 1
+  },
+  "tkj.android.homecontrol.mythmote_2608.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "app.reading.stoic.stoicreading_46.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.vadimfrolov.duorem_4.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "kaba.yucata.envoy_500.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "net.wireloss.android.fahrplan.pw16_5.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "foss.cnugteren.nlweer_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "me.johnmh.boogdroid_15.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "eu.prismsw.lampshade_134.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "me.echeung.moemoekyun.fdroid_84.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ro.mihai.tpt_41.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.dmfs.tasks_77600.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.dozingcatsoftware.vectorcamera_11.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "net.sourceforge.opencamera_74.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.voidsink.anewjkuapp_140072.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "privacyfriendlyshoppinglist.secuso.org.privacyfriendlyshoppinglist_6.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ohm.quickdice_48.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "pro.rudloff.openvegemap_8011.apk": {
+   "installed": true,
+   "sessions_with_crash": 3
+  },
+  "org.ligi.fahrplan_50.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.sunyata.kindmind_65.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.fossasia.openevent_101.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ee.ioc.phon.android.speak_1712.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.ymber.eleven_1.apk": {
+   "installed": true,
+   "sessions_with_crash": 3
+  },
+  "io.github.baiatbun.react_1.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "cl.coders.faketraveler_6.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.nico.ha_manager_23.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "us.koller.cameraroll_36.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.alienpants.leafpicrevived_20.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.dennisguse.opentracks_3213.apk": {
+   "installed": true,
+   "sessions_with_crash": 2
+  },
+  "me.anuraag.grader_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.pierreduchemin.punchlinebingo_6.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.gianlu.aria2app_196.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.y20k.escapepod_23.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.vonglasow.michael.satstat_3020.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "it.linuxday.torino_1.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.secuso.privacyfriendlyludo_5.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.nathanosman.chronosnap_6.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "info.zamojski.soft.towercollector_2010044.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.thecongers.mtpms_4.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.secuso.privacyfriendlyintervaltimer_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.manichord.mgit_214.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "me.danielbarnett.addresstogps_14.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.privacyhelper_5.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.github.gotify_12.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "io.github.lonamiwebs.klooni_820.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.secuso.privacyfriendlypausinghealthily_7.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "me.echeung.cdflabs_31.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "click.dummer.funphonepuppet_12.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.cleveroad.sample_1.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.fisheradelakin.interactivestory_1.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ru.valle.btc_260.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.sduduzog.slimlauncher_41.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.dev.xavier.tempusromanum_221.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.markusfisch.android.shadereditor_52.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "fr.tvbarthel.apps.simpleweatherforcast_8.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.tmurakam.presentationtimer_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.tobiasbielefeld.solitaire_37.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "io.github.gsantner.memetastic_65.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.eletac.tronwallet_37.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.GTP.eveminer_19.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "sh.ftp.rocketninelabs.meditationassistant.opensource_158.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "tk.elevenk.dailybread_5.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "it.ecosw.dudo_20.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.anthony.deepl.openl_6.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "org.birthdayadapter_19.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.corvettecole.gotosleep_57.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "com.dkanada.chip_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "click.dummer.yidkey_11.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "za.co.lukestonehm.logicaldefence_20.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.chaosdorf.meteroid_33.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.vanitasvitae.enigmandroid_18.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "info.aario.snotepad_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "eu.pretix.pretixdroid_15.apk": {
+   "installed": true,
+   "sessions_with_crash": 1
+  },
+  "jackpal.androidterm_72.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "github.yaa110.piclice_2.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.nulide.shiftcal_3.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.naturalnet.mirwtfapp_9.apk": {
+   "installed": true,
+   "sessions_with_crash": 1
+  },
+  "de.live.gdev.timetracker_23.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "de.christinecoenen.code.zapp_37.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  },
+  "ch.bailu.aat_30.apk": {
+   "installed": true,
+   "sessions_with_crash": 0
+  }
+ },
+ "crashes": [
+  {
+   "app": "itkach.aard2_43.apk",
+   "pkg": "itkach.aard2",
+   "signature": "java.lang.IllegalArgumentException @ itkach.aard2.DictionariesFragment$2.onDiscoveryFinished(DictionariesFragment.java)",
+   "plan": {
+    "seed": 9000,
+    "preset": "font",
+    "reclaim": false,
+    "slots": [
+     "dark",
+     "leave",
+     "sms",
+     "rotate"
+    ]
+   },
+   "slot": 1,
+   "failure": {
+    "id": "itkach.aard2#0",
+    "type": "ILLEGALARGUMENTEXCEPTION",
+    "description": "java.lang.IllegalArgumentException: View=DecorView@52a2769[Please wait] not attached to window manager",
+    "component": "itkach.aard2",
+    "epoch_ms": 1798861875164,
+    "stack": [
+     "android.view.WindowManagerGlobal.findViewLocked(WindowManagerGlobal.java:544)",
+     "android.view.WindowManagerGlobal.removeView(WindowManagerGlobal.java:448)",
+     "android.view.WindowManagerImpl.removeViewImmediate(WindowManagerImpl.java:141)",
+     "android.app.Dialog.dismissDialog(Dialog.java:387)",
+     "android.app.Dialog.dismiss(Dialog.java:369)",
+     "itkach.aard2.DictionariesFragment$2.onDiscoveryFinished(DictionariesFragment.java:136)",
+     "itkach.aard2.Application$2$1.run(Application.java:369)",
+     "android.os.Handler.handleCallback(Handler.java:938)",
+     "android.os.Handler.dispatchMessage(Handler.java:99)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)"
+    ],
+    "causes": [],
+    "process_start_ms": 1798861868625
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798861867500,
+     "timestamp": "2027-01-02T09:21:07.500025",
+     "category": "CONTEXT_DISPLAY",
+     "action": "FONT_SCALE_CHANGED",
+     "parameters": {
+      "font_scale": 1.3
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 46.13,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.26,
+      "mem_percent": 69.3,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798861874673,
+     "timestamp": "2027-01-02T09:21:14.673042",
+     "category": "CONTEXT_THEME",
+     "action": "DARK_MODE_TOGGLED",
+     "parameters": {
+      "dark_mode": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 140.29,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.26,
+      "mem_percent": 70.1,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "DARK_MODE_TOGGLED",
+   "confidence_live": 0.89,
+   "truth": {
+    "no_event": 0,
+    "alone": {
+     "dark": 2
+    },
+    "causes": [
+     "dark"
+    ]
+   }
+  },
+  {
+   "app": "com.github.mofosyne.tagdrop_4.apk",
+   "pkg": "com.github.mofosyne.tagdrop",
+   "signature": "java.lang.IllegalStateException @ com.github.mofosyne.tagdrop.main.launchBarcodeReader(main.java)",
+   "plan": {
+    "seed": 9100,
+    "preset": "dark",
+    "reclaim": true,
+    "slots": [
+     "leave",
+     "sms",
+     "rotate",
+     "battery"
+    ]
+   },
+   "slot": 0,
+   "failure": {
+    "id": "com.github.mofosyne.tagdrop#0",
+    "type": "ILLEGALSTATEEXCEPTION",
+    "description": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "component": "com.github.mofosyne.tagdrop",
+    "epoch_ms": 1798862662913,
+    "stack": [
+     "android.view.View$DeclaredOnClickListener.onClick(View.java:6268)",
+     "android.view.View.performClick(View.java:7448)",
+     "android.view.View.performClickInternal(View.java:7425)",
+     "android.view.View.access$3600(View.java:810)",
+     "android.view.View$PerformClick.run(View.java:28305)",
+     "android.os.Handler.handleCallback(Handler.java:938)",
+     "android.os.Handler.dispatchMessage(Handler.java:99)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "android.view.View$DeclaredOnClickListener.onClick(View.java:6263)",
+     "android.app.Instrumentation.checkStartActivityResult(Instrumentation.java:2067)",
+     "android.app.Instrumentation.execStartActivity(Instrumentation.java:1727)",
+     "android.app.Activity.startActivityForResult(Activity.java:5314)",
+     "android.app.Activity.startActivityForResult(Activity.java:5272)",
+     "android.support.v4.app.FragmentActivity.startActivityForResult(FragmentActivity.java:820)",
+     "com.github.mofosyne.tagdrop.main.launchBarcodeReader(main.java:127)",
+     "com.github.mofosyne.tagdrop.main.scanButton(main.java:119)"
+    ],
+    "causes": [
+     "java.lang.reflect.InvocationTargetException",
+     "android.content.ActivityNotFoundException: No Activity found to handle Intent { act=com.google.zxing.client.android.SCAN (has extras) }"
+    ],
+    "process_start_ms": 1798862658261
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798862657188,
+     "timestamp": "2027-01-02T09:34:17.188624",
+     "category": "CONTEXT_THEME",
+     "action": "DARK_MODE_TOGGLED",
+     "parameters": {
+      "dark_mode": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 173.43,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.2,
+      "process_mem_percent": 0.27,
+      "mem_percent": 66.9,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+   "confidence_live": 0.35,
+   "truth": {
+    "no_event": 2,
+    "alone": {},
+    "causes": [],
+    "no_event_no_preset": 3
+   }
+  },
+  {
+   "app": "com.slothwerks.hearthstone.compendiumforhearthstone_2.apk",
+   "pkg": "com.slothwerks.hearthstone.compendiumforhearthstone",
+   "signature": "java.lang.IllegalStateException @ se.emilsjolander.stickylistheaders.StickyListHeadersListView.onSaveInstanceState(StickyListHeadersListView.java)",
+   "plan": {
+    "seed": 9000,
+    "preset": "dark",
+    "reclaim": false,
+    "slots": [
+     "rotate",
+     "font",
+     "leave",
+     "battery"
+    ]
+   },
+   "slot": 0,
+   "failure": {
+    "id": "com.slothwerks.hearthstone.compendiumforhearthstone#0",
+    "type": "ILLEGALSTATEEXCEPTION",
+    "description": "java.lang.IllegalStateException: Handling non empty state of parent class is not implemented",
+    "component": "com.slothwerks.hearthstone.compendiumforhearthstone",
+    "epoch_ms": 1798862750060,
+    "stack": [
+     "se.emilsjolander.stickylistheaders.StickyListHeadersListView.onSaveInstanceState(StickyListHeadersListView.java:1055)",
+     "android.view.View.dispatchSaveInstanceState(View.java:20650)",
+     "android.view.ViewGroup.dispatchSaveInstanceState(ViewGroup.java:3961)",
+     "android.view.ViewGroup.dispatchSaveInstanceState(ViewGroup.java:3967)",
+     "android.view.ViewGroup.dispatchSaveInstanceState(ViewGroup.java:3967)",
+     "android.view.View.saveHierarchyState(View.java:20633)",
+     "android.support.v4.app.FragmentManagerImpl.saveFragmentViewState(FragmentManager.java:1629)",
+     "android.support.v4.app.FragmentManagerImpl.saveFragmentBasicState(FragmentManager.java:1649)",
+     "android.support.v4.app.FragmentManagerImpl.saveAllState(FragmentManager.java:1710)",
+     "android.support.v4.app.FragmentActivity.onSaveInstanceState(FragmentActivity.java:524)",
+     "android.app.Activity.performSaveInstanceState(Activity.java:2163)",
+     "android.app.Instrumentation.callActivityOnSaveInstanceState(Instrumentation.java:1488)",
+     "android.app.ActivityThread.callActivityOnSaveInstanceState(ActivityThread.java:5481)",
+     "android.app.ActivityThread.callActivityOnStop(ActivityThread.java:4846)",
+     "android.app.ActivityThread.performStopActivityInner(ActivityThread.java:4829)",
+     "android.app.ActivityThread.handleStopActivity(ActivityThread.java:4903)",
+     "android.app.servertransaction.StopActivityItem.execute(StopActivityItem.java:40)",
+     "android.app.servertransaction.TransactionExecutor.executeLifecycleState(TransactionExecutor.java:176)",
+     "android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:97)",
+     "android.app.ActivityThread$H.handleMessage(ActivityThread.java:2066)",
+     "android.os.Handler.dispatchMessage(Handler.java:106)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)"
+    ],
+    "causes": [],
+    "process_start_ms": 1798862745209
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798862744139,
+     "timestamp": "2027-01-02T09:35:44.139290",
+     "category": "CONTEXT_THEME",
+     "action": "DARK_MODE_TOGGLED",
+     "parameters": {
+      "dark_mode": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 101.4,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.51,
+      "process_mem_percent": 0.27,
+      "mem_percent": 66.6,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+   "confidence_live": 0.35,
+   "truth": {
+    "no_event": 1,
+    "alone": {},
+    "causes": null,
+    "left_out": "sometimes occurs without any event"
+   }
+  },
+  {
+   "app": "com.ultramegasoft.flavordex2_22.apk",
+   "pkg": "com.ultramegasoft.flavordex2",
+   "signature": "java.lang.IllegalStateException @ com.ultramegasoft.flavordex2.e.e$1$1.run(Unknown Source)",
+   "plan": {
+    "seed": 9200,
+    "preset": "dark",
+    "reclaim": true,
+    "slots": [
+     "battery",
+     "rotate",
+     "font",
+     "leave"
+    ]
+   },
+   "slot": 3,
+   "failure": {
+    "id": "com.ultramegasoft.flavordex2#0",
+    "type": "ILLEGALSTATEEXCEPTION",
+    "description": "java.lang.IllegalStateException: Can't access ViewModels from detached fragment",
+    "component": "com.ultramegasoft.flavordex2",
+    "epoch_ms": 1798863415537,
+    "stack": [
+     "android.support.v4.app.i.i(Unknown Source:10)",
+     "android.support.v4.app.i.z(Unknown Source:9)",
+     "com.ultramegasoft.flavordex2.e.e$1$1.run(Unknown Source:6)",
+     "android.os.Handler.handleCallback(Handler.java:938)",
+     "android.os.Handler.dispatchMessage(Handler.java:99)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)",
+     "android.os.Parcel.createExceptionOrNull(Parcel.java:2379)",
+     "android.os.Parcel.createException(Parcel.java:2357)",
+     "android.os.Parcel.readException(Parcel.java:2340)",
+     "android.os.Parcel.readException(Parcel.java:2282)",
+     "android.app.IActivityManager$Stub$Proxy.handleApplicationCrash(IActivityManager.java:5187)",
+     "com.android.internal.os.RuntimeInit$KillApplicationHandler.uncaughtException(RuntimeInit.java:158)",
+     "java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1073)",
+     "java.lang.ThreadGroup.uncaughtException(ThreadGroup.java:1068)",
+     "java.lang.Thread.dispatchUncaughtException(Thread.java:2203)",
+     "com.android.server.wm.ActivityRecord.ensureActivityConfiguration(ActivityRecord.java:6936)",
+     "com.android.server.wm.ActivityRecord.ensureActivityConfiguration(ActivityRecord.java:6915)",
+     "com.android.server.wm.ActivityRecord.onCancelFixedRotationTransform(ActivityRecord.java:6262)",
+     "com.android.server.wm.WindowToken.cancelFixedRotationTransform(WindowToken.java:669)",
+     "com.android.server.wm.WindowToken.finishFixedRotationTransform(WindowToken.java:606)"
+    ],
+    "causes": [
+     "android.os.RemoteException: Remote stack trace:"
+    ],
+    "process_start_ms": 1798863403613
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798863402520,
+     "timestamp": "2027-01-02T09:46:42.520808",
+     "category": "CONTEXT_THEME",
+     "action": "DARK_MODE_TOGGLED",
+     "parameters": {
+      "dark_mode": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 171.08,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.4,
+      "process_mem_percent": 0.16,
+      "mem_percent": 61.5,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798863409449,
+     "timestamp": "2027-01-02T09:46:49.449868",
+     "category": "SYSTEM_POWER",
+     "action": "BATTERY_PRESSURE",
+     "parameters": {
+      "level": 15,
+      "unplugged": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 67.07,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.04,
+      "process_mem_percent": 0.16,
+      "mem_percent": 62.5,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798863411657,
+     "timestamp": "2027-01-02T09:46:51.657683",
+     "category": "CONTEXT_ORIENTATION",
+     "action": "ORIENTATION_CHANGED",
+     "parameters": {
+      "mode": "landscape",
+      "rotation_val": "1"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 35.85,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.18,
+      "process_mem_percent": 0.16,
+      "mem_percent": 62.5,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798863415241,
+     "timestamp": "2027-01-02T09:46:55.241215",
+     "category": "CONTEXT_DISPLAY",
+     "action": "FONT_SCALE_CHANGED",
+     "parameters": {
+      "font_scale": 1.3
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 19.9,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.16,
+      "mem_percent": 62.4,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "FONT_SCALE_CHANGED",
+   "confidence_live": 0.8,
+   "truth": {
+    "no_event": 0,
+    "alone": {
+     "battery": 0,
+     "rotate": 0,
+     "font": 0
+    },
+    "causes": null,
+    "left_out": "no single event brings it back reliably"
+   }
+  },
+  {
+   "app": "pro.rudloff.openvegemap_8011.apk",
+   "pkg": "pro.rudloff.openvegemap",
+   "signature": "java.lang.RuntimeException @ pro.rudloff.openvegemap.MainActivity.onCreate(MainActivity.java)",
+   "plan": {
+    "seed": 9000,
+    "preset": "font",
+    "reclaim": false,
+    "slots": [
+     "sms",
+     "dark",
+     "leave",
+     "battery"
+    ]
+   },
+   "slot": 0,
+   "failure": {
+    "id": "pro.rudloff.openvegemap#0",
+    "type": "RUNTIMEEXCEPTION",
+    "description": "java.lang.RuntimeException: Unable to start activity ComponentInfo{pro.rudloff.openvegemap/pro.rudloff.openvegemap.MainActivity}: java.lang.NullPointerException: println needs a message",
+    "component": "pro.rudloff.openvegemap",
+    "epoch_ms": 1798864959485,
+    "stack": [
+     "android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3449)",
+     "android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3601)",
+     "android.app.servertransaction.LaunchActivityItem.execute(LaunchActivityItem.java:85)",
+     "android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:135)",
+     "android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:95)",
+     "android.app.ActivityThread$H.handleMessage(ActivityThread.java:2066)",
+     "android.os.Handler.dispatchMessage(Handler.java:106)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)",
+     "android.util.Log.println_native(Native Method)",
+     "android.util.Log.d(Log.java:158)",
+     "com.nordnetab.cordova.ul.UniversalLinksPlugin.handleIntent(UniversalLinksPlugin.java:185)",
+     "com.nordnetab.cordova.ul.UniversalLinksPlugin.initialize(UniversalLinksPlugin.java:55)",
+     "org.apache.cordova.CordovaPlugin.privateInitialize(CordovaPlugin.java:57)",
+     "org.apache.cordova.PluginManager.getPlugin(PluginManager.java:171)",
+     "org.apache.cordova.PluginManager.startupPlugins(PluginManager.java:97)",
+     "org.apache.cordova.PluginManager.init(PluginManager.java:86)",
+     "org.apache.cordova.CordovaWebViewImpl.init(CordovaWebViewImpl.java:117)",
+     "org.apache.cordova.CordovaActivity.init(CordovaActivity.java:149)",
+     "org.apache.cordova.CordovaActivity.loadUrl(CordovaActivity.java:224)",
+     "pro.rudloff.openvegemap.MainActivity.onCreate(MainActivity.java:39)",
+     "android.app.Activity.performCreate(Activity.java:7994)",
+     "android.app.Activity.performCreate(Activity.java:7978)",
+     "android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1309)",
+     "android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3422)"
+    ],
+    "causes": [
+     "java.lang.NullPointerException: println needs a message"
+    ],
+    "process_start_ms": 1798864959111
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798864957921,
+     "timestamp": "2027-01-02T10:12:37.921202",
+     "category": "CONTEXT_DISPLAY",
+     "action": "FONT_SCALE_CHANGED",
+     "parameters": {
+      "font_scale": 1.3
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 21.36,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 1.45,
+      "process_mem_percent": 0.27,
+      "mem_percent": 64.0,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+   "confidence_live": 0.35,
+   "truth": {
+    "no_event": 3,
+    "alone": {},
+    "causes": [],
+    "no_event_no_preset": 3
+   }
+  },
+  {
+   "app": "com.ymber.eleven_1.apk",
+   "pkg": "com.ymber.eleven",
+   "signature": "java.lang.RuntimeException @ com.ymber.eleven.provider.LocalizedStore.rebuildLocaleData(LocalizedStore.java)",
+   "plan": {
+    "seed": 9000,
+    "preset": "font",
+    "reclaim": false,
+    "slots": [
+     "battery",
+     "rotate",
+     "leave",
+     "sms"
+    ]
+   },
+   "slot": 0,
+   "failure": {
+    "id": "com.ymber.eleven#0",
+    "type": "RUNTIMEEXCEPTION",
+    "description": "java.lang.RuntimeException: java.lang.NoSuchMethodException: libcore.icu.ICU.getIcuVersion []",
+    "component": "com.ymber.eleven",
+    "epoch_ms": 1798865347249,
+    "stack": [
+     "com.ymber.eleven.provider.LocalizedStore.rebuildLocaleData(LocalizedStore.java:185)",
+     "com.ymber.eleven.provider.LocalizedStore.access$100(LocalizedStore.java:47)",
+     "com.ymber.eleven.provider.LocalizedStore$1.handleMessage(LocalizedStore.java:96)",
+     "android.os.Handler.dispatchMessage(Handler.java:106)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.os.HandlerThread.run(HandlerThread.java:67)",
+     "java.lang.Class.getMethod(Class.java:2072)",
+     "java.lang.Class.getMethod(Class.java:1693)",
+     "com.ymber.eleven.provider.LocalizedStore.rebuildLocaleData(LocalizedStore.java:182)"
+    ],
+    "causes": [
+     "java.lang.NoSuchMethodException: libcore.icu.ICU.getIcuVersion []"
+    ],
+    "process_start_ms": 1798865346661
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798865345535,
+     "timestamp": "2027-01-02T10:19:05.535701",
+     "category": "CONTEXT_DISPLAY",
+     "action": "FONT_SCALE_CHANGED",
+     "parameters": {
+      "font_scale": 1.3
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 46.14,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.54,
+      "process_mem_percent": 0.27,
+      "mem_percent": 66.6,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+   "confidence_live": 0.35,
+   "truth": {
+    "no_event": 3,
+    "alone": {},
+    "causes": [],
+    "no_event_no_preset": 3
+   }
+  },
+  {
+   "app": "de.dennisguse.opentracks_3213.apk",
+   "pkg": "de.dennisguse.opentracks",
+   "signature": "java.lang.SecurityException @ de.dennisguse.opentracks.services.LocationManagerConnector$1.run(LocationManagerConnector.java)",
+   "plan": {
+    "seed": 9100,
+    "preset": "dark",
+    "reclaim": true,
+    "slots": [
+     "font",
+     "rotate",
+     "leave",
+     "sms"
+    ]
+   },
+   "slot": 2,
+   "failure": {
+    "id": "de.dennisguse.opentracks#0",
+    "type": "SECURITYEXCEPTION",
+    "description": "java.lang.SecurityException: uid 10311 does not have android.permission.ACCESS_COARSE_LOCATION or android.permission.ACCESS_FINE_LOCATION.",
+    "component": "de.dennisguse.opentracks",
+    "epoch_ms": 1798865846997,
+    "stack": [
+     "android.os.Parcel.createExceptionOrNull(Parcel.java:2373)",
+     "android.os.Parcel.createException(Parcel.java:2357)",
+     "android.os.Parcel.readException(Parcel.java:2340)",
+     "android.os.Parcel.readException(Parcel.java:2282)",
+     "android.location.ILocationManager$Stub$Proxy.requestLocationUpdates(ILocationManager.java:1300)",
+     "android.location.LocationManager.requestLocationUpdates(LocationManager.java:1179)",
+     "android.location.LocationManager.requestLocationUpdates(LocationManager.java:1140)",
+     "android.location.LocationManager.requestLocationUpdates(LocationManager.java:932)",
+     "de.dennisguse.opentracks.services.LocationManagerConnector$1.run(LocationManagerConnector.java:54)",
+     "android.os.Handler.handleCallback(Handler.java:938)",
+     "android.os.Handler.dispatchMessage(Handler.java:99)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)",
+     "com.android.server.location.CallerIdentity.enforceLocationPermission(CallerIdentity.java:147)",
+     "com.android.server.location.CallerIdentity.enforceLocationPermission(CallerIdentity.java:214)",
+     "com.android.server.location.LocationManagerService.requestLocationUpdates(LocationManagerService.java:1884)",
+     "android.location.ILocationManager$Stub.onTransact(ILocationManager.java:542)",
+     "android.os.Binder.execTransactInternal(Binder.java:1154)"
+    ],
+    "causes": [
+     "android.os.RemoteException: Remote stack trace:"
+    ],
+    "process_start_ms": 1798865835244
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798865834034,
+     "timestamp": "2027-01-02T10:27:14.034333",
+     "category": "CONTEXT_THEME",
+     "action": "DARK_MODE_TOGGLED",
+     "parameters": {
+      "dark_mode": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 147.04,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.45,
+      "process_mem_percent": 0.16,
+      "mem_percent": 71.1,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798865840931,
+     "timestamp": "2027-01-02T10:27:20.931337",
+     "category": "CONTEXT_DISPLAY",
+     "action": "FONT_SCALE_CHANGED",
+     "parameters": {
+      "font_scale": 1.3
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 54.12,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.16,
+      "mem_percent": 70.4,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798865844223,
+     "timestamp": "2027-01-02T10:27:24.223714",
+     "category": "CONTEXT_ORIENTATION",
+     "action": "ORIENTATION_CHANGED",
+     "parameters": {
+      "mode": "landscape",
+      "rotation_val": "1"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 66.61,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.16,
+      "mem_percent": 69.4,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+   "confidence_live": 0.35,
+   "truth": {
+    "no_event": 0,
+    "alone": {
+     "font": 0,
+     "rotate": 3
+    },
+    "causes": [
+     "rotate"
+    ]
+   }
+  },
+  {
+   "app": "eu.pretix.pretixdroid_15.apk",
+   "pkg": "eu.pretix.pretixdroid",
+   "signature": "java.lang.RuntimeException @ eu.pretix.pretixdroid.ui.MainActivity.onRequestPermissionsResult(MainActivity.java)",
+   "plan": {
+    "seed": 9200,
+    "preset": "dark",
+    "reclaim": true,
+    "slots": [
+     "leave",
+     "rotate",
+     "sms",
+     "font"
+    ]
+   },
+   "slot": 3,
+   "failure": {
+    "id": "eu.pretix.pretixdroid#0",
+    "type": "RUNTIMEEXCEPTION",
+    "description": "java.lang.RuntimeException: Unable to start activity ComponentInfo{eu.pretix.pretixdroid/eu.pretix.pretixdroid.ui.MainActivity}: java.lang.NullPointerException: Attempt to invoke virtual method 'void eu.pretix.pretixdroid.ui.DataWedgeHelper.install()' on a null object reference",
+    "component": "eu.pretix.pretixdroid",
+    "epoch_ms": 1798869626160,
+    "stack": [
+     "android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3449)",
+     "android.app.ActivityThread.handleLaunchActivity(ActivityThread.java:3601)",
+     "android.app.ActivityThread.handleRelaunchActivityInner(ActivityThread.java:5456)",
+     "android.app.ActivityThread.handleRelaunchActivity(ActivityThread.java:5362)",
+     "android.app.servertransaction.ActivityRelaunchItem.execute(ActivityRelaunchItem.java:69)",
+     "android.app.servertransaction.TransactionExecutor.executeCallbacks(TransactionExecutor.java:135)",
+     "android.app.servertransaction.TransactionExecutor.execute(TransactionExecutor.java:95)",
+     "android.app.ActivityThread$H.handleMessage(ActivityThread.java:2066)",
+     "android.os.Handler.dispatchMessage(Handler.java:106)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)",
+     "eu.pretix.pretixdroid.ui.MainActivity.onRequestPermissionsResult(MainActivity.java:186)",
+     "android.app.Activity.requestPermissions(Activity.java:5215)",
+     "android.support.v4.app.ActivityCompat.requestPermissions(ActivityCompat.java:479)",
+     "eu.pretix.pretixdroid.ui.MainActivity.onCreate(MainActivity.java:122)",
+     "android.app.Activity.performCreate(Activity.java:7994)",
+     "android.app.Activity.performCreate(Activity.java:7978)",
+     "android.app.Instrumentation.callActivityOnCreate(Instrumentation.java:1309)",
+     "android.app.ActivityThread.performLaunchActivity(ActivityThread.java:3422)"
+    ],
+    "causes": [
+     "java.lang.NullPointerException: Attempt to invoke virtual method 'void eu.pretix.pretixdroid.ui.DataWedgeHelper.install()' on a null object reference"
+    ],
+    "process_start_ms": 1798869618265
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798869608435,
+     "timestamp": "2027-01-02T11:30:08.435421",
+     "category": "CONTEXT_THEME",
+     "action": "DARK_MODE_TOGGLED",
+     "parameters": {
+      "dark_mode": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 134.43,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.28,
+      "process_mem_percent": 0.15,
+      "mem_percent": 62.6,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798869615918,
+     "timestamp": "2027-01-02T11:30:15.918443",
+     "category": "INTERRUPTION_LIFECYCLE",
+     "action": "APP_BACKGROUNDED",
+     "parameters": {
+      "duration_sec": 0,
+      "method": "KEYCODE_HOME"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 556.65,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.03,
+      "process_mem_percent": 0.15,
+      "mem_percent": 60.8,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798869618301,
+     "timestamp": "2027-01-02T11:30:18.301229",
+     "category": "INTERRUPTION_LIFECYCLE",
+     "action": "APP_RESUMED",
+     "parameters": {
+      "package": "eu.pretix.pretixdroid"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 292.4,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.06,
+      "process_mem_percent": 0.15,
+      "mem_percent": 60.4,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798869622678,
+     "timestamp": "2027-01-02T11:30:22.678525",
+     "category": "CONTEXT_ORIENTATION",
+     "action": "ORIENTATION_CHANGED",
+     "parameters": {
+      "mode": "landscape",
+      "rotation_val": "1"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 61.42,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.03,
+      "process_mem_percent": 0.15,
+      "mem_percent": 60.7,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798869626255,
+     "timestamp": "2027-01-02T11:30:26.255686",
+     "category": "INTERRUPTION_SMS",
+     "action": "SMS_NOTIFICATION_BANNER",
+     "parameters": {
+      "sender": "555",
+      "message": "hello",
+      "response": "OK"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 0.35,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.03,
+      "process_mem_percent": 0.15,
+      "mem_percent": 60.0,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "ORIENTATION_CHANGED",
+   "confidence_live": 0.89,
+   "truth": {
+    "no_event": 0,
+    "alone": {
+     "leave": 0,
+     "rotate": 3,
+     "sms": 0
+    },
+    "causes": [
+     "rotate"
+    ]
+   }
+  },
+  {
+   "app": "de.naturalnet.mirwtfapp_9.apk",
+   "pkg": "de.naturalnet.mirwtfapp",
+   "signature": "java.lang.IllegalArgumentException @ de.naturalnet.mirwtfapp.MainActivity$WTFDownloadTask.onPostExecute(MainActivity.java)",
+   "plan": {
+    "seed": 9200,
+    "preset": "font",
+    "reclaim": true,
+    "slots": [
+     "leave",
+     "rotate",
+     "sms",
+     "battery"
+    ]
+   },
+   "slot": 4,
+   "failure": {
+    "id": "de.naturalnet.mirwtfapp#0",
+    "type": "ILLEGALARGUMENTEXCEPTION",
+    "description": "java.lang.IllegalArgumentException: View=DecorView@fa33026[MainActivity] not attached to window manager",
+    "component": "de.naturalnet.mirwtfapp",
+    "epoch_ms": 1798870210968,
+    "stack": [
+     "android.view.WindowManagerGlobal.findViewLocked(WindowManagerGlobal.java:544)",
+     "android.view.WindowManagerGlobal.removeView(WindowManagerGlobal.java:448)",
+     "android.view.WindowManagerImpl.removeViewImmediate(WindowManagerImpl.java:141)",
+     "android.app.Dialog.dismissDialog(Dialog.java:387)",
+     "android.app.Dialog.dismiss(Dialog.java:369)",
+     "de.naturalnet.mirwtfapp.MainActivity$WTFDownloadTask.onPostExecute(MainActivity.java:266)",
+     "de.naturalnet.mirwtfapp.MainActivity$WTFDownloadTask.onPostExecute(MainActivity.java:80)",
+     "android.os.AsyncTask.finish(AsyncTask.java:771)",
+     "android.os.AsyncTask.access$900(AsyncTask.java:199)",
+     "android.os.AsyncTask$InternalHandler.handleMessage(AsyncTask.java:788)",
+     "android.os.Handler.dispatchMessage(Handler.java:106)",
+     "android.os.Looper.loop(Looper.java:223)",
+     "android.app.ActivityThread.main(ActivityThread.java:7656)",
+     "java.lang.reflect.Method.invoke(Native Method)",
+     "com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:592)",
+     "com.android.internal.os.ZygoteInit.main(ZygoteInit.java:947)"
+    ],
+    "causes": [],
+    "process_start_ms": 1798870190481
+   },
+   "events": [
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798870189138,
+     "timestamp": "2027-01-02T11:39:49.138032",
+     "category": "CONTEXT_DISPLAY",
+     "action": "FONT_SCALE_CHANGED",
+     "parameters": {
+      "font_scale": 1.3
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 147.9,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.42,
+      "process_mem_percent": 0.16,
+      "mem_percent": 63.7,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798870197024,
+     "timestamp": "2027-01-02T11:39:57.024670",
+     "category": "INTERRUPTION_LIFECYCLE",
+     "action": "APP_BACKGROUNDED",
+     "parameters": {
+      "duration_sec": 0,
+      "method": "KEYCODE_HOME"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 590.27,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.16,
+      "mem_percent": 63.5,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798870199464,
+     "timestamp": "2027-01-02T11:39:59.464393",
+     "category": "INTERRUPTION_LIFECYCLE",
+     "action": "APP_RESUMED",
+     "parameters": {
+      "package": "de.naturalnet.mirwtfapp"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 394.84,
+     "latency_compliant": false,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.16,
+      "mem_percent": 63.4,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798870203966,
+     "timestamp": "2027-01-02T11:40:03.966169",
+     "category": "CONTEXT_ORIENTATION",
+     "action": "ORIENTATION_CHANGED",
+     "parameters": {
+      "mode": "landscape",
+      "rotation_val": "1"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 60.73,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.16,
+      "mem_percent": 64.0,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798870207931,
+     "timestamp": "2027-01-02T11:40:07.931222",
+     "category": "INTERRUPTION_SMS",
+     "action": "SMS_NOTIFICATION_BANNER",
+     "parameters": {
+      "sender": "555",
+      "message": "hello",
+      "response": "OK"
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 0.37,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.1,
+      "process_mem_percent": 0.16,
+      "mem_percent": 65.3,
+      "compliant": true
+     },
+     "telemetry": {}
+    },
+    {
+     "schema_version": "c1.event/1",
+     "epoch_ms": 1798870210922,
+     "timestamp": "2027-01-02T11:40:10.922580",
+     "category": "SYSTEM_POWER",
+     "action": "BATTERY_PRESSURE",
+     "parameters": {
+      "level": 15,
+      "unplugged": true
+     },
+     "status": "APPLIED",
+     "injection_latency_ms": 68.87,
+     "latency_compliant": true,
+     "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.16,
+      "mem_percent": 65.3,
+      "compliant": true
+     },
+     "telemetry": {}
+    }
+   ],
+   "answer_live": "ORIENTATION_CHANGED",
+   "confidence_live": 0.8,
+   "truth": {
+    "no_event": 0,
+    "alone": {
+     "leave": 0,
+     "rotate": 0,
+     "sms": 0,
+     "battery": 0
+    },
+    "causes": null,
+    "left_out": "no single event brings it back reliably"
+   }
+  }
+ ]
+}

@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "heart-engine-postman-suite-v1",
     "name": "HEART - Environmental Perturbation Engine REST API",
-    "description": "Comprehensive Postman Test Collection for HEART (Context-Aware Environmental Perturbation Engine). Covers multi-factor fault injection, ADB device bridge, hardware starvation, network chaos, OS interruptions, declarative YAML scenarios, Themis ground-truth benchmarks, and RQ1 latency validation.",
+    "description": "Comprehensive Postman Test Collection for HEART (Context-Aware Environmental Perturbation Engine). Covers multi-factor fault injection, ADB device bridge, hardware starvation, network chaos, OS interruptions, declarative YAML scenarios, stress scenarios, and RQ1 latency validation.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -2009,11 +2009,11 @@
       ]
     },
     {
-      "name": "09. Themis Ground-Truth Suite",
-      "description": "Endpoints to retrieve ACM/IEEE FSE ground-truth benchmark bugs and trigger deterministic 100% crash reproduction.",
+      "name": "09. Stress Scenarios",
+      "description": "C1 stress scenarios: hypotheses that are run on the attached device and report the failures really observed.",
       "item": [
         {
-          "name": "List Ground-Truth Themis Benchmarks",
+          "name": "List Stress Scenarios",
           "request": {
             "method": "GET",
             "header": [
@@ -2024,17 +2024,16 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/themis/benchmarks",
+              "raw": "{{baseUrl}}/api/scenarios",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "themis",
-                "benchmarks"
+                "scenarios"
               ]
             },
-            "description": "Returns catalog of 52 empirical Android bugs with trigger conditions and attribution metrics."
+            "description": "Returns the runnable scenarios (add ?full=true for every app/stressor pair)."
           },
           "response": [],
           "event": [
@@ -2054,7 +2053,7 @@
                   "    pm.expect(data).to.be.an(\"object\");",
                   "});",
                   "",
-                  "pm.test(\"Contains benchmarks array\", function () {",
+                  "pm.test(\"Contains scenarios\", function () {",
                   "    var data = pm.response.json();",
                   "    pm.expect(data.benchmarks).to.be.an(\"array\");",
                   "    pm.expect(data.count).to.be.above(0);",
@@ -2065,7 +2064,7 @@
           ]
         },
         {
-          "name": "Reproduce Ground-Truth Bug Deterministically",
+          "name": "Run Stress Scenario",
           "request": {
             "method": "POST",
             "header": [
@@ -2076,18 +2075,18 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/api/themis/reproduce/{{themisBugId}}",
+              "raw": "{{baseUrl}}/api/scenarios/{{scenarioId}}/run",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "api",
-                "themis",
-                "reproduce",
-                "{{themisBugId}}"
+                "scenarios",
+                "{{scenarioId}}",
+                "run"
               ]
             },
-            "description": "Executes targeted stress hook (e.g. SQLite battery lock or socket timeout) and validates attribution score."
+            "description": "Applies the scenario's stressors, explores the app with a seeded Monkey (about 1 minute) and returns what was observed."
           },
           "response": [],
           "event": [
@@ -2099,32 +2098,19 @@
                   "pm.test(\"Status code is 200 OK\", function () {",
                   "    pm.response.to.have.status(200);",
                   "});",
-                  "pm.test(\"Response time is acceptable (< 500ms)\", function () {",
-                  "    pm.expect(pm.response.responseTime).to.be.below(500);",
+                  "pm.test(\"Response time is acceptable (< 2 min)\", function () {",
+                  "    pm.expect(pm.response.responseTime).to.be.below(120000);",
                   "});",
                   "pm.test(\"Response has valid JSON format\", function () {",
                   "    var data = pm.response.json();",
                   "    pm.expect(data).to.be.an(\"object\");",
                   "});",
                   "",
-                  "pm.test(\"RQ1 Compliance: Injection latency satisfies <100ms SLA\", function () {",
+                  "pm.test(\"Reports an observed outcome\", function () {",
                   "    var data = pm.response.json();",
-                  "    if (data.latency_ms !== undefined) {",
-                  "        pm.expect(data.latency_ms).to.be.below(100.0);",
-                  "    }",
-                  "    if (data.injection_latency_ms !== undefined) {",
-                  "        pm.expect(data.injection_latency_ms).to.be.below(100.0);",
-                  "    }",
-                  "    if (data.rq1_pass !== undefined) {",
-                  "        pm.expect(data.rq1_pass).to.eql(true);",
-                  "    }",
-                  "});",
-                  "",
-                  "pm.test(\"Bug successfully reproduced with attribution > 90%\", function () {",
-                  "    var data = pm.response.json();",
-                  "    pm.expect(data.status).to.eql(\"REPRODUCED\");",
-                  "    pm.expect(data.bug_id).to.eql(pm.environment.get(\"themisBugId\"));",
-                  "    pm.expect(data.attribution_score).to.be.above(0.90);",
+                  "    pm.expect(data.bug_id).to.eql(pm.environment.get(\"scenarioId\"));",
+                  "    pm.expect(data.status).to.be.oneOf([\"FAILURE_OBSERVED\", \"NO_FAILURE_OBSERVED\", \"APP_NOT_INSTALLED\", \"SIMULATED\"]);",
+                  "    if (data.status === \"FAILURE_OBSERVED\") { pm.expect(data.observed_failures.length).to.be.above(0); }",
                   "});"
                 ]
               }
@@ -2288,7 +2274,7 @@
                 "report"
               ]
             },
-            "description": "Generates complete compliance report verifying injection latency < 100ms and host resource overhead < 15%."
+            "description": "Compares measured injection latency (< 100 ms) and host overhead (< 15%) with their targets; verdicts are null when nothing was measured."
           },
           "response": [],
           "event": [
@@ -2308,11 +2294,11 @@
                   "    pm.expect(data).to.be.an(\"object\");",
                   "});",
                   "",
-                  "pm.test(\"Contains project metadata and compliance verdict\", function () {",
+                  "pm.test(\"Contains project metadata and measured compliance\", function () {",
                   "    var data = pm.response.json();",
                   "    pm.expect(data.project_metadata.project_id).to.eql(\"J26-SE-334\");",
-                  "    pm.expect(data.rq1_empirical_compliance.injection_latency.compliance_verdict).to.eql(true);",
-                  "    pm.expect(data.rq1_empirical_compliance.host_overhead.compliance_verdict).to.eql(true);",
+                  "    pm.expect(data.rq1_empirical_compliance.injection_latency).to.have.property(\"compliance_verdict\");",
+                  "    pm.expect(data.rq1_empirical_compliance.host_overhead).to.have.property(\"compliance_verdict\");",
                   "});"
                 ]
               }
@@ -2387,7 +2373,7 @@
                 "history"
               ]
             },
-            "description": "Returns list of recorded test execution runs and healing verdicts."
+            "description": "Returns the profile applications, installs and launches logged in this session."
           },
           "response": [],
           "event": [

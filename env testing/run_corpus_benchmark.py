@@ -8,6 +8,7 @@ import subprocess
 import time
 from typing import Any, Dict, List, Optional
 
+from core.adb_client import ADBClient
 from core.benchmark_catalog import FDROID_CORPUS_25, paired_t_test
 from experiment_perturbation_impact import mann_whitney_u
 from orchestrator import PerturbationOrchestrator
@@ -87,12 +88,23 @@ def discover_corpus_packages(orchestrator: PerturbationOrchestrator, max_apps: i
     return pkgs[:max_apps] or ["com.android.settings"]
 
 
+def trial_command(package_name: str) -> str:
+    """One trial's user input: a short Monkey burst, then a scroll.
+
+    Monkey turns auto-rotate back on when it exits. Without the rotation lock, only the first trial
+    of 4_INTERRUPTION_BURST ran in landscape and the later ones were silently measured in portrait.
+    """
+    burst = ADBClient.keep_rotation_lock(f"monkey -p {package_name} --throttle 20 -v 8 >/dev/null 2>&1")
+    return f"{burst}; input swipe 540 1600 540 700 180"
+
+
 def run_monkey_baseline(orchestrator: PerturbationOrchestrator, package_name: str, events: int = 40) -> Dict[str, Any]:
     """Executes an unperturbed Android Monkey exploration baseline run for control comparison."""
     orchestrator.reset_all()
     if orchestrator.adb.is_simulated:
         return {"package": package_name, "mode": "SIMULATED", "events": events, "crashes": 0}
-    out = orchestrator.adb.run_shell(f"monkey -p {package_name} --throttle 50 -v {events}")
+    out = orchestrator.adb.run_shell(ADBClient.keep_rotation_lock(
+        f"monkey -p {package_name} --throttle 50 -v {events}"))
     crashes = sum(1 for ln in out.splitlines() if "CRASH" in ln or "ANR" in ln)
     return {"package": package_name, "mode": "LIVE_DEVICE", "events": events, "crashes": crashes}
 
@@ -158,16 +170,16 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
 
             for _ in range(trials_per_regime):
                 if is_live:
-                    orch.adb.run_shell(f"monkey -p {pkg} --throttle 20 -v 8 >/dev/null 2>&1; input swipe 540 1600 540 700 180")
+                    orch.adb.run_shell(trial_command(pkg))
                     time.sleep(0.25)
                 telem = orch.sample_app_telemetry(package_name=pkg)
-                lat = float(telem.get("ui_delay_ms") if telem.get("ui_delay_ms") is not None else 0.0)
-                fps = float(telem.get("fps") if telem.get("fps") is not None else 60.0)
-                jk = float(telem.get("jank_pct") if telem.get("jank_pct") is not None else 0.0)
+                # None = the app drew no frames in this trial. It used to be recorded as 0 ms / 60 fps,
+                # i.e. as perfect performance.
+                lat, fps, jk = telem.get("ui_delay_ms"), telem.get("fps"), telem.get("jank_pct")
                 regime_latencies[r_name].append(lat)
                 regime_fps[r_name].append(fps)
                 regime_jank[r_name].append(jk)
-                if jk >= 50.0 or lat >= 1000.0:
+                if (jk or 0.0) >= 50.0 or (lat or 0.0) >= 1000.0:
                     regime_ui_degradations[r_name] += 1
                 if telem.get("anr_flag") or telem.get("error_count", 0) > 0:
                     regime_failures[r_name] += 1
@@ -184,22 +196,25 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
     base_lats = regime_latencies["1_BASELINE_NOMINAL"]
     summary: Dict[str, Any] = {}
     for r_name, _ in regimes:
-        lats = regime_latencies[r_name]
-        fpss = regime_fps[r_name]
-        jks = regime_jank[r_name]
+        pairs = [(b, x) for b, x in zip(base_lats, regime_latencies[r_name]) if b is not None and x is not None]
+        base_paired, paired = [b for b, _ in pairs], [x for _, x in pairs]
+        lats = [x for x in regime_latencies[r_name] if x is not None]
+        fpss = [x for x in regime_fps[r_name] if x is not None]
+        jks = [x for x in regime_jank[r_name] if x is not None]
         fails = regime_failures[r_name]
         ui_degs = regime_ui_degradations[r_name]
-        u_stat, p_mw = (0.0, 1.0) if r_name == "1_BASELINE_NOMINAL" else mann_whitney_u(base_lats, lats)
-        p_wx = 1.0 if r_name == "1_BASELINE_NOMINAL" else wilcoxon_signed_rank(base_lats, lats)
-        t_stat, p_t = (0.0, 1.0) if r_name == "1_BASELINE_NOMINAL" else paired_t_test(base_lats, lats)
+        u_stat, p_mw = (0.0, 1.0) if r_name == "1_BASELINE_NOMINAL" else mann_whitney_u([b for b in base_lats if b is not None], lats)
+        p_wx = 1.0 if r_name == "1_BASELINE_NOMINAL" else wilcoxon_signed_rank(base_paired, paired)
+        t_stat, p_t = (0.0, 1.0) if r_name == "1_BASELINE_NOMINAL" else paired_t_test(base_paired, paired)
         summary[r_name] = {
             "evaluation_mode": "LIVE_DEVICE" if is_live else "SIMULATED",
             "apps_evaluated": len(packages),
-            "trials_total": len(lats),
-            "mean_latency_ms": round(statistics.mean(lats), 2) if lats else 0.0,
-            "p95_latency_ms": round(sorted(lats)[min(len(lats) - 1, int(0.95 * len(lats)))], 2) if lats else 0.0,
-            "mean_fps": round(statistics.mean(fpss), 2) if fpss else 60.0,
-            "jank_frame_drop_pct": round(statistics.mean(jks), 2) if jks else 0.0,
+            "trials_total": len(regime_latencies[r_name]),
+            "trials_measured": len(lats),
+            "mean_latency_ms": round(statistics.mean(lats), 2) if lats else None,
+            "p95_latency_ms": round(sorted(lats)[min(len(lats) - 1, int(0.95 * len(lats)))], 2) if lats else None,
+            "mean_fps": round(statistics.mean(fpss), 2) if fpss else None,
+            "jank_frame_drop_pct": round(statistics.mean(jks), 2) if jks else None,
             "failure_rate_pct": round((fails / total_trials_per_regime) * 100.0, 2),
             "total_failures": fails,
             "ui_degradation_rate_pct": round((ui_degs / total_trials_per_regime) * 100.0, 2),
@@ -243,7 +258,7 @@ def run_corpus_evaluation(trials_per_regime: int = 3, max_apps: int = 20, includ
             "target_device": {
                 "device_id": orch.adb.device_id or "simulated",
                 "type": "Virtual AVD" if (orch.adb.device_id or "").startswith("emulator-") else ("Live USB" if is_live else "Simulated"),
-                "model": "Pixel_9_Pro" if is_live else "Simulated",
+                "model": orch.adb.get_device_info()["target_model"],
                 "active_package": packages[0],
                 "corpus_packages": packages,
             },

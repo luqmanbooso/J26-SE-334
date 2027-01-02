@@ -8,6 +8,7 @@ from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 from core.scheduler import PerturbationScheduler
 from core.profile_parser import ProfileParser
+from core.failure_reader import read_app_failures, to_attribution_input
 from core.telemetry_store import TelemetryStore
 from stressors.system_stressor import SystemStressor
 from stressors.network_stressor import NetworkStressor
@@ -31,8 +32,9 @@ class PerturbationOrchestrator:
     MIN_WINDOW_FRAMES = 10
     _SEP = "__HRT_SEP__"
 
-    def __init__(self, log_path: str = "perturbation_event_log.json", force_simulation: bool = False):
-        self.adb = ADBClient(force_simulation=force_simulation)
+    def __init__(self, log_path: str = "perturbation_event_log.json", force_simulation: bool = False,
+                 device_id: Optional[str] = None):
+        self.adb = ADBClient(device_id=device_id, force_simulation=force_simulation)
         use_mem_db = force_simulation or ("pytest" in os.sys.modules) or bool(os.environ.get("PYTEST_CURRENT_TEST"))
         self.store = TelemetryStore(sqlite_path=":memory:") if use_mem_db else TelemetryStore()
         self.logger = EventLogger(
@@ -95,20 +97,17 @@ class PerturbationOrchestrator:
             self.system.set_thermal_state(validated["thermalState"])
 
         # 2. Network Perturbation Knobs
-        if "latency" in validated:
-            self.network.inject_latency(int(validated["latency"]))
-        if "packetLoss" in validated:
-            self.network.inject_packet_loss(int(validated["packetLoss"]))
-        if validated.get("dnsFailure"):
-            self.network.simulate_dns_failure(True)
-        if "networkProfile" in validated:
-            net_prof = validated["networkProfile"].lower()
-            if "edge" in net_prof or "2g" in net_prof:
-                self.network.set_bandwidth_profile("edge")
-            elif "cellular dead zone" in net_prof or "offline" in net_prof:
-                self.network.set_mode("offline")
-            elif "4g" in net_prof:
-                self.network.set_bandwidth_profile("lte")
+        refused: List[str] = []   # knobs the device rejected
+        if "latency" in validated and self.network.inject_latency(int(validated["latency"])) is False:
+            refused.append("latency")
+        if "packetLoss" in validated and self.network.inject_packet_loss(
+                int(validated["packetLoss"]), seed=validated.get("seed")) is False:
+            refused.append("packetLoss")
+        if validated.get("dnsFailure") and self.network.simulate_dns_failure(True) is False:
+            refused.append("dnsFailure")
+        net = ProfileParser.resolve_network_profile(validated["networkProfile"])
+        if net and self.get_action_registry()[net[0]](**net[1]) is False:
+            refused.append("networkProfile")
 
         # 3. Interruption Triggers
         itype = validated.get("interruptionType", "")
@@ -117,7 +116,7 @@ class PerturbationOrchestrator:
         if sched_kinds:
             # interruptionFreq = interruptions per minute; the schedule fires them repeatedly in
             # place of the one-shot triggers below.
-            self.interruption.start_interruption_schedule(sched_kinds, per_minute=freq)
+            self.interruption.start_interruption_schedule(sched_kinds, per_minute=freq, seed=validated.get("seed"))
         elif "Call" in itype:
             self.interruption.trigger_incoming_call("15555215554")
         if not sched_kinds:
@@ -138,12 +137,15 @@ class PerturbationOrchestrator:
         unapplied = sorted(k for k in profile if k not in ProfileParser.KNOWN_FIELDS)
         if freq > 0 and not sched_kinds:   # e.g. interruptionType "None": nothing to repeat
             unapplied.append("interruptionFreq")
+        if not ProfileParser.is_known_network_profile(validated["networkProfile"]):
+            unapplied.append("networkProfile")
 
         injection_ms = round((time.time() - start_t) * 1000, 2)
         self.logger.record("ORCHESTRATOR", "PROFILE_APPLIED", {
             "profile_name": profile_name,
             "chaos_score": self.calculate_chaos_score(validated),
             **({"unapplied_fields": unapplied} if unapplied else {}),
+            **({"refused_by_device": refused} if refused else {}),
         }, injection_latency_ms=injection_ms)
         return self.get_telemetry_snapshot()
 
@@ -183,7 +185,7 @@ class PerturbationOrchestrator:
         """Adapts perturbation intensity according to runtime telemetry (FPS, Latency)."""
         if signals is None:
             sampled = self.sample_app_telemetry(package_name=package_name)
-            signals = {
+            signals = {     # unmeasured values are neutral here: they must not trigger an escalation
                 "fps": sampled.get("fps") if sampled.get("fps") is not None else 60.0,
                 "latency_ms": sampled.get("ui_delay_ms") if sampled.get("ui_delay_ms") is not None else 0.0,
                 "cpu_pct": float(self.system.current_state.get("cpu_pct", 0.0)),
@@ -383,17 +385,27 @@ class PerturbationOrchestrator:
         self._logcat_since = None
         self._gfx_prev.pop(package_name, None)
         self._monitor_stop.clear()
-        self.sample_app_telemetry(package_name, window=True)  # prime the window (discard)
+        t_start = time.monotonic()
+        prime = self.sample_app_telemetry(package_name, window=True)  # prime the window (discard)
+        prime_cost_s = (prime.get("sample_cost_ms") or 0.0) / 1000.0
+        self._monitor_cfg["prime_cost_ms"] = round(prime_cost_s * 1000.0, 1)
+        costs = [prime_cost_s]       # every sample taken, the priming one included
+
+        def _next_wait() -> float:
+            return self._monitor_wait(interval, costs, time.monotonic() - t_start)
+
+        first_wait = _next_wait()
 
         def _loop():
-            wait = interval
+            wait = first_wait
             while not self._monitor_stop.wait(wait):
                 try:
                     s = self.sample_app_telemetry(package_name, window=True)
                 except Exception as exc:  # keep monitoring through transient adb errors
                     s = {"timestamp": int(time.time() * 1000), "available": False, "error": str(exc)}
                 cost_s = (s.get("sample_cost_ms") or 0.0) / 1000.0
-                wait = max(interval, cost_s / self.MAX_MONITOR_DUTY - cost_s)
+                costs.append(cost_s)
+                wait = _next_wait()
                 s["next_wait_sec"] = round(wait, 3)
                 self._monitor_cfg["effective_interval_sec"] = round(wait + cost_s, 3)
                 self._monitor_samples.append(s)
@@ -407,6 +419,19 @@ class PerturbationOrchestrator:
         self._monitor_thread.start()
         self.logger.record("APP_TELEMETRY", "MONITOR_STARTED", dict(self._monitor_cfg))
         return self.get_app_monitor()
+
+    @classmethod
+    def _monitor_wait(cls, interval: float, costs: List[float], elapsed: float) -> float:
+        """Seconds to wait before the next sample so that sampling stays within MAX_MONITOR_DUTY.
+
+        The next sample is budgeted at 1.5 x the slowest of the last five, because basing the wait on
+        the previous cost alone broke the cap whenever the next sample was slower. The cap holds both
+        for this gap and for the whole time since the monitor started, unless a sample is slower still.
+        """
+        expected = 1.5 * max(costs[-5:])
+        gap = expected / cls.MAX_MONITOR_DUTY - expected
+        total = (sum(costs) + expected) / cls.MAX_MONITOR_DUTY - expected - elapsed
+        return max(interval, gap, total)
 
     def stop_app_monitor(self) -> Dict[str, Any]:
         running = self._monitor_thread is not None and self._monitor_thread.is_alive()
@@ -540,6 +565,11 @@ class PerturbationOrchestrator:
             "telemetry": self.get_telemetry_snapshot(),
         }
 
+    def collect_app_failures(self, package_name: str, since_epoch_ms: Optional[int] = None) -> List[Dict[str, Any]]:
+        """Crashes and ANRs of an app from the device log, stamped with the time they happened,
+        ready for correlate_failures(). Empty when there were none or no device is attached."""
+        return to_attribution_input(read_app_failures(self.adb, package_name, since_epoch_ms), package_name)
+
     def correlate_failures(self, failures: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generates failure attribution report from recorded perturbation event stream."""
         report = self.attribution_engine.correlate(failures, self.logger.events)
@@ -549,6 +579,57 @@ class PerturbationOrchestrator:
         except Exception:
             pass
         return report
+
+    def run_stress_scenario(self, package_name: str, stress: Dict[str, Any], events: int = 60,
+                            seed: int = 4242) -> Dict[str, Any]:
+        """Tries one stress scenario on an installed app and reports what was actually observed.
+
+        Launches the app, applies the stressors, explores it with a seeded Monkey, then reads the
+        app's crashes and ANRs from logcat and attributes them. outcome is FAILURE_OBSERVED,
+        NO_FAILURE_OBSERVED, APP_NOT_INSTALLED or SIMULATED (no device: nothing can be observed).
+        """
+        result: Dict[str, Any] = {"outcome": "SIMULATED", "failures": [], "attribution": None, "injection_latency_ms": None}
+        live = not self.adb.is_simulated
+        if live and "package:" not in self.adb.run_shell(f"pm path {package_name}"):
+            return {**result, "outcome": "APP_NOT_INSTALLED"}
+        self.reset_all()
+        since_ms = int(time.time() * 1000)
+        if live:
+            self.adb.launch_app(package_name)
+            time.sleep(2.0)
+
+        t0 = time.perf_counter()
+        if "battery_level" in stress:
+            self.system.set_battery(stress["battery_level"], stress.get("unplugged", True))
+        if "latency_ms" in stress:
+            self.network.inject_latency(stress["latency_ms"])
+        if "bandwidth" in stress:
+            self.network.set_bandwidth_profile(stress["bandwidth"])
+        if "packet_loss" in stress:
+            self.network.inject_packet_loss(stress["packet_loss"], seed=seed)
+        if "ram_stress" in stress:
+            self.system.set_ram_pressure(stress["ram_stress"], package_name)
+        if "cpu_stress" in stress:
+            self.system.set_cpu_load(stress["cpu_stress"])
+        if "thermal_level" in stress:
+            self.system.set_thermal_state(stress["thermal_level"])
+        if "phone_number" in stress:
+            self.interruption.trigger_incoming_call(stress["phone_number"])
+        result["injection_latency_ms"] = round((time.perf_counter() - t0) * 1000.0, 2)
+
+        if live:
+            try:
+                self.adb.run_shell(ADBClient.keep_rotation_lock(
+                    f"timeout 40 monkey -p {package_name} -s {int(seed)} --throttle 120 --pct-syskeys 0 "
+                    f"--ignore-crashes --ignore-timeouts -v {int(events)} >/dev/null 2>&1"))
+                failures = read_app_failures(self.adb, package_name, since_ms)
+                result["failures"] = failures
+                result["outcome"] = "FAILURE_OBSERVED" if failures else "NO_FAILURE_OBSERVED"
+                if failures:
+                    result["attribution"] = self.correlate_failures(to_attribution_input(failures, package_name))
+            finally:
+                self.reset_all()
+        return result
 
     def reset_all(self) -> None:
         """Restores device, network, context, and interruption states back to nominal baseline."""

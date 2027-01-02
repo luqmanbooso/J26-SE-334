@@ -2,6 +2,13 @@ import json
 import time
 from datetime import datetime
 from typing import Any, Callable, Dict, List, Optional
+
+from core.contracts import EVENT_SCHEMA
+
+# Logged by C1 but not stressor injections, so they do not count towards injection latency: an APK
+# install takes seconds, and a telemetry sample is logged with 0 ms.
+NON_INJECTION_CATEGORIES = ("ORCHESTRATOR", "APP_TELEMETRY", "DEPLOYMENT", "SCHEDULER", "SYSTEM", "CORPUS_EVAL")
+
 try:
     import psutil
 except ImportError:
@@ -77,6 +84,7 @@ class EventLogger:
             latency = 0.0
 
         entry = {
+            "schema_version": EVENT_SCHEMA,
             "epoch_ms": epoch_ms,
             "timestamp": timestamp_iso,
             "category": category,
@@ -130,10 +138,10 @@ class EventLogger:
             for e in self.events
             if not (
                 str(e.get("action", "")).endswith(("_RESET", "_RESET_NOMINAL", "_RESET_DEFAULTS", "_CLEARED", "ENVIRONMENT_FULL_RESET"))
-                or e.get("category") == "ORCHESTRATOR"
+                or e.get("category") in NON_INJECTION_CATEGORIES
             )
         ]
-        target_lats = inj_latencies or latencies
+        target_lats = inj_latencies or [0.0]
         cpus = [e.get("host_overhead", {}).get("cpu_percent", 0.0) for e in self.events]
         mems = [e.get("host_overhead", {}).get("process_mem_percent", 0.0) for e in self.events]
 
@@ -146,8 +154,9 @@ class EventLogger:
 
         return {
             "total_events": len(self.events),
-            "injection_events_count": len(target_lats),
+            "injection_events_count": len(inj_latencies),
             "avg_injection_latency_ms": avg_lat,
+            "max_injection_latency_ms": round(max(target_lats), 2),
             "avg_cycle_latency_ms": avg_cycle_lat,
             "latency_target_ms": 100.0,
             "latency_compliance_rate": compliance_pct,

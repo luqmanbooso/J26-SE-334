@@ -1,0 +1,442 @@
+{
+  "device": {
+    "device_id": "emulator-5554",
+    "is_simulated": false,
+    "target_model": "Google sdk_gphone_x86 (Android 11)",
+    "state": {
+      "source": "device",
+      "battery_level": 100,
+      "battery_temp": 250,
+      "battery_unplugged": false,
+      "network_mode": "online",
+      "dark_mode": true,
+      "orientation": 0,
+      "font_scale": 1.0
+    }
+  },
+  "sdk": "30",
+  "runs_per_arm": 5,
+  "excluded": {
+    "AnkiDroid#10545": "needs a device-wide language change, which C1 can make without root only on Android 16; the APK is 32-bit x86",
+    "AmazeFileManager#2736": "needs split screen, which C1 does not provide",
+    "FirefoxLite#4942": "needs the developer option 'Don't keep activities', which C1 does not provide",
+    "Markor#1698": "the dataset states it reproduces only on Android 6.0 and 7.1",
+    "AntennaPod#5636": "needs a subscribed podcast with a playable episode (third-party content)",
+    "Frost#1323": "needs a Facebook login",
+    "commons#1385": "needs a Wikimedia login"
+  },
+  "bugs": {
+    "AmazeFileManager#1837": {
+      "trigger": "rotate to landscape during a search, and back",
+      "installed": true,
+      "hits_with_c1": 0,
+      "hits_without": 1,
+      "runs_per_arm": 5,
+      "void_runs": 0,
+      "errors_after_trigger": 0,
+      "fisher_p_one_sided": 1.0,
+      "attributed_correctly": 0,
+      "runs": [
+        {
+          "arm": "WITH_C1",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IndexOutOfBoundsException @ com.amaze.filemanager.adapters.glide.RecyclerPreloadModelProvider.getPreloadItems(RecyclerPreloadModelProvider.java:36)"
+          ],
+          "trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+          "confidence": 0.35,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        }
+      ]
+    },
+    "AnkiDroid#8972": {
+      "trigger": "leave and re-enter the app with the new-deck dialog open",
+      "installed": true,
+      "hits_with_c1": 5,
+      "hits_without": 0,
+      "runs_per_arm": 5,
+      "void_runs": 0,
+      "errors_after_trigger": 0,
+      "fisher_p_one_sided": 0.003968253968253968,
+      "attributed_correctly": 3,
+      "runs": [
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.DeckSelectionDialog.requireAnkiActivity(DeckSelectionDialog.java:1)"
+          ],
+          "trigger": "APP_RESUMED",
+          "confidence": 0.89,
+          "attributed_correctly": true
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.DeckSelectionDialog.requireAnkiActivity(DeckSelectionDialog.java:1)"
+          ],
+          "trigger": "DARK_MODE_TOGGLED",
+          "confidence": 0.72,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.DeckSelectionDialog.requireAnkiActivity(DeckSelectionDialog.java:1)"
+          ],
+          "trigger": "APP_RESUMED",
+          "confidence": 0.89,
+          "attributed_correctly": true
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.DeckSelectionDialog.requireAnkiActivity(DeckSelectionDialog.java:1)"
+          ],
+          "trigger": "DARK_MODE_TOGGLED",
+          "confidence": 0.72,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.DeckSelectionDialog.requireAnkiActivity(DeckSelectionDialog.java:1)"
+          ],
+          "trigger": "APP_RESUMED",
+          "confidence": 0.89,
+          "attributed_correctly": true
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        }
+      ]
+    },
+    "AnkiDroid#8973": {
+      "trigger": "leave and re-enter the app with the new-tag dialog open",
+      "installed": true,
+      "hits_with_c1": 5,
+      "hits_without": 0,
+      "runs_per_arm": 5,
+      "void_runs": 0,
+      "errors_after_trigger": 0,
+      "fisher_p_one_sided": 0.003968253968253968,
+      "attributed_correctly": 2,
+      "runs": [
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.tags.TagsDialog.addTag(TagsDialog.java:7)"
+          ],
+          "trigger": "DARK_MODE_TOGGLED",
+          "confidence": 0.72,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.tags.TagsDialog.addTag(TagsDialog.java:7)"
+          ],
+          "trigger": "APP_RESUMED",
+          "confidence": 0.89,
+          "attributed_correctly": true
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.tags.TagsDialog.addTag(TagsDialog.java:7)"
+          ],
+          "trigger": "DARK_MODE_TOGGLED",
+          "confidence": 0.72,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.tags.TagsDialog.addTag(TagsDialog.java:7)"
+          ],
+          "trigger": "DARK_MODE_TOGGLED",
+          "confidence": 0.72,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.IllegalStateException @ com.ichi2.anki.dialogs.tags.TagsDialog.addTag(TagsDialog.java:7)"
+          ],
+          "trigger": "APP_RESUMED",
+          "confidence": 0.89,
+          "attributed_correctly": true
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        }
+      ]
+    },
+    "MyExpenses#744": {
+      "trigger": "leave the app with a planner instance selected",
+      "installed": true,
+      "hits_with_c1": 5,
+      "hits_without": 0,
+      "runs_per_arm": 5,
+      "void_runs": 0,
+      "errors_after_trigger": 0,
+      "fisher_p_one_sided": 0.003968253968253968,
+      "attributed_correctly": 0,
+      "runs": [
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.RuntimeException @ android.os.Parcel.writeSerializable(Parcel.java:2113)"
+          ],
+          "trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+          "confidence": 0.35,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.RuntimeException @ android.os.Parcel.writeSerializable(Parcel.java:2113)"
+          ],
+          "trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+          "confidence": 0.35,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.RuntimeException @ android.os.Parcel.writeSerializable(Parcel.java:2113)"
+          ],
+          "trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+          "confidence": 0.35,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.RuntimeException @ android.os.Parcel.writeSerializable(Parcel.java:2113)"
+          ],
+          "trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+          "confidence": 0.35,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITH_C1",
+          "hit": true,
+          "void": null,
+          "error": null,
+          "failures": [
+            "java.lang.RuntimeException @ android.os.Parcel.writeSerializable(Parcel.java:2113)"
+          ],
+          "trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+          "confidence": 0.35,
+          "attributed_correctly": false
+        },
+        {
+          "arm": "WITHOUT",
+          "hit": false,
+          "void": null,
+          "error": null,
+          "failures": []
+        }
+      ]
+    }
+  }
+}

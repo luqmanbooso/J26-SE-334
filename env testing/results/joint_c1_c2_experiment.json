@@ -1,0 +1,488 @@
+{
+  "design": {
+    "package": "com.google.android.dialer",
+    "excluded_targets": "Call,Home,Contacts,Voicemail,*,0,#,dialpad_view",
+    "stressor": "C1 compound: CPU 90% (nice-19 workers) + RAM pressure 85%",
+    "actions_per_arm": 60,
+    "seed": 2026,
+    "order": [
+      [
+        "NOMINAL",
+        1
+      ],
+      [
+        "STRESS",
+        1
+      ],
+      [
+        "STRESS",
+        2
+      ],
+      [
+        "NOMINAL",
+        2
+      ],
+      [
+        "NOMINAL",
+        3
+      ],
+      [
+        "STRESS",
+        3
+      ]
+    ],
+    "session_tag": "joint2027"
+  },
+  "sessions": [
+    {
+      "condition": "NOMINAL",
+      "replicate": 1,
+      "elapsed_s": 196.2,
+      "in_call_after_arm": {
+        "noise-only": false,
+        "static-stress": false,
+        "full-adaptive": false
+      },
+      "device_before": {
+        "cpu_busy_pct_of_400": 11.0,
+        "mem_available_mb": 1105
+      },
+      "device_during": {
+        "cpu_busy_pct_of_400": 193.0,
+        "mem_available_mb": 1091
+      },
+      "device_after": {
+        "cpu_busy_pct_of_400": 46.0,
+        "mem_available_mb": 1143
+      },
+      "arms": {
+        "noise-only": {
+          "actions": 60,
+          "mean_stress": 0.0,
+          "final_stress": 0.0,
+          "miss_rate": 0.0,
+          "mean_error_px": 42.4,
+          "stalls": 0,
+          "rage_bursts": 1,
+          "rage_extra_taps": 1,
+          "hesitations": 1,
+          "mean_ui_delay_ms": 48.8,
+          "contended": 30,
+          "fixed_stress": 0.0,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "static-stress": {
+          "actions": 60,
+          "mean_stress": 0.45,
+          "final_stress": 0.45,
+          "miss_rate": 0.033,
+          "mean_error_px": 79.0,
+          "stalls": 1,
+          "rage_bursts": 4,
+          "rage_extra_taps": 8,
+          "hesitations": 6,
+          "mean_ui_delay_ms": 53.4,
+          "contended": 34,
+          "fixed_stress": 0.45,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "full-adaptive": {
+          "actions": 60,
+          "mean_stress": 0.722,
+          "final_stress": 0.897,
+          "miss_rate": 0.15,
+          "mean_error_px": 104.3,
+          "stalls": 1,
+          "rage_bursts": 3,
+          "rage_extra_taps": 5,
+          "hesitations": 11,
+          "mean_ui_delay_ms": 55.5,
+          "contended": 29,
+          "fixed_stress": null,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        }
+      }
+    },
+    {
+      "condition": "STRESS",
+      "replicate": 1,
+      "elapsed_s": 214.7,
+      "in_call_after_arm": {
+        "noise-only": false,
+        "static-stress": false,
+        "full-adaptive": false
+      },
+      "device_before": {
+        "cpu_busy_pct_of_400": 18.0,
+        "mem_available_mb": 1161
+      },
+      "device_during": {
+        "cpu_busy_pct_of_400": 359.0,
+        "mem_available_mb": 493
+      },
+      "device_after": {
+        "cpu_busy_pct_of_400": 371.0,
+        "mem_available_mb": 428
+      },
+      "arms": {
+        "noise-only": {
+          "actions": 60,
+          "mean_stress": 0.0,
+          "final_stress": 0.0,
+          "miss_rate": 0.0,
+          "mean_error_px": 42.4,
+          "stalls": 1,
+          "rage_bursts": 1,
+          "rage_extra_taps": 1,
+          "hesitations": 1,
+          "mean_ui_delay_ms": 49.8,
+          "contended": 49,
+          "fixed_stress": 0.0,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "static-stress": {
+          "actions": 60,
+          "mean_stress": 0.45,
+          "final_stress": 0.45,
+          "miss_rate": 0.033,
+          "mean_error_px": 79.0,
+          "stalls": 1,
+          "rage_bursts": 4,
+          "rage_extra_taps": 8,
+          "hesitations": 6,
+          "mean_ui_delay_ms": 52.2,
+          "contended": 53,
+          "fixed_stress": 0.45,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "full-adaptive": {
+          "actions": 60,
+          "mean_stress": 0.763,
+          "final_stress": 0.899,
+          "miss_rate": 0.183,
+          "mean_error_px": 108.8,
+          "stalls": 3,
+          "rage_bursts": 3,
+          "rage_extra_taps": 5,
+          "hesitations": 11,
+          "mean_ui_delay_ms": 57.7,
+          "contended": 49,
+          "fixed_stress": null,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        }
+      }
+    },
+    {
+      "condition": "STRESS",
+      "replicate": 2,
+      "elapsed_s": 212.0,
+      "in_call_after_arm": {
+        "noise-only": false,
+        "static-stress": false,
+        "full-adaptive": false
+      },
+      "device_before": {
+        "cpu_busy_pct_of_400": 14.0,
+        "mem_available_mb": 1273
+      },
+      "device_during": {
+        "cpu_busy_pct_of_400": 364.0,
+        "mem_available_mb": 501
+      },
+      "device_after": {
+        "cpu_busy_pct_of_400": 368.0,
+        "mem_available_mb": 423
+      },
+      "arms": {
+        "noise-only": {
+          "actions": 60,
+          "mean_stress": 0.0,
+          "final_stress": 0.0,
+          "miss_rate": 0.0,
+          "mean_error_px": 42.4,
+          "stalls": 1,
+          "rage_bursts": 1,
+          "rage_extra_taps": 1,
+          "hesitations": 1,
+          "mean_ui_delay_ms": 50.8,
+          "contended": 47,
+          "fixed_stress": 0.0,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "static-stress": {
+          "actions": 60,
+          "mean_stress": 0.45,
+          "final_stress": 0.45,
+          "miss_rate": 0.033,
+          "mean_error_px": 79.0,
+          "stalls": 1,
+          "rage_bursts": 4,
+          "rage_extra_taps": 8,
+          "hesitations": 6,
+          "mean_ui_delay_ms": 52.4,
+          "contended": 50,
+          "fixed_stress": 0.45,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "full-adaptive": {
+          "actions": 60,
+          "mean_stress": 0.743,
+          "final_stress": 0.899,
+          "miss_rate": 0.167,
+          "mean_error_px": 106.2,
+          "stalls": 3,
+          "rage_bursts": 3,
+          "rage_extra_taps": 5,
+          "hesitations": 11,
+          "mean_ui_delay_ms": 52.3,
+          "contended": 47,
+          "fixed_stress": null,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        }
+      }
+    },
+    {
+      "condition": "NOMINAL",
+      "replicate": 2,
+      "elapsed_s": 193.6,
+      "in_call_after_arm": {
+        "noise-only": false,
+        "static-stress": false,
+        "full-adaptive": false
+      },
+      "device_before": {
+        "cpu_busy_pct_of_400": 11.0,
+        "mem_available_mb": 1264
+      },
+      "device_during": {
+        "cpu_busy_pct_of_400": 19.0,
+        "mem_available_mb": 1262
+      },
+      "device_after": {
+        "cpu_busy_pct_of_400": 14.0,
+        "mem_available_mb": 1297
+      },
+      "arms": {
+        "noise-only": {
+          "actions": 60,
+          "mean_stress": 0.0,
+          "final_stress": 0.0,
+          "miss_rate": 0.0,
+          "mean_error_px": 42.4,
+          "stalls": 1,
+          "rage_bursts": 1,
+          "rage_extra_taps": 1,
+          "hesitations": 1,
+          "mean_ui_delay_ms": 48.6,
+          "contended": 28,
+          "fixed_stress": 0.0,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "static-stress": {
+          "actions": 60,
+          "mean_stress": 0.45,
+          "final_stress": 0.45,
+          "miss_rate": 0.033,
+          "mean_error_px": 79.0,
+          "stalls": 1,
+          "rage_bursts": 4,
+          "rage_extra_taps": 8,
+          "hesitations": 6,
+          "mean_ui_delay_ms": 51.6,
+          "contended": 21,
+          "fixed_stress": 0.45,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "full-adaptive": {
+          "actions": 60,
+          "mean_stress": 0.743,
+          "final_stress": 0.899,
+          "miss_rate": 0.167,
+          "mean_error_px": 106.2,
+          "stalls": 1,
+          "rage_bursts": 3,
+          "rage_extra_taps": 5,
+          "hesitations": 11,
+          "mean_ui_delay_ms": 49.9,
+          "contended": 30,
+          "fixed_stress": null,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        }
+      }
+    },
+    {
+      "condition": "NOMINAL",
+      "replicate": 3,
+      "elapsed_s": 185.9,
+      "in_call_after_arm": {
+        "noise-only": false,
+        "static-stress": false,
+        "full-adaptive": false
+      },
+      "device_before": {
+        "cpu_busy_pct_of_400": 21.0,
+        "mem_available_mb": 1218
+      },
+      "device_during": {
+        "cpu_busy_pct_of_400": 15.0,
+        "mem_available_mb": 1215
+      },
+      "device_after": {
+        "cpu_busy_pct_of_400": 14.0,
+        "mem_available_mb": 1254
+      },
+      "arms": {
+        "noise-only": {
+          "actions": 60,
+          "mean_stress": 0.0,
+          "final_stress": 0.0,
+          "miss_rate": 0.0,
+          "mean_error_px": 42.4,
+          "stalls": 1,
+          "rage_bursts": 1,
+          "rage_extra_taps": 1,
+          "hesitations": 1,
+          "mean_ui_delay_ms": 48.3,
+          "contended": 32,
+          "fixed_stress": 0.0,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "static-stress": {
+          "actions": 60,
+          "mean_stress": 0.45,
+          "final_stress": 0.45,
+          "miss_rate": 0.033,
+          "mean_error_px": 79.0,
+          "stalls": 1,
+          "rage_bursts": 4,
+          "rage_extra_taps": 8,
+          "hesitations": 6,
+          "mean_ui_delay_ms": 55.0,
+          "contended": 31,
+          "fixed_stress": 0.45,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "full-adaptive": {
+          "actions": 60,
+          "mean_stress": 0.748,
+          "final_stress": 0.897,
+          "miss_rate": 0.183,
+          "mean_error_px": 108.4,
+          "stalls": 2,
+          "rage_bursts": 3,
+          "rage_extra_taps": 6,
+          "hesitations": 8,
+          "mean_ui_delay_ms": 51.3,
+          "contended": 25,
+          "fixed_stress": null,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        }
+      }
+    },
+    {
+      "condition": "STRESS",
+      "replicate": 3,
+      "elapsed_s": 209.9,
+      "in_call_after_arm": {
+        "noise-only": false,
+        "static-stress": false,
+        "full-adaptive": false
+      },
+      "device_before": {
+        "cpu_busy_pct_of_400": 11.0,
+        "mem_available_mb": 1264
+      },
+      "device_during": {
+        "cpu_busy_pct_of_400": 383.0,
+        "mem_available_mb": 429
+      },
+      "device_after": {
+        "cpu_busy_pct_of_400": 362.0,
+        "mem_available_mb": 370
+      },
+      "arms": {
+        "noise-only": {
+          "actions": 60,
+          "mean_stress": 0.0,
+          "final_stress": 0.0,
+          "miss_rate": 0.0,
+          "mean_error_px": 42.4,
+          "stalls": 1,
+          "rage_bursts": 1,
+          "rage_extra_taps": 1,
+          "hesitations": 1,
+          "mean_ui_delay_ms": 46.9,
+          "contended": 49,
+          "fixed_stress": 0.0,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "static-stress": {
+          "actions": 60,
+          "mean_stress": 0.45,
+          "final_stress": 0.45,
+          "miss_rate": 0.033,
+          "mean_error_px": 79.0,
+          "stalls": 1,
+          "rage_bursts": 4,
+          "rage_extra_taps": 8,
+          "hesitations": 6,
+          "mean_ui_delay_ms": 53.2,
+          "contended": 47,
+          "fixed_stress": 0.45,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        },
+        "full-adaptive": {
+          "actions": 60,
+          "mean_stress": 0.741,
+          "final_stress": 0.897,
+          "miss_rate": 0.167,
+          "mean_error_px": 106.9,
+          "stalls": 1,
+          "rage_bursts": 3,
+          "rage_extra_taps": 5,
+          "hesitations": 11,
+          "mean_ui_delay_ms": 53.4,
+          "contended": 42,
+          "fixed_stress": null,
+          "c1_governing_profile": null,
+          "c1_events_during_arm": [],
+          "c1_resets_during_arm": 0
+        }
+      }
+    }
+  ]
+}

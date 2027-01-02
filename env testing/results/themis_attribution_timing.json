@@ -1,0 +1,32 @@
+{
+  "bug": "AnkiDroid#8972",
+  "purpose": "Separate timing probe after the replay: seconds from C1's last lifecycle event to the crash, against the attribution engine's 3.5 s causality window. Not counted in the replay results.",
+  "device": "Android 11 emulator",
+  "runs": [
+    {
+      "since_backgrounded_sec": 5.92,
+      "since_resumed_sec": 3.57,
+      "blamed": "DARK_MODE_TOGGLED"
+    },
+    {
+      "since_backgrounded_sec": 5.75,
+      "since_resumed_sec": 3.42,
+      "blamed": "APP_RESUMED"
+    },
+    {
+      "since_backgrounded_sec": 5.99,
+      "since_resumed_sec": 3.6,
+      "blamed": "DARK_MODE_TOGGLED"
+    },
+    {
+      "since_backgrounded_sec": 5.99,
+      "since_resumed_sec": 3.54,
+      "blamed": "DARK_MODE_TOGGLED"
+    },
+    {
+      "since_backgrounded_sec": 6.02,
+      "since_resumed_sec": 3.62,
+      "blamed": "DARK_MODE_TOGGLED"
+    }
+  ]
+}
