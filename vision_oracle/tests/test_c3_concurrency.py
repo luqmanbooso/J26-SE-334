@@ -114,7 +114,7 @@ def test_concurrent_evaluate_requests_are_serialized(tracking_engine):
     )
 
 
-def test_interleaved_evaluate_and_trigger_concurrency(tracking_engine):
+def test_interleaved_evaluate_and_trigger_concurrency(tracking_engine, fake_phone):
     """
     Asserts that synchronous evaluation and background trigger tasks serialize safely
     without race conditions or GPU memory collisions.

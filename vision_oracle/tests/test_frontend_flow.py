@@ -28,12 +28,14 @@ def workspace(tk_root):
     ws.destroy()
 
 
-def test_default_model_is_the_v3_vision_adapter(monkeypatch):
+def test_default_model_is_the_frozen_v4_adapter(monkeypatch):
     import os
     import vision_oracle.services.oracle_service as svc
-    from vision_oracle.core.config import LORA_WEIGHTS_PATH
+    from vision_oracle.core.config import C3_DIR, LORA_WEIGHTS_PATH
     if os.getenv("C3_ADAPTER"):
         pytest.skip("C3_ADAPTER overrides the default on this machine")
+    if not (C3_DIR / "models" / "c3_v4_vision_3ep_frozen").is_dir():
+        pytest.skip("model weights are not in git")
     monkeypatch.setattr(svc, "_ADAPTER_OVERRIDE", None)
     assert LORA_WEIGHTS_PATH is not None and LORA_WEIGHTS_PATH.name == "c3_v4_vision_3ep_frozen"
     assert svc.active_adapter() == LORA_WEIGHTS_PATH

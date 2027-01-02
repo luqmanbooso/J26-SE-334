@@ -8,6 +8,7 @@ Fulfills:
 
 import io
 import time
+from types import SimpleNamespace
 import pytest
 from PIL import Image
 
@@ -38,6 +39,7 @@ def mock_driver(monkeypatch):
     </hierarchy>"""
 
     monkeypatch.setattr(AdbDevice, "list_devices", staticmethod(lambda adb="adb": ["emulator-5554"]))
+    monkeypatch.setattr(AdbDevice, "run", lambda *a, **k: SimpleNamespace(stdout="", stderr="", returncode=0))
     monkeypatch.setattr(AdbDevice, "run_bytes", lambda *a, **k: valid_png)
     monkeypatch.setattr(AdbDevice, "dump_hierarchy", lambda *a, **k: sample_xml)
     monkeypatch.setattr(AdbDevice, "get_display_metrics", lambda *a, **k: {"width": 1080, "height": 2400, "density": 420})
