@@ -151,7 +151,7 @@ C2 made 18 taps in three equal parts. C1 dropped all network requests in the sec
 | Fault removed | 0 | 0 | 6 | 0 |
 
 - C3 wrote each defect to C4 with C1's fault name. `python -m c4 journeys` built a 10-step journey from the trace, and its failure message names the fault.
-- The element is approximate: C3 pointed to the "Venue" label, directly above the "null" value.
+- The element is approximate: the box lands mostly on the "null" value, but C3 named the "Venue" label directly above it.
 - Time between screenshot and layout: 3.66 s median, 8.40 s maximum. This phone often refuses to return a layout and has to be asked again, so the demo waits up to 45 s instead of C2's usual 10 s.
 - C4's own hint list stayed empty. Its rules look only for words such as "timeout", not for C1's fault names.
 
