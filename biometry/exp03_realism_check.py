@@ -4,7 +4,7 @@ Runs entirely offline. Compares the engine's generated distributions against the
 values reported in the source papers, which are transcribed with provenance in
 data/bi2013_published.csv.
 
-Three checks, one per modelled phenomenon:
+Four checks, one per modelled phenomenon:
 
   A. Spread vs target width   — against Bi, Li & Zhai (2013), 2D results.
      Their table gives sigma_observed per target width with sigma_absolute held
@@ -20,6 +20,14 @@ Three checks, one per modelled phenomenon:
   C. Inter-action delay shape — right-skewed, never symmetric, at every stress
      level. A Gaussian cannot express the long tail human timing has.
 
+  D. Real screens            — 500 screens sampled from Rico (Deka et al. 2017).
+     Taps aimed at the controls real apps ship must miss small ones more than
+     large ones, and on controls of about 6.74 mm the miss rate must fall where
+     published error rates for that size lie: 8% to 23% standing still
+     (Schildbach & Rukzio 2010, who measured 23% and quote 8-12% from Parhi et
+     al.). The standing-still parameters were fitted to Bi et al., not to these.
+     Also reports where the misses land: on another control or on nothing.
+
 Writes figures and a machine-readable summary to results/exp-03/.
 """
 import csv
@@ -34,6 +42,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from scipy import optimize, stats  # noqa: E402
 
+from models.profiles import build_engine  # noqa: E402
 from models.spatial import RotationalSpatialModel  # noqa: E402
 from models.timing import TimingModel  # noqa: E402
 
@@ -166,21 +175,98 @@ def check_delays():
     return out
 
 
+# --- D. real screen layouts --------------------------------------------------
+
+RICO = "data/rico_targets_sample.csv"
+# Rico's screens are 1440 px wide with an 84 px status bar. Android draws that
+# bar 24 dp high, so 3.5 px per dp: 560 dpi.
+RICO_PX_PER_MM = 560 / 25.4
+SIZE_BINS_MM = [(0, 4), (4, 6), (6, 8), (8, 10), (10, 15), (15, 100)]
+PUBLISHED_ERROR_AT_6_74 = (0.08, 0.23)
+
+
+def rico_screens():
+    screens = {}
+    with open(RICO, encoding="utf-8") as fh:
+        for r in csv.DictReader(fh):
+            screens.setdefault(r["screen"], []).append(
+                tuple(int(r[k]) for k in ("x1", "y1", "x2", "y2")))
+    return screens
+
+
+def tap_real_screens(persona, taps=8):
+    """Aim `taps` touches at every control. Returns one row per touch:
+    smaller side in mm, was it square-ish, outcome (0 hit, 1 other, 2 nothing)."""
+    sim, cognitive = build_engine(persona, seed=SEED, px_per_mm=RICO_PX_PER_MM)
+    rows = []
+    for controls in rico_screens().values():
+        boxes = np.array(controls, dtype=float)
+        for x1, y1, x2, y2 in controls:
+            w, h = x2 - x1, y2 - y1
+            for _ in range(taps):
+                x, y, _ = sim.spatial_model.generate_touch(
+                    (x1 + x2) / 2, (y1 + y2) / 2, w, h, cognitive.stress)
+                if x1 <= x <= x2 and y1 <= y <= y2:
+                    outcome = 0
+                else:
+                    inside = ((boxes[:, 0] <= x) & (x <= boxes[:, 2])
+                              & (boxes[:, 1] <= y) & (y <= boxes[:, 3]))
+                    outcome = 1 if inside.any() else 2
+                rows.append((min(w, h) / RICO_PX_PER_MM,
+                             max(w, h) / min(w, h) <= 1.25, outcome))
+    return np.array(rows, dtype=float)
+
+
+def check_real_layouts():
+    screens = rico_screens()
+    out = {"screens": len(screens), "controls": sum(map(len, screens.values())),
+           "px_per_mm": round(RICO_PX_PER_MM, 3), "personas": {}}
+    fig, ax = plt.subplots(figsize=(7.6, 4.6))
+    labels = [f"{lo}-{hi}" if hi < 100 else f"{lo}+" for lo, hi in SIZE_BINS_MM]
+    for persona in ("default", "in-motion", "tremor"):
+        rows = tap_real_screens(persona)
+        size, square, outcome = rows.T
+        by_size = [float(np.mean(outcome[(size >= lo) & (size < hi)] > 0))
+                   for lo, hi in SIZE_BINS_MM]
+        near = (np.abs(size - 6.74) <= 0.75) & (square > 0)
+        missed = outcome[outcome > 0]
+        out["personas"][persona] = {
+            "taps": len(rows), "miss_rate": round(float(np.mean(outcome > 0)), 4),
+            "miss_rate_by_size_mm": dict(zip(labels, (round(v, 4) for v in by_size))),
+            "miss_rate_at_6_74_mm": round(float(np.mean(outcome[near] > 0)), 4),
+            "taps_at_6_74_mm": int(near.sum()),
+            "misses_landing_on_another_control": round(float(np.mean(missed == 1)), 4)}
+        ax.plot(labels, [100 * v for v in by_size], "o-", lw=2, label=persona)
+    ax.set_xlabel("smaller side of the control (mm)"); ax.set_ylabel("taps that miss (%)")
+    ax.set_title(f"D. Misses on {out['controls']} real controls from Rico", fontsize=12)
+    ax.grid(alpha=.3, ls="--"); ax.legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(f"{OUT}/D_real_layouts.png", dpi=160); plt.close(fig)
+    return out
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     rows = published("2D")
     a, b, c = check_spread(rows), check_orientation(), check_delays()
+    d = check_real_layouts()
+    calm = d["personas"]["default"]
+    sizes = list(calm["miss_rate_by_size_mm"].values())
+    low, high = PUBLISHED_ERROR_AT_6_74
 
     verdicts = {
         "A_spread_vs_width": bool(a["max_abs_error_mm"] < 0.10),
         "B_ellipse_orientation": bool(b["max_deviation_deg"] < 2.0),
         "C_delay_right_skewed": bool(all(r["skew"] > 0.3 for r in c)),
+        "D_smaller_real_controls_are_missed_more": bool(
+            all(x > y for x, y in zip(sizes, sizes[1:]))),
+        "D_misses_at_6_74_mm_within_published_range": bool(
+            low <= calm["miss_rate_at_6_74_mm"] <= high),
     }
     summary = {"experiment": "EXP-03", "seed": SEED, "px_per_mm": PX_PER_MM,
                "baseline_source": "Bi, Li & Zhai, CHI 2013, Tables 1 and 3; "
                                   "Ma et al., UIST 2021 (structural claim)",
                "A_spread_vs_width": a, "B_ellipse_orientation": b,
-               "C_delay_shape": c, "verdicts": verdicts}
+               "C_delay_shape": c, "D_real_layouts": d, "verdicts": verdicts}
     with open(f"{OUT}/summary.json", "w", encoding="utf-8") as fh:
         json.dump(summary, fh, indent=2)
 
@@ -201,10 +287,17 @@ def main():
     for r in c:
         print(f"   {r['stress']:>7.2f} {r['median_s']:>8.3f} {r['sd_s']:>7.3f} "
               f"{r['skew']:>6.2f} {r['p95_over_median']:>8.2f}")
+    print(f"\nD. {d['controls']} controls on {d['screens']} real screens (Rico)")
+    for name, p in d["personas"].items():
+        print(f"   {name:<10} misses {p['miss_rate']:.1%}, at 6.74 mm "
+              f"{p['miss_rate_at_6_74_mm']:.1%} (n={p['taps_at_6_74_mm']}), "
+              f"on another control {p['misses_landing_on_another_control']:.0%} of misses")
+        print("              by size (mm): " + "  ".join(
+            f"{k}: {v:.1%}" for k, v in p["miss_rate_by_size_mm"].items()))
     print("\nverdicts:")
     for k, v in verdicts.items():
         print(f"   {'PASS' if v else 'FAIL'}  {k}")
-    print(f"\nwrote {OUT}/summary.json and three figures")
+    print(f"\nwrote {OUT}/summary.json and four figures")
 
 
 if __name__ == "__main__":

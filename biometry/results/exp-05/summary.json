@@ -15,6 +15,7 @@
     "gesture.deviation_rises_with_stress": true,
     "gesture.duration_shortens_with_stress": true,
     "gesture.early_release_rises_with_stress": true,
+    "gesture.overshoot_rises_with_stress": true,
     "timing.hesitation_rises_with_stress": true,
     "timing.gap_reads_as_pause": true,
     "timing.rage_rises_with_stress": true,
@@ -22,17 +23,17 @@
   },
   "structure": {
     "n_segments": 23,
-    "speed_peak_fraction": 0.5,
+    "speed_peak_fraction": 0.409,
     "speed_peak_near_middle": true,
     "ends_slower_than_peak": true,
-    "mean_chord_deviation_px": 18.18,
+    "mean_chord_deviation_px": 17.78,
     "paths_bow_off_chord": true
   },
   "gesture": {
     "median_deviation_px": {
-      "0.05": 15.98,
-      "0.45": 29.55,
-      "0.9": 43.7
+      "0.05": 15.43,
+      "0.45": 28.66,
+      "0.9": 42.45
     },
     "deviation_rises_with_stress": true,
     "median_duration_s": {
@@ -46,7 +47,13 @@
       "0.45": 0.0727,
       "0.9": 0.0955
     },
-    "early_release_rises_with_stress": true
+    "early_release_rises_with_stress": true,
+    "median_overshoot_fraction": {
+      "0.05": 0.0227,
+      "0.45": 0.0422,
+      "0.9": 0.0651
+    },
+    "overshoot_rises_with_stress": true
   },
   "timing": {
     "hesitation_rate": {

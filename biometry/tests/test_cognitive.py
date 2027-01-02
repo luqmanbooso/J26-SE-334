@@ -45,6 +45,30 @@ def test_stress_rises_with_sustained_provocation():
     assert trace[-1] > trace[0] + 0.5
 
 
+def test_patience_is_finite():
+    """Whatever the seed, five 2 s delays in a row are enough to be noticed."""
+    provoked_by_2s = 0.578      # FrameProbe's curve at 2 s with default floors
+    for seed in range(300):
+        m = model(seed=seed)
+        before = m.stress
+        assert max(drive(m, provoked_by_2s, 5)) > before
+
+
+def test_patience_can_be_left_to_chance():
+    calm = TARGET_STRESS[CognitiveState.CALM]
+    unmoved = [s for s in range(300)
+               if max(drive(model(seed=s, patience=None), 0.578, 5)) <= calm]
+    assert unmoved      # some users would never have reacted
+
+
+def test_a_good_response_restores_patience():
+    m = model(escalate_rate=1e-9)       # chance alone will not escalate
+    for _ in range(20):
+        drive(m, 0.9, 4)
+        m.update(0.0)
+    assert m.state is CognitiveState.CALM
+
+
 def test_a_calm_app_never_escalates():
     m = model()
     for _ in range(200):

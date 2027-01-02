@@ -36,6 +36,19 @@ class UiElement:
     resource_id: str
     clickable: bool
     editable: bool = False
+    desc: str = ""
+
+    @property
+    def locator(self):
+        """How to find this element again, by the attribute its label came from.
+
+        Not the resource id first: the rows of a list all share one.
+        """
+        if self.text:
+            return {"text": self.text}
+        if self.desc:
+            return {"content_desc": self.desc}
+        return {"resource_id": self.resource_id} if self.resource_id else {}
 
     @property
     def area(self):
@@ -44,7 +57,7 @@ class UiElement:
     def as_target(self):
         """The shape BiometricSimulator and the controller expect."""
         return {"id": self.element_id, "x": self.x, "y": self.y,
-                "width": self.width, "height": self.height}
+                "width": self.width, "height": self.height, "locator": self.locator}
 
 
 def _element(node):
@@ -65,6 +78,7 @@ def _element(node):
         resource_id=resource_id,
         clickable=node.get("clickable") == "true",
         editable="EditText" in cls or node.get("editable") == "true",
+        desc=desc,
     )
 
 
@@ -157,6 +171,69 @@ def parse_hierarchy(source):
         except ValueError:
             continue  # a node without usable bounds is not a target
     return out
+
+
+@dataclass(frozen=True)
+class ScrollView:
+    """The part of a screen that scrolls up and down, and what is inside it."""
+
+    x1: float
+    y1: float
+    x2: float
+    y2: float
+    resource_id: str
+    inside: frozenset
+
+    @property
+    def height(self):
+        return self.y2 - self.y1
+
+    def same_place(self, other, tolerance=0.25):
+        """The same list, allowing for a header that shrinks as it scrolls."""
+        return (self.resource_id == other.resource_id
+                and self.x1 == other.x1 and self.x2 == other.x2
+                and abs(self.y1 - other.y1) <= tolerance * other.height
+                and abs(self.y2 - other.y2) <= tolerance * other.height)
+
+
+# Android marks these scrollable too, but they only move sideways.
+_SIDEWAYS = ("HorizontalScrollView", "ViewPager")
+
+
+def scroll_view(source, min_height_frac=0.25, min_width_frac=0.5):
+    """The largest vertically scrolling area of a dump, or None.
+
+    A dump does not say which way an area scrolls. The sideways classes are left
+    out by name and thin strips by size; what is left may still not move, which
+    the caller sees when it tries.
+    """
+    root = _as_root(source)
+    screen_w = screen_h = 0
+    found = []
+    for node in root.iter("node"):
+        try:
+            x1, y1, x2, y2 = parse_bounds(node.get("bounds"))
+        except ValueError:
+            continue
+        screen_w, screen_h = max(screen_w, x2), max(screen_h, y2)
+        if (node.get("scrollable") == "true"
+                and not any(w in (node.get("class") or "") for w in _SIDEWAYS)):
+            found.append((node, x1, y1, x2, y2))
+    found = [f for f in found if f[4] - f[2] >= min_height_frac * screen_h
+             and f[3] - f[1] >= min_width_frac * screen_w]
+    if not found:
+        return None
+    node, x1, y1, x2, y2 = max(found, key=lambda f: (f[3] - f[1]) * (f[4] - f[2]))
+    inside = []
+    for child in node.iter("node"):
+        if child is node:
+            continue
+        try:
+            inside.append(_element(child))
+        except ValueError:
+            continue
+    return ScrollView(float(x1), float(y1), float(x2), float(y2),
+                      node.get("resource-id") or "", frozenset(inside))
 
 
 def tappable_targets(elements, min_side=20.0, max_frac=0.95, max_area_frac=0.45):

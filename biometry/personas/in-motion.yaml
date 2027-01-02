@@ -1,0 +1,13 @@
+name: in-motion
+description: Using the phone while walking. Finger spread and decision time are fitted to Schildbach and Rukzio (2010).
+stress_baseline: 0.05
+urgency: 0.00
+distraction: 0.30
+skill:
+  finger_sd_mm: 1.80
+  decision_time_s: 0.54
+tolerance:
+  patience: 5
+  escalate_rate: 0.55
+  settle_rate: 0.35
+exploration: in-order

@@ -1,7 +1,7 @@
 """Compiled-path replay: re-walk a mapped traversal fast, as any persona.
 
 `run_live_adaptive.py` writes a ``<out>_plan.json`` — the ordered device-action
-stream (tap / back / relaunch / settext) plus one cheap fingerprint per screen.
+stream (tap / swipe / back / relaunch / settext) plus one cheap fingerprint per screen.
 This module walks that plan again on the device **without a single
 `uiautomator dump`** (the ~2.5 s/step cost that makes a live crawl slow). Every
 tap still goes through the same `AdaptiveFeedbackController`, so the biometric
@@ -28,13 +28,28 @@ read, both cheap):
 So it does not "break every time" on a non-deterministic app; worst case it ends
 early and says so. ``verify=False`` is the fast blind mode; the app guard still
 runs unless ``app_guard=False``.
+
+Swipes are the one exception to "no dump". The same finger path does not move a
+list by exactly the same amount twice, and the error adds up, so after each swipe
+the list is dumped once, the taps on it are shifted by the difference, and the
+next swipe makes up for it.
 """
 from __future__ import annotations
 
 import time
 from dataclasses import dataclass, field
 
+from bridge.checked_device import PhoneGone
+from bridge.hierarchy import scroll_view
+from engine.caution import is_risky
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, distance, matches
+from engine.scrolling import drift
+
+
+# A row showing less than this at the edge of its list is not worth aiming at.
+MIN_SHOWING_PX = 24.0
+
+FINISHED = "replayed the compiled plan"      # the only end that is not a stop
 
 
 @dataclass
@@ -47,6 +62,7 @@ class ReplayResult:
     drifts: int = 0
     resyncs: int = 0
     verified: int = 0
+    swipes: int = 0
     log_lines: list = field(default_factory=list)
     reliability: dict = field(default_factory=dict)
 
@@ -61,20 +77,24 @@ class ReplayEngine:
         replays verbatim (``set_text`` optional).
       - ``raw_tap(x, y)`` — a *plain* tap used only to fast-forward a prefix during
         a resync, so resync navigation is not recorded as behaviour.
+      - ``raw_swipe(path)`` — the same for a swipe: sends the mapped path as it was.
+      - ``dump()`` — the screen's hierarchy, read once after each swipe (optional).
       - ``fingerprint_fn()`` — returns the current screen's fingerprint (or "").
       - ``await_ready()`` — optional; called after a (re)launch to wait for the
         first screen (falls back to a fixed sleep).
     """
 
     def __init__(self, plan, controller, *, press_back, relaunch=None,
-                 set_text=None, raw_tap=None, fingerprint_fn=None,
+                 set_text=None, raw_tap=None, raw_swipe=None, dump=None,
+                 fingerprint_fn=None,
                  current_package=None, app_package=None, current_activity=None,
                  await_ready=None, verify=True, verify_activity=True, app_guard=True,
                  max_distance=DEFAULT_MAX_DISTANCE, settle_s=0.3,
                  fast_forward_settle_s=None,
                  verify_grace_s=None, verify_tries=6, launch_wait_s=2.0,
                  tap_retries=2, max_resyncs=3, on_drift="relaunch",
-                 sleep=time.sleep, reporter=None):
+                 sleep=time.sleep, reporter=None, allow_risky=False):
+        self.allow_risky = allow_risky      # see engine/caution.py
         self.steps = list(plan.get("steps", []))
         self.fingerprints = dict(plan.get("fingerprints", {}))
         self.controller = controller
@@ -82,6 +102,10 @@ class ReplayEngine:
         self.relaunch = relaunch
         self.set_text = set_text
         self.raw_tap = raw_tap
+        self.raw_swipe = raw_swipe
+        self.dump = dump
+        self._shift = {}                  # screen_sig -> px its list stands off the map
+        self._list_edges = {}             # screen_sig -> its list's (top, bottom) y
         self.fingerprint_fn = fingerprint_fn
         self.current_package = current_package   # () -> foreground package, or None
         self.app_package = app_package           # the app under test
@@ -122,12 +146,14 @@ class ReplayEngine:
         self.tap_retries = max(0, tap_retries)
         self.launch_wait_s = launch_wait_s
         self.max_resyncs = max_resyncs
+        self._lost_on_the_way = False
         self.on_drift = on_drift          # "relaunch" | "stop" | "skip"
         self.sleep = sleep
         self.reporter = reporter
 
         self._log = []
-        self._taps = self._backs = self._relaunches = 0
+        self._taps = self._backs = self._relaunches = self._swipes = 0
+        self._phone_gone = False
         self._drifts = self._resyncs = self._verified = 0
         self._tap_index = 0               # taps actually executed (for reporter)
         self._just_filled = False         # a form was just typed into (skip next verify)
@@ -153,6 +179,7 @@ class ReplayEngine:
             return
         self._just_filled = False         # fresh launch — nothing typed yet
         self._last_screen_sig = None      # cold start -> verify the next tap's screen
+        self._shift = {}
         self.relaunch()
         self._relaunches += 1
         if self.await_ready is not None:
@@ -168,6 +195,55 @@ class ReplayEngine:
         if self.set_text is not None:
             self.set_text(step.get("x", 0), step.get("y", 0), step.get("text", ""))
             self.sleep(0.2)
+
+    def _read_shift(self, step):
+        """After a swipe: how far is the list from where the map had it? False if
+        the list shows nothing the map saw there."""
+        if self.dump is None or not step.get("list"):
+            return True
+        try:
+            view = scroll_view(self.dump())
+            off = drift(step["list"], view)
+        except Exception as exc:           # one bad dump must not end the run
+            self._line("  step {}: could not read the list ({})".format(step.get("n"), exc))
+            return True
+        if off is None:
+            self._line("  step {}: the list is not where the map had it".format(step.get("n")))
+            return False
+        self._shift[step.get("screen_sig")] = off
+        self._list_edges[step.get("screen_sig")] = (view.y1, view.y2)
+        if off:
+            self._line("  step {}: list is {:+d} px off the map; taps on it follow".format(
+                step.get("n"), off))
+        return True
+
+    def _target(self, step):
+        """The tap's target, moved along with the list it is in. A control that
+        is now partly out of sight is aimed at where it still shows; None if it
+        does not show at all."""
+        target, sig = step["target"], step.get("screen_sig")
+        off = self._shift.get(sig, 0) if step.get("in_list") else 0
+        if not off:
+            return target
+        half = target["height"] / 2.0
+        y, (top, bottom) = target["y"] + off, self._list_edges[sig]
+        above, below = max(y - half, top), min(y + half, bottom)
+        if below - above < min(MIN_SHOWING_PX, 2 * half):
+            self._line("  step {}: {} scrolled out of sight; not tapped".format(
+                step.get("n"), step.get("label", "?")))
+            return None
+        return {**target, "y": y if top < y < bottom else (above + below) / 2.0}
+
+    def _path(self, step):
+        """The mapped swipe, made longer or shorter by what the list is off."""
+        path, off = step.get("path"), self._shift.get(step.get("screen_sig"), 0)
+        if not path or not off:
+            return path
+        y0, travel = path[0][1], path[-1][1] - path[0][1]
+        if abs(travel) <= 2 * abs(off):
+            return path                    # a swipe too short to correct with
+        scale = (travel - off) / travel
+        return [[x, round(y0 + (y - y0) * scale, 2), t] for x, y, t in path]
 
     def _grab(self):
         try:
@@ -273,7 +349,9 @@ class ReplayEngine:
         live = self._grab_activity()
         if not (live and self._activity_matches(live, last.get("activity"))):
             return False                   # on another screen -> a real drift, not a dropped tap
-        t = last["target"]
+        t = self._target(last)
+        if t is None:
+            return False
         for attempt in range(self.tap_retries):
             self._line("  dropped tap before step {}: re-tapping {} to advance (try {})".format(
                 step.get("n"), last.get("label", "?"), attempt + 1))
@@ -284,6 +362,29 @@ class ReplayEngine:
                     self._verified += 1
                     return True
         return False
+
+    def _await_activity(self, step):
+        """Wait for the activity ``step`` was recorded on; no logging. True at
+        once when there is nothing to compare."""
+        if not self.verify_activity:
+            return True
+        for _ in range(self.verify_tries):
+            if self._activity_now_matches(step):
+                return True
+            self.sleep(self.verify_grace_s / self.verify_tries)
+        return False
+
+    def _retry_lost_back(self, previous, step):
+        """Recover a Back that came too early: on a slow device the page the tap
+        before it opened was not there yet, so Back did nothing and the page
+        opened afterwards. Press it once more. True if that reaches ``step``."""
+        if previous is None or previous["kind"] != "back" or self._left_the_app():
+            return False
+        self._line("  back before step {} came too early; pressing it again".format(
+            step.get("n")))
+        self.press_back()
+        self.sleep(self.settle_s)
+        return self._await_activity(step)
 
     def _arrived_ok(self, step):
         """Did a resync land us where ``step`` expects? Uses whichever screen check
@@ -303,15 +404,43 @@ class ReplayEngine:
         biometrics, so the timeline is not polluted."""
         if self.relaunch is None or self.raw_tap is None:
             return False
+        prefix = self.steps[:upto_index]
+        if self.raw_swipe is None and any(s["kind"] == "swipe" for s in prefix):
+            self._line("  cannot fast-forward: the route scrolls and no raw_swipe was given")
+            return False
+        # A relaunch in the plan starts from the first screen again, so what came
+        # before it is not on the way.
+        restarts = [i for i, s in enumerate(prefix) if s["kind"] == "relaunch"]
+        prefix = prefix[restarts[-1] + 1:] if restarts else prefix
         self._do_relaunch()
-        for step in self.steps[:upto_index]:
+        previous = self._last_tap_step = None
+        for step in prefix:
             k = step["kind"]
+            if (k in ("tap", "swipe") and not step.get("exits_app")
+                    and not self._await_activity(step)
+                    and not self._retry_dropped_tap(step)
+                    and not self._retry_lost_back(previous, step)):
+                self._line("  fast-forward lost its way at step {}: want {}, saw {}".format(
+                    step.get("n"), step.get("activity"), self._grab_activity() or "?"))
+                self._lost_on_the_way = True
+                return False
+            previous = step
             if k == "tap":
                 if step.get("exits_app"):
                     continue
-                t = step["target"]
-                self.raw_tap(t["x"], t["y"])
+                t = self._target(step)
+                if t is not None:
+                    self.raw_tap(t["x"], t["y"])
+                    self._last_tap_step = step
+                    self.sleep(self.ff_settle_s)
+            elif k == "swipe":
+                if step.get("exits_app"):
+                    continue
+                self.raw_swipe(self._path(step))
                 self.sleep(self.ff_settle_s)
+                if not self._read_shift(step):
+                    self._lost_on_the_way = True
+                    return False
             elif k == "back":
                 self.press_back(); self.sleep(self.ff_settle_s)
             elif k == "settext":
@@ -321,12 +450,14 @@ class ReplayEngine:
     def _resync_to(self, upto_index):
         """Relaunch and fast-forward the tap prefix so the device is back on the
         screen this step expects (drift recovery). Returns True on success."""
+        self._lost_on_the_way = False
         if self.relaunch is None or self.raw_tap is None:
             return False
         self._resyncs += 1
         self._line("  resync #{}: relaunch + fast-forward to step {}".format(
             self._resyncs, upto_index))
-        self._fast_forward(upto_index)
+        if not self._fast_forward(upto_index):
+            return False
         # confirm we actually arrived (activity check if active, else fingerprint)
         return self._arrived_ok(self.steps[upto_index]) \
             if upto_index < len(self.steps) else True
@@ -336,11 +467,13 @@ class ReplayEngine:
         if self.on_drift == "skip":
             self._line("  drift: skipping step {}".format(i))
             return "skip"
-        if self.on_drift == "relaunch" and self._resyncs < self.max_resyncs:
+        while self.on_drift == "relaunch" and self._resyncs < self.max_resyncs:
             if self._resync_to(i):
                 self._line("  resync ok; resuming at step {}".format(i))
                 return "retry"
             self._line("  resync failed")
+            if not self._lost_on_the_way:
+                break       # the whole route worked and led elsewhere: the plan is wrong
         return "stop"
 
     def _left_the_app(self):
@@ -374,7 +507,7 @@ class ReplayEngine:
             self._fast_forward(resume_index)
         return not self._left_the_app()
 
-    def _reliability(self):
+    def _reliability(self, reason=FINISHED):
         """Plain-language verdict on whether the recorded taps can be trusted to
         describe the screens they name. Blind replay never checks the live screen,
         so any relaunch/drift means a tap may have fired onto the app's start/login
@@ -383,7 +516,16 @@ class ReplayEngine:
         is re-anchored; a blind run that was disrupted is flagged unreliable so a
         stuck replay can never quietly pass for a clean one."""
         disruptions = self._relaunches + self._drifts
-        if disruptions == 0:
+        if self._phone_gone:
+            level = "unreliable"
+            msg = ("The phone was disconnected and the walk ended there. The taps before that "
+                   "are real, but the run is not complete; do not compare it with a full one.")
+        elif reason != FINISHED:
+            level = "unreliable"
+            msg = ("The walk did not reach the end of the plan ({}). The taps before that are "
+                   "real, but the run is not complete; do not compare it with a full one.".format(
+                       reason))
+        elif disruptions == 0:
             level = "ok"
             msg = "Clean walk — no relaunches or drift; taps landed on the mapped screens."
         elif (self.verify or self.verify_activity) and self._verified > 0:
@@ -407,7 +549,18 @@ class ReplayEngine:
 
     # --- the walk -----------------------------------------------------------
     def run(self):
-        reason = "replayed the compiled plan"
+        try:
+            reason = self._walk()
+        except PhoneGone as gone:
+            reason = f"stopped: the phone was disconnected ({gone})"
+            self._line("  " + reason)
+            self._phone_gone = True
+        if reason != FINISHED:
+            self.controller.timeline.conditions["stopped_early"] = reason
+        return self._result(reason)
+
+    def _walk(self):
+        reason = FINISHED
         i = 0
         while i < len(self.steps):
             step = self.steps[i]
@@ -418,7 +571,15 @@ class ReplayEngine:
                 self._do_back(); i += 1; continue
             if kind == "settext":
                 self._do_settext(step); i += 1; continue
-            # kind == "tap"
+            # kind == "tap" or "swipe"
+            if (kind == "tap" and not self.allow_risky
+                    and is_risky(step.get("label"), step["target"].get("id"))):
+                # Skipping it would leave its dialog open under the next taps.
+                reason = ("stopped before step {}: {!r} could change data or cost money; "
+                          "map the app again, or allow it".format(
+                              i, step.get("label") or step["target"].get("id")))
+                self._line("  " + reason)
+                break
             if step.get("exits_app"):
                 # During mapping this tap opened another app (share/dialer/chooser)
                 # — skip it so replay never leaves the app under test.
@@ -450,7 +611,8 @@ class ReplayEngine:
                 if not self._on_expected_activity(step):
                     # A dropped tap (still on the last screen) is re-sent, not
                     # relaunched; only a genuine wrong-screen drift falls through.
-                    if not self._retry_dropped_tap(step):
+                    if not (self._retry_dropped_tap(step) or self._retry_lost_back(
+                            self.steps[i - 1] if i else None, step)):
                         outcome = self._handle_drift(i)
                         if outcome == "stop":
                             reason = "stopped on activity drift at step {} (plan diverged from the live app)".format(i)
@@ -466,13 +628,24 @@ class ReplayEngine:
                 if outcome == "skip":
                     i += 1; continue
                 # "retry": fingerprint now matches, fall through and tap
-            record = self.controller.act(step["target"])
-            self._taps += 1
+            target = self._target(step) if kind == "tap" else None
+            if kind == "tap" and target is None:
+                i += 1
+                continue
+            if kind == "swipe":
+                record = self.controller.swipe(
+                    step["x1"], step["y1"], step["x2"], step["y2"],
+                    label=step.get("label", "swipe"), mapped_path=self._path(step),
+                    rest_s=step.get("rest_s", 0.0))
+                self._swipes += 1
+            else:
+                record = self.controller.act(target)
+                self._taps += 1
             if self.reporter is not None:
                 self.reporter(self._tap_index, step.get("label", "?"), record)
             self._tap_index += 1
             self._last_screen_sig = step.get("screen_sig")   # this screen is now confirmed/occupied
-            self._last_tap_step = step                        # for dropped-tap retry at the next step
+            self._last_tap_step = step if kind == "tap" else None   # for dropped-tap retry at the next step
             self.sleep(self.settle_s)
             # If that tap opened another app (a share/call button → TrueCaller, a
             # chooser, the browser), come back before the next tap lands there. The
@@ -482,18 +655,27 @@ class ReplayEngine:
             if self._left_the_app():
                 step["exits_app"] = True
                 self._return_to_app(i + 1)
+            elif kind == "swipe" and not self._read_shift(step):
+                # Tapping on would hit other rows than the map did.
+                if self._handle_drift(i + 1) == "stop":
+                    reason = "stopped: the list scrolled away from the map at step {}".format(i)
+                    break
             i += 1
 
-        self._line("=== replay: {} taps, {} backs, {} relaunches, {} verified, "
+        return reason
+
+    def _result(self, reason):
+        self._line("=== replay: {} taps, {} swipes, {} backs, {} relaunches, {} verified, "
                    "{} drifts, {} resyncs; {}".format(
-                       self._taps, self._backs, self._relaunches, self._verified,
+                       self._taps, self._swipes, self._backs, self._relaunches, self._verified,
                        self._drifts, self._resyncs, reason))
-        rel = self._reliability()
+        rel = self._reliability(reason)
         self._line("=== reliability: {} — {}".format(rel["level"].upper(), rel["message"]))
         return ReplayResult(
             timeline=self.controller.timeline,
             stop_reason=reason,
             taps=self._taps, backs=self._backs, relaunches=self._relaunches,
             drifts=self._drifts, resyncs=self._resyncs, verified=self._verified,
+            swipes=self._swipes,
             log_lines=self._log, reliability=rel,
         )

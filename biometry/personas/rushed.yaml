@@ -1,0 +1,13 @@
+name: rushed
+description: In a hurry and easily provoked - fast cadence, goes for the big buttons first.
+stress_baseline: 0.05
+urgency: 0.40
+distraction: 0.00
+skill:
+  finger_sd_mm: 1.50
+  decision_time_s: 0.16
+tolerance:
+  patience: 5
+  escalate_rate: 0.70
+  settle_rate: 0.25
+exploration: largest-first

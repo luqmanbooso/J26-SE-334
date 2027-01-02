@@ -40,7 +40,7 @@ try:
     from models.profiles import PROFILES
     PROFILE_CHOICES = sorted(PROFILES)
 except Exception:
-    PROFILE_CHOICES = ["calm", "default", "rushed", "tremor"]
+    PROFILE_CHOICES = ["calm", "default", "in-motion", "rushed", "tremor"]
 
 # Never auto-run the engine against a messaging app. The calculator is the agreed
 # safe target for demos; it is pre-filled so the default can do no harm.

@@ -3,7 +3,7 @@ import json
 
 import pytest
 
-from bridge.oracle_client import OracleNotifier
+from bridge.oracle_client import OracleNotifier, new_session_id
 from engine.controller import AdaptiveFeedbackController
 from models.cognitive import StaticStress
 from simulation.simulator import BiometricSimulator
@@ -65,10 +65,21 @@ def test_notifier_posts_the_agreed_payload_after_settling():
     assert slept == [0.2]                        # the settle wait, in seconds
     body = json.loads(sent[0].data.decode())
     assert set(body) == {"action_id", "session_id", "target_element_id",
-                         "stress_level", "delay_ms", "device_serial"}
+                         "stress_level", "delay_ms", "device_serial", "app_package",
+                         "action_started_epoch_ms", "action_completed_epoch_ms",
+                         "observation"}
     assert body["stress_level"] == 0.9
     assert body["delay_ms"] == 200
     assert body["target_element_id"] == "btn_submit"
+
+
+def test_the_trigger_waits_for_a_capture_that_takes_seconds():
+    assert OracleNotifier("http://c3").timeout_s >= 8
+
+
+def test_two_runs_with_the_same_settings_do_not_share_action_ids():
+    a, b = new_session_id("live-default-1"), new_session_id("live-default-1")
+    assert a != b and a.startswith("live-default-1-")
 
 
 def test_a_dead_oracle_never_breaks_the_loop():
@@ -77,3 +88,45 @@ def test_a_dead_oracle_never_breaks_the_loop():
     timeline = c.run([TARGET] * 5)               # must not raise
     assert len(timeline.records) == 5
     assert n.failed == 5 and n.sent == 0
+
+
+@pytest.mark.parametrize("gesture", ["tap", "swipe"])
+def test_c3s_endpoint_takes_the_gesture_and_its_final_point(monkeypatch, gesture):
+    """Through C3's own route and model; only its screen capture is replaced."""
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    routes = pytest.importorskip("vision_oracle.api.routes_trigger")
+    got = []
+    monkeypatch.setattr(routes.CaptureService, "__init__", lambda self: None)
+    monkeypatch.setattr(routes.CaptureService, "capture_action_evidence",
+                        lambda self, **kw: got.append(kw) or {"capture_id": "c", "job_id": "j"})
+    app = FastAPI()
+    app.include_router(routes.router)
+    client = TestClient(app)
+
+    class Response:
+        def __init__(self, r): self.status = r.status_code
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+
+    monkeypatch.setattr("bridge.oracle_client.urllib.request.urlopen", lambda req, timeout: Response(
+        client.post("/api/oracle/trigger", content=req.data, headers={"Content-Type": "application/json"})))
+
+    class Dispatch:
+        def __call__(self, x, y, d=0.0): pass
+        def swipe(self, path, duration_s, d): return "curve"
+
+    controller = build(notify=None)
+    controller.dispatch = Dispatch()
+    controller.notify = OracleNotifier("http://c3", session_id="s", settle_ms=0, app_package="com.shop")
+    r = (controller.act(TARGET) if gesture == "tap"
+         else controller.swipe(540, 1800, 540, 900, label="list"))
+    assert controller.notify.sent == 1
+    seen = got[0]
+    assert seen["app_package"] == "com.shop"
+    assert seen["action_completed_epoch_ms"] >= seen["action_started_epoch_ms"] - 5000
+    assert seen["observation"]["gesture_type"] == gesture
+    end = (r.x, r.y) if gesture == "tap" else (r.end_x, r.end_y)
+    assert seen["observation"]["final_point"] == {"x": end[0], "y": end[1]}

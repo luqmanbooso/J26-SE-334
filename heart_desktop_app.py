@@ -88,6 +88,12 @@ except Exception:
     FrameStats = None
     FRAME_PROBE_AVAILABLE = False
 
+# The engine of C2, one step at a time, for the end-to-end pipeline
+try:
+    from engine import app_session as c2_session  # type: ignore
+except Exception:
+    c2_session = None
+
 from typing import Optional, List, Dict, Any, Union
 
 # C3 Local Vision-Semantic Oracle Integration
@@ -4171,22 +4177,6 @@ class HeartSimpleApp(ctk.CTk):
                       if abs(d[1] - stress) < 1e-3), None)
         self._c2_highlight_preset(match if match is not None else -1)
 
-    def _apply_bio_chaos_profile(self, prof_key, stress, angle, sigma):
-        self._bio_stress = stress
-        self._bio_angle = angle
-        self._bio_sigma = sigma
-        if hasattr(self, "bio_scog_slider"):
-            self.bio_scog_slider.set(stress)
-        if hasattr(self, "bio_ang_slider"):
-            self.bio_ang_slider.set(angle)
-        if hasattr(self, "bio_sig_slider"):
-            self.bio_sig_slider.set(sigma)
-        self._on_bio_slider_change(None)
-
-        # Simultaneously apply compound stress to device & Tab 1 in lockstep
-        self._apply_env_profile(prof_key)
-        self._append_log(f"[COUPLED CHAOS & BIOMETRIC TEST] Profile '{prof_key}' engaged. Biometric Mimic re-calibrated: Scog={stress:.2f}, θ={angle}°, σ={sigma:.2f}mm.")
-
     def _on_bio_slider_change(self, _val=None):
         stress = round(float(self.bio_scog_slider.get()), 2)
         angle = round(float(self.bio_ang_slider.get()), 1)
@@ -4532,7 +4522,12 @@ class HeartSimpleApp(ctk.CTk):
         self._append_log("  • Phase 5: Automated Findings Synthesis & Root-Cause Failure Attribution")
         self._append_log("=" * 65)
 
-        threading.Thread(target=self._e2e_pipeline_worker, daemon=True).start()
+        # Widgets are read here, in the UI thread. The C2 tab chooses the persona and the seed.
+        seed = self.c2_seed_entry.get().strip()
+        threading.Thread(target=self._e2e_pipeline_worker, daemon=True, kwargs={
+            "persona": self.c2_profile.get() or "default",
+            "seed": int(seed) if seed.isdigit() else 2026,
+        }).start()
 
     def _stop_e2e_pipeline(self):
         self._e2e_pipeline_active = False
@@ -4548,8 +4543,27 @@ class HeartSimpleApp(ctk.CTk):
             self.pipe_kpi_lbl.configure(text="0/5 Phases")
         self._append_log("[E2E PIPELINE STOPPED] Pipeline stopped by operator.")
 
-    def _e2e_pipeline_worker(self):
-        import random, re
+    def _show_live_stress(self, stress):
+        """Mirrors the engine's stress on the C2 tab. The slider shows it, it does not steer it."""
+        self.bio_scog_slider.set(stress)
+        self._on_bio_slider_change(None)
+
+    def _wait_for_fault(self, events_before, timeout_s=15.0):
+        """True once C1 has logged the profile as applied: a tap before that would meet a healthy app.
+
+        Stop does not cut this short. The reset would overtake a fault that is
+        still being switched on, and leave it on the phone."""
+        end = time.time() + timeout_s
+        while time.time() < end:
+            if any(e.get("action") == "PROFILE_APPLIED" for e in self.orchestrator.logger.events[events_before:]):
+                return True
+            time.sleep(0.1)
+        return False
+
+    def _e2e_pipeline_worker(self, persona="default", seed=2026):
+        on_phone = not getattr(self.adb, "is_simulated", False)
+        faults_on = False
+        slider_before = self._bio_stress
         adb_bin = get_adb_binary()
         dev_id = getattr(self.adb, "device_id", None)
         active_pkg = self.app_selector.get().strip() if hasattr(self, "app_selector") else "de.k3b.android.androFotoFinder"
@@ -4596,59 +4610,32 @@ class HeartSimpleApp(ctk.CTk):
             time.sleep(0.8)
 
             # -------------------------------------------------------------
-            # PHASE 2: AUTONOMOUS PAGE & WIDGET TRAVERSAL
+            # PHASE 2: C2'S ENGINE READS THE PAGE IN FRONT
             # -------------------------------------------------------------
             if not getattr(self, "_e2e_pipeline_active", False):
                 return
+            if c2_session is None:
+                raise RuntimeError("C2's engine could not be loaded from biometry/")
             update_hud("PHASE 2/5: TRAVERSAL", "Scanning layout hierarchy and interactive nodes via UIAutomator...", "Phase 2/5 • Traversal", "#4f46e5", "#e0e7ff")
-            self._append_log("[PIPELINE PHASE 2/5] Page Traversal: Dumping view hierarchy to discover clickable targets...")
+            e2e_session_id = f"heart_e2e_{time.strftime('%Y%m%d_%H%M%S')}"  # groups this run's C3 verdicts and C2's trace
+            if on_phone:
+                session = c2_session.on_phone(active_pkg, dev_id, profile=persona, seed=seed, run_id=e2e_session_id)
+                if session.disturbed:
+                    self._append_log("[PIPELINE WARN] Do Not Disturb is off: a message can pop up under a tap.")
+            else:
+                # No app reacts here, so the engine never reports a reaction and the stress stays at rest.
+                self._append_log("[PIPELINE NOTE] No phone: practice run on made-up buttons. The stress cannot react.")
+                session = c2_session.practice([
+                    ("Navigation Tab 1", orig_w * 0.25, orig_h * 0.16, 120, 45),
+                    ("Navigation Tab 2", orig_w * 0.75, orig_h * 0.16, 120, 45),
+                    ("Primary Action Card", orig_w * 0.50, orig_h * 0.35, 280, 90),
+                    ("Feed Interaction Item", orig_w * 0.50, orig_h * 0.52, 280, 80),
+                    ("Bottom Nav: Primary", orig_w * 0.25, orig_h * 0.92, 70, 50),
+                ], active_pkg, profile=persona, seed=seed)
+            buttons_found = len(session.buttons())
+            self._append_log(f"[PIPELINE PHASE 2/5] Page Traversal: {buttons_found} buttons on the first page (risky ones left out). Persona '{persona}', seed {seed}, stress effect on touch: {session.strength}.")
+            update_hud("PHASE 2/5: MAPPED", f"{buttons_found} buttons on the first page. Initiating chaos exploration...", f"Buttons: {buttons_found}", "#4f46e5", "#e0e7ff")
 
-            clickable_elements = []
-            try:
-                run_adb(["shell", "uiautomator", "dump", "/sdcard/window_dump.xml"], timeout=6)
-                dump_res = run_adb(["shell", "cat", "/sdcard/window_dump.xml"], timeout=4)
-                xml_text = dump_res.stdout
-                
-                node_matches = re.findall(r'<node[^>]*?text="([^"]*)"[^>]*?resource-id="([^"]*)"[^>]*?class="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"[^>]*?>', xml_text)
-                for txt, res_id, cls_name, x1, y1, x2, y2 in node_matches:
-                    x1, y1, x2, y2 = int(x1), int(y1), int(x2), int(y2)
-                    w = x2 - x1
-                    h = y2 - y1
-                    if w > 20 and h > 20 and y2 < orig_h * 0.96 and y1 > orig_h * 0.05:
-                        label = txt.strip() or res_id.split("/")[-1] or cls_name.split(".")[-1]
-                        clickable_elements.append({
-                            "name": label,
-                            "cx": (x1 + x2) // 2,
-                            "cy": (y1 + y2) // 2,
-                            "w": w,
-                            "h": h,
-                            "bounds": [y1, x1, y2, x2]
-                        })
-            except Exception as e:
-                self._append_log(f"[PIPELINE TRAVERSAL WARN] UIAutomator dump: {e}")
-
-            # Fallback semantic layout zones if app view hierarchy is protected or minimal
-            if len(clickable_elements) < 3:
-                self._append_log("[PIPELINE TRAVERSAL] Augmenting with autonomous UI structural zones...")
-                fallback_zones = [
-                    {"name": "Header Action 1", "cx": int(orig_w * 0.88), "cy": int(orig_h * 0.08), "w": 90, "h": 50},
-                    {"name": "Navigation Tab 1", "cx": int(orig_w * 0.25), "cy": int(orig_h * 0.16), "w": 120, "h": 45},
-                    {"name": "Navigation Tab 2", "cx": int(orig_w * 0.75), "cy": int(orig_h * 0.16), "w": 120, "h": 45},
-                    {"name": "Primary Action Card", "cx": int(orig_w * 0.50), "cy": int(orig_h * 0.35), "w": 280, "h": 90},
-                    {"name": "Feed Interaction Item", "cx": int(orig_w * 0.50), "cy": int(orig_h * 0.52), "w": 280, "h": 80},
-                    {"name": "Transaction Button", "cx": int(orig_w * 0.50), "cy": int(orig_h * 0.68), "w": 240, "h": 55},
-                    {"name": "Bottom Nav: Primary", "cx": int(orig_w * 0.25), "cy": int(orig_h * 0.92), "w": 70, "h": 50},
-                    {"name": "Bottom Nav: Actions", "cx": int(orig_w * 0.75), "cy": int(orig_h * 0.92), "w": 70, "h": 50},
-                ]
-                for fz in fallback_zones:
-                    fz["bounds"] = [fz["cy"] - fz["h"]//2, fz["cx"] - fz["w"]//2, fz["cy"] + fz["h"]//2, fz["cx"] + fz["w"]//2]
-                    clickable_elements.append(fz)
-
-            self._append_log(f"[PIPELINE PHASE 2/5] Page Traversal: Successfully mapped {len(clickable_elements)} interactive UI widgets.")
-            update_hud("PHASE 2/5: MAPPED", f"Mapped {len(clickable_elements)} interactive targets. Initiating chaos exploration...", f"Widgets: {len(clickable_elements)}", "#4f46e5", "#e0e7ff")
-            time.sleep(0.8)
-
-            # -------------------------------------------------------------
             # -------------------------------------------------------------
             # PHASE 3 & 4: COUPLED CHAOS INJECTION & VISION ORACLE AUDIT
             # -------------------------------------------------------------
@@ -4660,89 +4647,70 @@ class HeartSimpleApp(ctk.CTk):
                 "Aggressive OS Interruption Storm",
                 "Nominal Baseline (Clean Reset)"
             ]
-            profile_bio_map = {
-                "Compound Multi-Factor Chaos": {"stress": 0.88, "angle": 60.0, "sigma": 3.20},
-                "3G Cellular Network Drop": {"stress": 0.65, "angle": 45.0, "sigma": 2.40},
-                "High CPU Starvation (95%)": {"stress": 0.82, "angle": 55.0, "sigma": 2.90},
-                "Thermal Overheat & 3% Battery": {"stress": 0.72, "angle": 50.0, "sigma": 2.60},
-                "Aggressive OS Interruption Storm": {"stress": 0.78, "angle": 52.0, "sigma": 2.75},
-                "Nominal Baseline (Clean Reset)": {"stress": 0.05, "angle": 45.0, "sigma": 1.50},
-            }
-
-            total_actions = min(12, max(6, len(clickable_elements)))
+            # Each fault is held for a few taps: the stress comes from how the app reacts to them.
+            taps_per_fault = 3
+            plan = [key for key in chaos_profiles_keys for _ in range(taps_per_fault)]
+            total_actions = len(plan)
+            applied_profile = None
             defects_found = []
             pipeline_records = []
-            e2e_session_id = f"heart_e2e_{time.strftime('%Y%m%d_%H%M%S')}"  # groups this run's C3 verdicts
 
-            for step_idx in range(total_actions):
+            for step_idx, chosen_profile_key in enumerate(plan):
                 if not getattr(self, "_e2e_pipeline_active", False):
                     break
-
-                target = clickable_elements[step_idx % len(clickable_elements)]
-                chosen_profile_key = chaos_profiles_keys[step_idx % len(chaos_profiles_keys)]
                 prof_data = self.ENV_PROFILES.get(chosen_profile_key, {})
-                bio_cfg = profile_bio_map.get(chosen_profile_key, {"stress": 0.45, "angle": 45.0, "sigma": 2.0})
 
-                stress = bio_cfg["stress"]
-                angle_deg = bio_cfg["angle"]
-                sigma = bio_cfg["sigma"]
+                # 1. C1 applies the fault
+                if chosen_profile_key != applied_profile:
+                    update_hud(
+                        f"PHASE 3/5: CHAOS #{step_idx+1}",
+                        f"Injecting {prof_data.get('name', 'Chaos')}...",
+                        f"Step {step_idx+1}/{total_actions} • Stress: {session.stress:.2f}",
+                        "#dc2626", "#fef2f2"
+                    )
+                    events_before = len(self.orchestrator.logger.events)
+                    faults_on = True
+                    self._ui_call(lambda k=chosen_profile_key: self._apply_env_profile(k))
+                    if not self._wait_for_fault(events_before):
+                        self._append_log(f"[PIPELINE WARN] C1 did not confirm '{prof_data.get('name')}' in time.")
+                    applied_profile = chosen_profile_key
+                    if not self._e2e_pipeline_active:
+                        break
 
-                # 1. Apply Compound Environmental Stressor & Synchronize User Touch & Biometrics Live
-                update_hud(
-                    f"PHASE 3/5: CHAOS #{step_idx+1}",
-                    f"Injecting {prof_data.get('name', 'Chaos')} on '{target['name']}'...",
-                    f"Step {step_idx+1}/{total_actions} • Stress: {stress:.2f}",
-                    "#dc2626", "#fef2f2"
-                )
-                self._apply_env_profile(chosen_profile_key)
-
-                # Update Tab 2 User Touch & Biometrics UI live (sliders + rotational scatter canvas)
-                self.after(0, lambda pk=chosen_profile_key, s=stress, a=angle_deg, sg=sigma: self._apply_bio_chaos_profile(pk, s, a, sg))
-
-                # 2. Compute Biometric Motor Tremor & Rotational Gaussian Dispersion
-                angle_rad = math.radians(angle_deg)
-                bw = target.get("w", 120)
-                bh = target.get("h", 50)
-                tgt_x = target["cx"]
-                tgt_y = target["cy"]
-
-                if self.bio_sim:
-                    bio_res = self.bio_sim.simulate_tap(tgt_x, tgt_y, bw, bh, stress=stress, angle=angle_rad)
-                    act_x = bio_res["actual"]["x"]
-                    act_y = bio_res["actual"]["y"]
-                    err_dist = bio_res["error_distance"]
-                    is_hit = bio_res["is_hit"]
-                else:
-                    err_dist = random.uniform(6.0, 14.0 + stress * 65.0)
-                    act_x = tgt_x + int(err_dist * math.cos(angle_rad) + random.gauss(0, sigma * 4.0))
-                    act_y = tgt_y + int(err_dist * math.sin(angle_rad) + random.gauss(0, sigma * 4.0))
-                    is_hit = (abs(act_x - tgt_x) <= bw / 2.0) and (abs(act_y - tgt_y) <= bh / 2.0)
-
-                hit_tag = "HIT" if is_hit else "MISS"
+                # 2. C2 taps the next button of the page in front, in the stress the app has caused so far
+                element = session.next_target()
+                if element is None:
+                    self._append_log("[PIPELINE NOTE] This page has no button to tap. Stopping here.")
+                    break
+                target = {"name": element.element_id}
+                step_t0 = time.perf_counter()
+                touch = session.tap(element)
+                stress, is_hit, err_dist = touch.stress_s, touch.hit_flag, touch.error_px
+                act_x, act_y = touch.sent_start
                 self._register_touch_event(
                     act_x, act_y,
                     is_hit=is_hit, error_dist=err_dist,
-                    target_xy=(tgt_x, tgt_y), touch_type="tap"
+                    target_xy=(element.x, element.y), touch_type="tap"
                 )
-
-                step_t0 = time.perf_counter()
-                # Send touch input to live Android emulator/phone
-                self._send_adb_input(f"input tap {int(act_x)} {int(act_y)}")
+                self._ui_call(lambda s=session.stress: self._show_live_stress(s))
+                took = f"{touch.response_ms:.0f} ms" if touch.response_ms is not None else "not measured"
                 self._append_log(
-                    f"[PIPELINE STEP {step_idx+1}/{total_actions}] Profile '{prof_data.get('name')}' (Scog={stress:.2f}, θ={angle_deg}°, σ={sigma:.2f}mm) | "
-                    f"Biometric Tap on '{target['name']}': ({int(act_x)},{int(act_y)}) [Err: {err_dist:.1f}px {hit_tag}]"
+                    f"[PIPELINE STEP {step_idx+1}/{total_actions}] '{prof_data.get('name')}' | Tap on '{target['name']}': "
+                    f"({act_x:.0f},{act_y:.0f}) [Err: {err_dist:.1f}px {'HIT' if is_hit else 'MISS'}] | "
+                    f"Stress {stress:.2f} ({touch.cognitive_state}) | App: {touch.signal}, {took} | Stress now {session.stress:.2f}"
                 )
-
-                # Every 3rd step inject exploratory scroll gesture
-                if (step_idx + 1) % 3 == 0:
-                    time.sleep(0.4)
-                    sx1, sy1 = orig_w // 2, int(orig_h * 0.70)
-                    sx2, sy2 = orig_w // 2, int(orig_h * 0.32)
-                    self._register_touch_event(sx1, sy1, touch_type="swipe", swipe_end=(sx2, sy2))
-                    self._send_adb_input(f"input swipe {sx1} {sy1} {sx2} {sy2} 180")
-                    self._append_log(f"[PIPELINE STEP {step_idx+1}] Exploratory page scroll dispatched.")
-
-                time.sleep(0.7)
+                for fault in touch.faults:
+                    defects_found.append({
+                        "id": f"APP_{fault['kind'].upper()}_{step_idx+1}",
+                        "type": fault["kind"].upper(),
+                        "component": target["name"],
+                        "trigger": prof_data.get("name"),
+                        "explanation": fault["detail"],
+                        "confidence": None,
+                        "bbox": None,
+                        "source": "c2_fault_monitor",
+                    })
+                    self._append_log(f"[PIPELINE STEP {step_idx+1}] The app failed: {fault['kind']} ({fault['detail']})")
                 self._trigger_settling_refreshes()
 
                 # 3. Vision Oracle & Runtime Defect Verification
@@ -4752,16 +4720,6 @@ class HeartSimpleApp(ctk.CTk):
                     f"Step {step_idx+1}/{total_actions} • Audit",
                     "#d97706", "#fffbeb"
                 )
-
-                # Sample dumpsys gfxinfo for authentic frame jank under perturbation
-                jank_pct = None
-                try:
-                    gfx_res = run_adb(["shell", "dumpsys", "gfxinfo", active_pkg])
-                    m_jank = re.search(r"Janky frames:\s+\d+\s+\(([\d\.]+)%\)", gfx_res.stdout)
-                    if m_jank:
-                        jank_pct = float(m_jank.group(1))
-                except Exception:
-                    jank_pct = None
 
                 # Component 3 Real Vision Oracle Defect Detection (no fabricated fallback defects)
                 has_defect = False
@@ -4777,8 +4735,9 @@ class HeartSimpleApp(ctk.CTk):
                         v_res = oracle_service.evaluate_device(
                             serial=dev_id,
                             action_context=f"e2e_step_{step_idx+1}_{target['name']}",
-                            # Link the verdict to the C2 tap that produced the screen (C3 requires the act_ prefix)
-                            action_id=f"act_{e2e_session_id}_step{step_idx+1}",
+                            # Link the verdict to the C2 tap that produced the screen (C3 requires the act_ prefix).
+                            # The number is the tap's place in C2's saved timeline, where swipes count too.
+                            action_id=f"act_{e2e_session_id}_action{session.actions}",
                             session_id=e2e_session_id,
                             enable_sahi=False  # tile views are not validated with the current adapter
                         )
@@ -4819,30 +4778,37 @@ class HeartSimpleApp(ctk.CTk):
                     oracle_res_str = "No defect found (not a certification)"
                 else:
                     oracle_res_str = f"Inconclusive ({oracle_status})"
-                self._append_log(f"[PIPELINE VERIFICATION #{step_idx+1}] Vision Oracle: {oracle_res_str} | FrameProbe Jank: {jank_pct}%")
+                self._append_log(f"[PIPELINE VERIFICATION #{step_idx+1}] Vision Oracle: {oracle_res_str}")
 
-                ui_delay_ms = round((time.perf_counter() - step_t0) * 1000.0, 1)
                 pipeline_records.append({
                     "step": step_idx + 1,
                     "profile": prof_data.get("name", chosen_profile_key),
                     "target_name": target["name"],
-                    "target_x": tgt_x,
-                    "target_y": tgt_y,
-                    "target_w": bw,
-                    "target_h": bh,
+                    "target_x": element.x,
+                    "target_y": element.y,
+                    "target_w": element.width,
+                    "target_h": element.height,
                     "x": int(act_x),
                     "y": int(act_y),
                     "error_px": round(err_dist, 1),
                     "hit_flag": bool(is_hit),
                     "stress_s": round(stress, 2),
-                    "angle_deg": round(angle_deg, 1),
-                    "sigma_mm": round(sigma, 2),
-                    "ui_delay_ms": ui_delay_ms,
-                    "jank_pct": jank_pct,
+                    "cognitive_state": touch.cognitive_state,
+                    "signal": touch.signal,
+                    "provocation": touch.provocation,
+                    "response_ms": touch.response_ms,
+                    "ui_delay_ms": touch.ui_delay_ms,
+                    "faults": touch.faults,
                     "has_defect": has_defect,
                     "defect_type": defect_type
                 })
-                time.sleep(0.6)
+
+                # A real swipe before the next fault, if the page has a list. After C3 has seen the tapped screen.
+                if (step_idx + 1) % taps_per_fault == 0:
+                    swipe = session.scroll()
+                    if swipe is not None:
+                        self._register_touch_event(*swipe.sent_start, touch_type="swipe", swipe_end=swipe.sent_end)
+                        self._append_log(f"[PIPELINE STEP {step_idx+1}] Swipe down the page (stress {swipe.stress_s:.2f}).")
 
             # -------------------------------------------------------------
             # PHASE 5: COMPREHENSIVE FINDINGS REPORT & LIVE TIMELINE GENERATION
@@ -4853,6 +4819,13 @@ class HeartSimpleApp(ctk.CTk):
             self._append_log("=" * 65)
             self._append_log("[PIPELINE PHASE 5/5] Synthesizing causality attribution & empirical test findings...")
             self._append_log("=" * 65)
+
+            if not pipeline_records:
+                raise RuntimeError("not one tap was possible, so there is nothing to report")
+            if on_phone:
+                run_path = os.path.join(BIOMETRY_DIR, "results", e2e_session_id)
+                session.save(run_path)
+                self._append_log(f"[PIPELINE] C2's run saved. For C4 (import as a trace): {run_path}_trace.json")
 
             # Generate Live Pipeline Timeline Chart & JSON Artifact
             try:
@@ -4865,15 +4838,17 @@ class HeartSimpleApp(ctk.CTk):
                     out_png="heart_pipeline_live_timeline.png",
                     out_json="heart_pipeline_live_timeline.json",
                     title=f"Autonomous E2E Pipeline: Multi-Factor Chaos & Biometric Stress Trajectory ({active_pkg})"
+                          + ("" if on_phone else " - PRACTICE, NO PHONE")
+                          + f"\nEffect of stress on touch: {session.strength}"
                 )
                 self._append_log("[PIPELINE TIMELINE GENERATED] results/heart_pipeline_live_timeline.png generated dynamically from test telemetry.")
             except Exception as plot_err:
                 self._append_log(f"[PIPELINE TIMELINE WARNING] Failed to render live timeline: {plot_err}")
 
             # Dynamically compute empirical metrics from actual pipeline run
-            peak_stress = max((r["stress_s"] for r in pipeline_records), default=0.88)
+            peak_stress = max(r["stress_s"] for r in pipeline_records)
             misses_count = sum(1 for r in pipeline_records if not r["hit_flag"])
-            total_actions_run = len(pipeline_records) or 1
+            total_actions_run = len(pipeline_records)
             miss_rate = (misses_count / total_actions_run) * 100.0
             profiles_tested_count = len(set(r["profile"] for r in pipeline_records))
 
@@ -4882,19 +4857,20 @@ class HeartSimpleApp(ctk.CTk):
             self._reports_catalog[live_key] = {
                 "path": live_chart_path,
                 "kpis": [
-                    ("Peak Stress", f"{peak_stress:.2f} s", "Dynamic Chaos Escalation", THEME["danger"]),
-                    ("Miss Rate", f"{miss_rate:.1f}%", f"{misses_count} Misses / {total_actions_run} Actions", THEME["warning"] if miss_rate > 0 else THEME["success"]),
+                    ("Peak Stress", f"{peak_stress:.2f}", "On a scale from 0 to 1", THEME["danger"]),
+                    ("Miss Rate", f"{miss_rate:.1f}%", f"{misses_count} of {total_actions_run} taps, {session.strength} effect", THEME["warning"] if miss_rate > 0 else THEME["success"]),
                     ("Coupled Actions", f"{total_actions_run} Steps", f"{profiles_tested_count} Profiles Tested", THEME["primary"]),
-                    ("Coupling Mode", "Active Closed-Loop", "Live Pipeline Telemetry", THEME["success"])
+                    ("Stress Source", "Live", "How the app reacted", THEME["success"]) if on_phone else
+                    ("Stress Source", "None", "Practice run, no phone", THEME["text_muted"])
                 ],
-                "desc": f"Live E2E Pipeline Adaptive Timeline: Dynamically generated from {total_actions_run} autonomous test steps across {profiles_tested_count} chaos profiles. Tracks cognitive stress (Scog), FrameProbe latency, and biometric touch dispersion.",
+                "desc": f"Live E2E Pipeline Adaptive Timeline: Dynamically generated from {total_actions_run} autonomous test steps across {profiles_tested_count} chaos profiles. Tracks cognitive stress (Scog), the app's response time, and touch dispersion."
+                        + (" The effect of stress on touch is exaggerated to make it visible, so the miss rate is not that of a real person."
+                           if session.strength == "exaggerated" else "")
+                        + ("" if on_phone else " PRACTICE RUN: no phone was connected, so nothing here is a measurement."),
             }
 
             # Export comprehensive findings report
             self._export_findings_report()
-
-            # Cleanly restore all stressors to baseline
-            self._reset_all_stressors()
 
             # Automatically switch UI to Tab 3 (Empirical Findings & KPI) and show live pipeline timeline
             def _switch_to_kpi():
@@ -4908,7 +4884,8 @@ class HeartSimpleApp(ctk.CTk):
 
             update_hud(
                 "COMPLETED ✅",
-                f"Full E2E Pipeline finished! {total_actions_run} actions tested under chaos. Report exported.",
+                f"Full E2E Pipeline finished! {total_actions_run} taps under chaos. Report exported."
+                + ("" if on_phone else " Practice run, no phone."),
                 f"Tested: {total_actions_run} • Defects: {len(defects_found)}",
                 "#059669", "#ecfdf5"
             )
@@ -4916,21 +4893,26 @@ class HeartSimpleApp(ctk.CTk):
             def _show_done_modal():
                 messagebox.showinfo(
                     "Autonomous E2E Pipeline Completed",
-                    f"HEART Autonomous Chaos Pipeline Finished Successfully!\n\n"
-                    f"• Target Package: {active_pkg}\n"
-                    f"• Autonomous Traversal: {len(clickable_elements)} interactive widgets mapped\n"
-                    f"• Coupled Chaos Tested: All 6 Profiles (Compound Chaos, 3G Drop, CPU Throttle, Battery Drain, Interruption Storm, Nominal)\n"
-                    f"• Biometric Mimicry: Rotational tremors & motor noise updated live ({misses_count} misses / {miss_rate:.1f}% miss rate)\n"
-                    f"• Vision Oracle: Visual layout verified ({len(defects_found)} anomalies logged)\n"
-                    f"• Live Findings & Timeline: Dynamically generated and displayed in Tab 3!"
+                    ("" if on_phone else "PRACTICE RUN: no phone was connected, nothing was measured.\n\n")
+                    + f"• Target Package: {active_pkg}\n"
+                    f"• Faults (C1): {profiles_tested_count} profiles, {taps_per_fault} taps each\n"
+                    f"• Touches (C2): {total_actions_run} taps, {misses_count} beside the button ({session.strength} effect), highest stress {peak_stress:.2f}\n"
+                    f"• Findings (C2 and C3): {len(defects_found)}\n"
+                    f"• The timeline is shown in the KPI tab."
                 )
             self.after(1200, _show_done_modal)
 
         except Exception as e:
             self._append_log(f"[PIPELINE ERROR] {e}")
             update_hud("ERROR", f"Pipeline encountered an exception: {e}", "Error", "#dc2626", "#fef2f2")
+            if isinstance(e, ConnectionError) and faults_on:
+                self._append_log("[PIPELINE WARN] The phone may still hold C1's faults. Connect it again and press Reset.")
         finally:
-            self.after(0, self._stop_e2e_pipeline)
+            # However the run ended, no fault may stay on the phone.
+            if faults_on:
+                self._ui_call(self._reset_all_stressors)
+            self._ui_call(lambda: self._show_live_stress(slider_before))
+            self._ui_call(self._stop_e2e_pipeline)
 
     def _run_frameprobe_benchmark(self):
         """RDR-0008 compliant FrameProbe: reads platform rendering stats via dumpsys gfxinfo."""
@@ -4971,10 +4953,10 @@ class HeartSimpleApp(ctk.CTk):
                     )
                 else:
                     self.bio_probe_badge.configure(
-                        text=f"Simulated Gfxinfo: P95: 16.7ms | Janky: 1 (1.8%) • ✅ COMPLIANT (Probe cost: {elapsed_ms}ms)",
-                        text_color=THEME["success"]
+                        text="No frames read: connect a phone and open the app, then try again",
+                        text_color=THEME["text_muted"]
                     )
-                    self._append_log(f"[FRAME PROBE] Platform compositor probed ({elapsed_ms}ms). Frame budget compliant.")
+                    self._append_log(f"[FRAME PROBE] No frames were read ({elapsed_ms}ms), so nothing can be said about the app.")
 
             self.after(0, _update)
 
@@ -5061,10 +5043,10 @@ class HeartSimpleApp(ctk.CTk):
         self.kpi_dash_sublabels = []
         self.kpi_dash_titles = []
         kpi_defs = [
-            ("Stress Metric", "0.00", "Baseline Noise Floor", THEME["primary"], THEME["pastel_lavender"], "#ddd6fe"),
-            ("Miss Rate", "0.0%", "Zero Misses", THEME["success"], THEME["pastel_mint"], "#c7f1dd"),
-            ("Rage Bursts", "1 Burst", "Noise Floor", THEME["warning"], THEME["pastel_peach"], "#fde2c8"),
-            ("Coupling Mode", "Decoupled", "Open-Loop Floor", "#e11d48", THEME["pastel_rose"], "#f9d4d8")
+            ("Peak Stress", "n/a", "", THEME["primary"], THEME["pastel_lavender"], "#ddd6fe"),
+            ("Miss Rate", "n/a", "", THEME["success"], THEME["pastel_mint"], "#c7f1dd"),
+            ("Coupled Actions", "n/a", "", THEME["warning"], THEME["pastel_peach"], "#fde2c8"),
+            ("Stress Source", "n/a", "", "#e11d48", THEME["pastel_rose"], "#f9d4d8")
         ]
         for idx, (title, val, sub, col, bg_tint, bd_tint) in enumerate(kpi_defs):
             card = ctk.CTkFrame(kpi_row, fg_color=bg_tint, corner_radius=14, border_width=1, border_color=bd_tint)
@@ -5081,48 +5063,15 @@ class HeartSimpleApp(ctk.CTk):
             self.kpi_dash_sublabels.append(lbl_sub)
 
         # Catalog of empirical reports without legacy acronyms
-        live_timeline_png = os.path.join(ROOT_DIR, "results", "heart_pipeline_live_timeline.png")
-        adaptive_png = os.path.join(ROOT_DIR, "results", "heart_adaptive_timeline.png")
+        # Only results of real runs belong here. The coupling ablation (EXP-02) comes back once it has been measured.
         self._reports_catalog = {
             "🚀 Live E2E Pipeline Adaptive Timeline": {
-                "path": live_timeline_png if os.path.exists(live_timeline_png) else adaptive_png,
-                "kpis": [("Peak Stress", "0.88 s", "Dynamic Chaos Escalation", THEME["danger"]),
-                         ("Miss Rate", "18.2%", "Biometric Tremor Misses", THEME["warning"]),
-                         ("Coupled Actions", "10 Steps", "Multi-Factor Chaos", THEME["primary"]),
-                         ("Coupling Mode", "Active Closed-Loop", "Tracks Real Telemetry", THEME["success"])],
-                "desc": "Live E2E Pipeline Adaptive Timeline: Dynamically generated from autonomous testing runs. Tracks real-time cognitive stress (Scog), frame probe latency, and touch dispersion under multi-factor chaos.",
-            },
-            "Closed-Loop Adaptive Timeline (Dynamic Stress)": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_adaptive_timeline.png"),
-                "kpis": [("Peak Stress", "0.82 s", "Dynamic Escalation", THEME["danger"]),
-                         ("Miss Rate", "16.7%", "10 Target Misses", THEME["warning"]),
-                         ("Rage Bursts", "3 Bursts", "5 Extra Rapid Taps", THEME["danger"]),
-                         ("Coupling Mode", "Active Closed-Loop", "Tracks Frame Latency", THEME["success"])],
-                "desc": "Closed-Loop Adaptive Timeline: Markov stress actively tracks frame probe latency (3G drop & 95% CPU stall).",
-            },
-            "Baseline Noise-Floor Timeline (No Adaptation)": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_noise_floor_timeline.png"),
-                "kpis": [("Stress Level", "0.00", "Zero Distortion Floor", THEME["primary"]),
-                         ("Miss Rate", "0.0%", "Zero Misses", THEME["success"]),
-                         ("Rage Bursts", "1 Burst", "Noise Floor", THEME["text_muted"]),
-                         ("Coupling Mode", "Decoupled", "Open-Loop Floor", THEME["text_muted"])],
-                "desc": "Baseline Noise-Floor Timeline: Stress pinned at 0.00. Demonstrates touch distortion floor during compound app stalls.",
-            },
-            "Decoupled Static-Stress Timeline (Open-Loop)": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_static_stress_timeline.png"),
-                "kpis": [("Stress Level", "0.45", "Fixed Constant", THEME["warning"]),
-                         ("Miss Rate", "8.3%", "5 Target Misses", THEME["warning"]),
-                         ("Rage Bursts", "4 Bursts", "Uniform Frequency", THEME["warning"]),
-                         ("Coupling Mode", "Blind to App", "Constant Degradation", THEME["text_muted"])],
-                "desc": "Decoupled Static-Stress Timeline: Stress pinned at 0.45. Degrades touch uniformly, completely blind to application state.",
-            },
-            "Cross-Arm Coupling Separation Analysis": {
-                "path": os.path.join(ROOT_DIR, "results", "heart_coupling_analysis.png"),
-                "kpis": [("Stress Delta", "+0.598 s", "Significant Separation", THEME["success"]),
-                         ("Miss Rate Delta", "+16.7%", "Coupled vs Noise Floor", THEME["warning"]),
-                         ("Rage Extra Taps", "+4 Taps", "Attributed to Stalls", THEME["danger"]),
-                         ("Mann-Whitney U", "p = 8.02e-8", "Separation Proven", THEME["success"])],
-                "desc": "Cross-Arm Coupling Separation: Empirical proof showing closed-loop adaptive degradation statistically differs from noise floor.",
+                "path": "",
+                "kpis": [("Peak Stress", "n/a", "Run the E2E pipeline first", THEME["text_muted"]),
+                         ("Miss Rate", "n/a", "Run the E2E pipeline first", THEME["text_muted"]),
+                         ("Coupled Actions", "n/a", "Run the E2E pipeline first", THEME["text_muted"]),
+                         ("Stress Source", "n/a", "Run the E2E pipeline first", THEME["text_muted"])],
+                "desc": "Live E2E Pipeline Adaptive Timeline: filled in by the next run of the E2E pipeline.",
             },
             "Environmental Stressor Chaos & Impact Report": {
                 "path": os.path.join(ROOT_DIR, "env testing", "results", "heart_findings_chart_report.png"),
@@ -5137,8 +5086,7 @@ class HeartSimpleApp(ctk.CTk):
                 "path": os.path.join(ROOT_DIR, "results", "rotational_dual_gaussian_distribution.png"),
                 "kpis": [("Imprecision Floor", "1.50 mm", "Neuromuscular Noise", THEME["primary"]),
                          ("Approach Angle", "45°", "Thumb Kinematics", THEME["primary"]),
-                         ("Mean Error", "14.2 px", "0.89 mm on Display", THEME["success"]),
-                         ("P95 Deviation", "28.6 px", "Rotational Covariance", THEME["text_muted"])],
+                         ("Source", "Model", "Computed, not measured", THEME["text_muted"])],
                 "desc": "Biometric Kinematic Dispersion: Bivariate Gaussian covariance ellipse modeling angle rotation and involuntary tremor.",
             },
             "Vision Oracle Multimodal UI Defect Detection": {
@@ -5169,7 +5117,7 @@ class HeartSimpleApp(ctk.CTk):
             dropdown_font=ctk.CTkFont(family="Segoe UI", size=9),
             width=360
         )
-        self.report_menu.set("Baseline Noise-Floor Timeline (No Adaptation)")
+        self.report_menu.set("🚀 Live E2E Pipeline Adaptive Timeline")
         self.report_menu.pack(side="left", fill="x", expand=True)
 
         self.chart_desc_lbl = ctk.CTkLabel(
@@ -5267,9 +5215,7 @@ class HeartSimpleApp(ctk.CTk):
             "Failure Causality Attribution Engine (JSON)",
             "Executive Findings Summary (Markdown)",
             "Live Environmental Perturbation Event Log",
-            "Closed-Loop Adaptive Action Timeline",
-            "Session Provenance & Manifest",
-            "Coupling Separation Statistical Summary",
+            "Live E2E Pipeline Timeline (JSON)",
             "Desktop Runtime Event Stream",
         ]
 
@@ -5360,7 +5306,7 @@ class HeartSimpleApp(ctk.CTk):
 
     def _refresh_dashboard_view(self):
         """Loads and embeds the selected report chart image into Tab 5."""
-        choice = self.report_menu.get() if hasattr(self, "report_menu") else "Baseline Noise-Floor Timeline (No Adaptation)"
+        choice = self.report_menu.get() if hasattr(self, "report_menu") else "🚀 Live E2E Pipeline Adaptive Timeline"
         catalog = getattr(self, "_reports_catalog", {})
         info = catalog.get(choice)
 
@@ -5399,7 +5345,9 @@ class HeartSimpleApp(ctk.CTk):
             self.chart_desc_lbl.configure(text=info.get("desc", ""))
 
         # Update KPI chips
-        kpi_list = info.get("kpis", [])
+        kpi_list = list(info.get("kpis", []))
+        # A report with fewer numbers must not keep the last report's in the cards it leaves over
+        kpi_list += [("", "", "", THEME["text_muted"])] * (len(getattr(self, "kpi_dash_cards", [])) - len(kpi_list))
         if hasattr(self, "kpi_dash_cards") and len(self.kpi_dash_cards) >= len(kpi_list):
             for i, (k_title, k_val, k_sub, k_col) in enumerate(kpi_list):
                 if hasattr(self, "kpi_dash_titles") and len(self.kpi_dash_titles) > i:
@@ -5419,7 +5367,10 @@ class HeartSimpleApp(ctk.CTk):
                 self._dashboard_ctk_img = ctk.CTkImage(light_image=scaled_img, dark_image=scaled_img, size=(target_w, target_h))
                 self.chart_preview_lbl.configure(image=self._dashboard_ctk_img, text="")
             except Exception as e:
-                self.chart_preview_lbl.configure(text=f"Failed to render chart image: {e}")
+                self.chart_preview_lbl.configure(image="", text=f"Failed to render chart image: {e}")
+        elif hasattr(self, "chart_preview_lbl"):
+            # Or the last report's chart would stay under this report's name
+            self.chart_preview_lbl.configure(image="", text="No chart yet")
 
     def _open_chart_image_viewer(self):
         choice = self.report_menu.get() if hasattr(self, "report_menu") else ""
@@ -5460,16 +5411,9 @@ class HeartSimpleApp(ctk.CTk):
         elif "Executive Findings" in choice or "Markdown" in choice:
             return os.path.join(ROOT_DIR, "env testing", "test_findings_report.md")
         elif "Perturbation" in choice:
-            p = os.path.join(ROOT_DIR, "env testing", "perturbation_event_log.json")
-            if os.path.exists(p):
-                return p
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "perturbation_event_log.json")
-        elif "Adaptive" in choice or "Timeline" in choice:
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "full-adaptive_timeline.json")
-        elif "Provenance" in choice or "Manifest" in choice:
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "manifest.json")
-        elif "Separation" in choice or "Statistical" in choice:
-            return os.path.join(ROOT_DIR, "results", "exp-02", "mon-joint-session", "analysis.json")
+            return os.path.join(ROOT_DIR, "env testing", "perturbation_event_log.json")
+        elif "Timeline" in choice:
+            return os.path.join(ROOT_DIR, "results", "heart_pipeline_live_timeline.json")
         return None
 
     def _refresh_log_viewer(self):
@@ -5486,7 +5430,6 @@ class HeartSimpleApp(ctk.CTk):
                     content = json.dumps(parsed, indent=2)
                 except Exception:
                     pass
-                content = content.replace("EXP-02", "Coupling Ablation").replace("exp02-", "coupling-")
                 self._raw_log_buffer = content
                 size_kb = len(content.encode("utf-8")) / 1024.0
                 fname = os.path.basename(path)
