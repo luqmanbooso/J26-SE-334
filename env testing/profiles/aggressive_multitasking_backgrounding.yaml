@@ -9,5 +9,5 @@ packetLoss: 0
 dnsFailure: false
 thermalState: "None"
 networkProfile: "LTE"
-interruptionType: "Incoming Call"
+interruptionType: "Incoming Call, SMS, App Switch"
 interruptionFreq: 5

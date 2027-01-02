@@ -9,7 +9,7 @@ from pathlib import Path
 from heart_pipeline import ROOT
 
 PROFILES = ["compound_multi_factor_chaos", "3g_network_drop", "high_cpu_stress",
-            "thermal_throttling_battery_drain", "aggressive_multitasking_backgrounding"]
+            "thermal_throttling_battery_drain", "aggressive_multitasking_backgrounding", "configuration_changes"]
 _PRACTICE = [("Tab 1", 270, 380, 240, 90), ("Tab 2", 810, 380, 240, 90), ("Card", 540, 840, 560, 180)]
 
 

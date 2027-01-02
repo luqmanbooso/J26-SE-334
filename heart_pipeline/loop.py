@@ -74,6 +74,9 @@ def walk_journey(session, orchestrator, journey, package, oracle, log=print):
             if step["action"] == "scroll":
                 session.scroll()
                 continue
+            if step["action"] == "back":
+                session.back()
+                continue
             if step["action"] not in ("tap", "navigate"):
                 log(f"[C2] Step {step['index']} ({step['action']}) is not a touch: left out.")
                 continue

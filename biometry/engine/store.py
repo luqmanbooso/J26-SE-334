@@ -98,6 +98,8 @@ def to_trace(timeline, app_package=None, until=None, failure=None):
                 "signal": r["signal"]}
         if r["gesture"] == "swipe":
             step.update(end_x=a.sent_end[0], end_y=a.sent_end[1])
+        elif r["gesture"] == "back":
+            del step["x"], step["y"]
         elif r["locator"] is None:
             step["text"] = r["target_element_id"]
         else:

@@ -154,6 +154,10 @@ def test_network_labels(label, expected):
 def test_every_bundled_profile_applies_its_network(orch):
     """The 3G and LTE templates named a network that neither code path recognised."""
     for t in orch.list_templates():
+        label = t["profile"]["networkProfile"]
+        assert ProfileParser.is_known_network_profile(label), t["filename"]
+        if ProfileParser.resolve_network_profile(label) is None:
+            continue                    # the normal network, asked for by name: nothing to inject
         actions = {e["action"] for e in ProfileParser.compile_timeline(t["profile"])}
         assert actions & {"bandwidth", "network_mode"}, t["filename"]
 

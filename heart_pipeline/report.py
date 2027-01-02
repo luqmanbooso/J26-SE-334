@@ -29,7 +29,7 @@ def _failure_row(number, failure):
     return (number, f'<span class="bad">{_e(failure["type"])}</span><br>{_e(failure["message"])[:300]}',
             f"{_e(failure['source'])}<br>action {failure['action']}, seen {failure['times']}x",
             f"{_e(cause['primary_trigger'])}<br>rule score {cause['confidence']:.2f}" if explained
-            else "no perturbation that can cause it",
+            else _e(cause["root_cause_explanation"]),
             outcome + (f"<br>{_e(test['reason'])}" if test.get("reason") else ""))
 
 

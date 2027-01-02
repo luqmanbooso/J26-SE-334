@@ -243,7 +243,7 @@ python -m heart_pipeline --package com.example.app --practice         # no phone
 1. **C1** holds one profile after the other (`--profiles`, file names in `env testing/profiles`), then the healthy phone.
 2. **C2** taps under each of them as the chosen persona.
 3. **C3** judges the screen after every tap, and stores which of C1's events were in effect. Without the model (`scripts/download_base_model.py` and the LoRA adapter) screens are reported as not judged, never as clean. `--no-c3` skips it.
-4. **C1** reads the app's crashes and ANRs from the device log and names the perturbation that can have caused each failure, or none.
+4. **C1** reads the app's crashes and ANRs from the device log and names the perturbation that can have caused each failure, or none. A failure that also happened on the healthy phone is never blamed on a perturbation.
 5. **C4** turns every distinct failure into a journey and a test with the local `qwen3:8b` (Ollama). Without it only the journey is written.
 
 Each run has a folder in `results/runs/` with `heart_run.html` (start here), `heart_run.json`, the event log, the traces and C4's output.

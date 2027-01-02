@@ -7,7 +7,8 @@ that were no longer on the screen, and "hit" meant nothing.
 
 A page is known by its activity, which costs a fraction of reading the screen.
 An app that shows all its pages in one activity therefore still looks like one
-page here; explore such an app instead.
+page here, unless the caller says that it can have `changed`; explore such an
+app instead.
 """
 
 
@@ -31,14 +32,17 @@ class PageCycle:
         the first ones would be tapped again after every scroll."""
         self.targets = self.read_targets()
 
-    def next(self):
-        """The next target, always one of the page in front. None if it has none."""
+    def next(self, changed=False):
+        """The next target, always one of the page in front. None if it has none.
+        changed: the page may show other buttons than when it was read."""
         page = self.page_in_front()
         if page and page.split("/")[0] != self.package:
             self.return_to_app()
             page = self.page_in_front()
-        if not self.targets or (page and page != self.page):
-            self._next = 0
+        new_page = page and page != self.page
+        if not self.targets or changed or new_page:
+            if new_page:
+                self._next = 0
             for _ in range(self.READS):
                 self.page, self.targets = page, self.read_targets()
                 page = self.page_in_front()

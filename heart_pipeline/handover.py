@@ -77,18 +77,34 @@ def distinct(failures):
     """Each failure once, at its first time: a test for the tenth repeat adds nothing."""
     first = {}
     for failure in sorted(failures, key=lambda f: f["epoch_ms"]):
-        first.setdefault(failure["key"], {**failure, "times": 0})["times"] += 1
+        known = first.setdefault(failure["key"], {**failure, "times": 0, "seen_at_ms": []})
+        known["times"] += 1
+        known["seen_at_ms"].append(failure["epoch_ms"])
     return list(first.values())
 
 
 def explain(failures, events):
-    """C1's attribution of each failure, and the perturbations that were in effect. In place."""
+    """C1's attribution of each failure, and the perturbations that were in effect. In place.
+
+    A run has a part without faults. C1's engine judges one failure at a time and cannot use it: a
+    failure that also happened there does not need the perturbation the engine would name."""
     engine = EnvironmentAttributionEngine()
     report = engine.correlate([f["for_c1"] for f in failures], events)
     for failure, attribution in zip(failures, report["attributions"]):
+        without = sum(1 for at in failure["seen_at_ms"] if not engine.events_in_effect(events, at))
+        failure["times_without_fault"] = without
+        if without and attribution["attribution_basis"] != "none":
+            attribution.update(
+                root_cause_explanation=f"Not caused by the environment: it also happened {without} time(s) with no "
+                                       f"perturbation in effect. By type alone C1 would have named "
+                                       f"{attribution['primary_trigger']}.",
+                primary_trigger=engine.UNCLASSIFIED, confidence=0.35, attribution_basis="none",
+                trigger_event_id=None, trigger_parameters={},
+                recommended_mitigation="Look for the cause in the app's own code.")
         failure["attribution"] = attribution
         failure["perturbation_event_ids"] = [
             e["event_id"] for e in engine.events_in_effect(events, failure["epoch_ms"]) if e.get("event_id")]
+    report["attributed_failures_count"] = sum(a["confidence"] > 0.5 for a in report["attributions"])
     return report
 
 

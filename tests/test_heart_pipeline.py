@@ -158,6 +158,26 @@ def test_a_failure_nothing_can_explain_gets_no_hint(orchestrator, session, tmp_p
     assert journey["seed"]["perturbation_hints"] == []
 
 
+def test_a_crash_that_also_happens_without_a_fault_is_not_blamed_on_one(orchestrator, session, tmp_path, monkeypatch):
+    """From the first live run: TagDrop crashes on a tap, with memory pressure and without."""
+    orchestrator.network.inject_latency(1850)
+    tap(session)
+    under_fault = int(time.time() * 1000)
+    time.sleep(0.01)
+    blamed = run_with(orchestrator, session, tmp_path, monkeypatch, [crash(under_fault)], llm=RecordedSteps())
+    assert blamed["failures"][0]["attribution"]["primary_trigger"] == "LATENCY_INJECTED"
+    orchestrator.reset_all()
+    healthy = int(time.time() * 1000) + 10_000
+    run = run_with(orchestrator, session, tmp_path, monkeypatch,
+                   [crash(under_fault), crash(healthy)], llm=RecordedSteps())
+    [failure] = run["failures"]
+    assert (failure["times"], failure["times_without_fault"]) == (2, 1)
+    assert failure["attribution"]["attribution_basis"] == "none"
+    assert "LATENCY_INJECTED" in failure["attribution"]["root_cause_explanation"]
+    contracts.AttributionReport.model_validate(
+        json.loads((tmp_path / "run" / "attribution.json").read_text(encoding="utf-8")))
+
+
 def test_a_crash_both_c1_and_c2_saw_is_one_failure(orchestrator, session):
     record = tap(session)
     record.faults.append({"kind": "crash", "detail": "FATAL EXCEPTION"})

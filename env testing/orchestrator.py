@@ -51,6 +51,9 @@ class PerturbationOrchestrator:
         self.context = ContextStressor(self.adb, self.logger)
         self.interruption.pulse_handlers.update({
             "trim": self._pulse_trim, "battery": self._pulse_low_battery, "airplane": self._pulse_airplane,
+            "rotate": lambda hold: self._pulse_context(hold, self.context.set_orientation, "landscape", "portrait"),
+            "dark": lambda hold: self._pulse_context(hold, self.context.set_dark_mode, True, False),
+            "font": lambda hold: self._pulse_context(hold, self.context.set_font_scale, 1.3, 1.0),
         })
         self.attribution_engine = EnvironmentAttributionEngine(perturbation_log_path=log_path)
         self.profiles_dir = os.path.join(os.path.dirname(__file__), "profiles")
@@ -72,6 +75,13 @@ class PerturbationOrchestrator:
         time.sleep(min(1.0, hold_sec))
         self.system.set_battery(level=4, unplugged=True)
 
+    @staticmethod
+    def _pulse_context(hold_sec: float, change: Any, to: Any, back: Any) -> None:
+        """A configuration change for hold_sec, then back. Android recreates the activity each time."""
+        change(to)
+        time.sleep(hold_sec)
+        change(back)
+
     def _pulse_airplane(self, hold_sec: float) -> None:
         """Connectivity drop for hold_sec, then back to the network mode that was active before."""
         previous = self.network.current_state.get("mode", "normal")
@@ -90,7 +100,8 @@ class PerturbationOrchestrator:
         if "cpuStress" in validated:
             self.system.set_cpu_load(int(validated["cpuStress"]))
         if "ramStress" in validated:
-            self.system.set_ram_pressure(int(validated["ramStress"]))
+            # The trim signal has to reach the app under test, which is the one in front.
+            self.system.set_ram_pressure(int(validated["ramStress"]), self.interruption._foreground_package())
         if int(validated.get("diskIo", 0) or 0) > 0:
             self.system.inject_disk_io_bottleneck(max(10, int(validated["diskIo"]) // 2))
         if "thermalState" in validated and validated["thermalState"] != "None":
