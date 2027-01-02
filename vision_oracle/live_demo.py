@@ -1,11 +1,13 @@
 """Live closed loop on one phone: C1 breaks the network, C2 taps, C3 judges each screen, C4 gets the defects.
 
-The app is vision_oracle/demo_app. Its bug is planted: a failed request is shown as the text "null".
+The app is vision_oracle/demo_app. Its bugs are planted: a failed request is shown as the text "null"
+(--fault loss), and Refresh blocks the app until the server answers (--fault latency).
 The run has three parts of equal length: no fault, C1's fault, fault removed. C3 is not told which
 part it is in. Start C3 first:  python -m uvicorn vision_oracle.server:app --port 8003
 """
 import argparse
 import json
+import re
 import sqlite3
 import sys
 import threading
@@ -73,10 +75,23 @@ def verdicts(session_id, expected, timeout_s=240):
         time.sleep(2)
 
 
+def match_blocks(steps, log, clock_offset_ms):
+    """Pair each "refresh blocked_ms=N" line of the app's log with the tap that caused it."""
+    pairs = []
+    for stamp, blocked in re.findall(r"^\s*(\d+\.\d+).*blocked_ms=(\d+)", log, flags=re.M):
+        began = float(stamp) * 1000 + clock_offset_ms - int(blocked)
+        before = [s for s in steps if s["target"] == "Refresh" and s["started_ms"] <= began + 500]
+        if before and began - before[-1]["started_ms"] < 15_000:
+            pairs.append((before[-1], int(blocked)))
+    return pairs
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--serial")
     parser.add_argument("--taps", type=int, default=6, help="taps in each of the three parts")
+    parser.add_argument("--fault", choices=("loss", "latency"), default="loss",
+                        help="what C1 does in the second part: drop every request, or delay each by 10 s")
     parser.add_argument("--seed", type=int, default=2026)
     parser.add_argument("--oracle-url", default="http://127.0.0.1:8003")
     parser.add_argument("--out", type=Path, required=True)
@@ -96,6 +111,7 @@ def main():
     wait_until_unlocked(device)
     session_id = new_session_id("live-closed-loop")
     faults, steps = [], []
+    clock_offset_ms = time.time() * 1000 - float(device.shell("date", "+%s%3N").strip())
     try:
         device.run("shell", "am", "force-stop", PACKAGE)
         session = app_session.on_phone(PACKAGE, serial, seed=args.seed, strength="published", run_id=session_id)
@@ -105,7 +121,9 @@ def main():
         session.controller.notify = notifier
         for part in ("no fault", "network fault", "fault removed"):
             if part == "network fault":
-                if not c1.network.inject_packet_loss(100, seed=args.seed):
+                applied = (c1.network.inject_packet_loss(100, seed=args.seed) if args.fault == "loss"
+                           else c1.network.inject_latency(10_000))
+                if not applied:
                     raise RuntimeError("the phone refused C1's fault")
                 faults.append(perturbation_id(c1.logger.events[-1]))
             elif part == "fault removed":
@@ -116,15 +134,20 @@ def main():
                 if target is None:
                     raise RuntimeError("no button on the screen: was the phone locked?")
                 touch = session.tap(target)
-                steps.append({"part": part, "target": target.element_id, "hit": touch.hit_flag, "stress": touch.stress_s})
-                print(f"[{part}] tap '{target.element_id}' hit={touch.hit_flag} stress={touch.stress_s:.2f}")
+                steps.append({"part": part, "target": target.element_id, "hit": touch.hit_flag, "stress": touch.stress_s,
+                              "started_ms": touch.started_epoch_ms, "c2_signal": touch.signal, "c2_response_ms": touch.response_ms})
+                print(f"[{part}] tap '{target.element_id}' hit={touch.hit_flag} stress={touch.stress_s:.2f} "
+                      f"app={touch.signal} {touch.response_ms} ms", flush=True)
         session.save(str(args.out / "c2"))
+        time.sleep(11)  # let the last request end before the app's own log is read
     finally:
         c1.network.revert()
         c1.logger.save()
         device.run("reverse", "--remove", f"tcp:{SERVER_PORT}")
         server.shutdown()
 
+    for step, ms in match_blocks(steps, device.shell("logcat", "-d", "-v", "epoch", "-s", "HeartDemo:I"), clock_offset_ms):
+        step["app_blocked_ms"] = ms
     rows = verdicts(session_id, notifier.sent)
     by_action = {row["action_id"]: row for row in rows}
     for number, step in enumerate(steps, 1):
@@ -143,9 +166,11 @@ def main():
             null_on_screen='text="null"' in xml, hierarchy=row["hierarchy_status"], app=row["app_package"],
             perturbation_event_ids=json.loads(row["action_metadata_json"] or "{}").get("perturbation_event_ids"),
             findings=[{k: f.get(k) for k in f if k in ("type", "defect_type", "element_ref", "confidence")} for f in row["findings"]],
-            c4_handover=meta.get("c4_handover"), verdict_metadata=meta)
-        print(number, step["part"], "| null on screen:", step["null_on_screen"], "|", step["decision"], step["p_defect"], step["findings"])
-    report = {"session_id": session_id, "serial": serial, "bug": "planted in vision_oracle/demo_app",
+            c4_handover=meta.get("c4_handover"), freeze_check=meta.get("freeze_check"), verdict_metadata=meta)
+        print(number, step["part"], step["target"], "| null on screen:", step["null_on_screen"],
+              "| app blocked ms:", step.get("app_blocked_ms"), "|", step["decision"], step["p_defect"],
+              [(f.get("defect_type"), f.get("element_ref")) for f in step["findings"]], step["freeze_check"] or "")
+    report = {"session_id": session_id, "serial": serial, "bug": "planted in vision_oracle/demo_app", "fault": args.fault,
               "triggers_sent": notifier.sent, "triggers_failed": notifier.failed, "steps": steps}
     (args.out / "summary.json").write_text(json.dumps(report, indent=1, default=str), encoding="utf-8")
 

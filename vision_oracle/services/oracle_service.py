@@ -73,9 +73,11 @@ from vision_oracle.contracts.v2 import (
     AnalysisDecision,
     CoveragePolicy,
     CaptureBundle,
+    Finding,
     VerdictEnvelopeV2,
 )
 from vision_oracle.persistence.repository import OracleRepository, get_repository
+from vision_oracle.services.liveness import check_frozen
 from vision_oracle.local_vision_oracle.pipeline import AnalysisPipeline, CoordinateMapper
 from vision_oracle.core.manifest import log_model_configuration
 
@@ -428,6 +430,59 @@ class OracleService:
         meta["temporal_consistency"] = tc_meta
         return verdict_v2.model_copy(update={"metadata": meta})
 
+    def _apply_freeze_check(
+        self,
+        capture: CaptureBundle,
+        img: Image.Image,
+        verdict_v2: VerdictEnvelopeV2,
+    ) -> VerdictEnvelopeV2:
+        """Report ``frozen_state`` when the app stopped answering and the screen stayed the same (FR3).
+
+        Both signs are needed: an unchanged screen alone is often correct, for example a refresh that
+        brings the same data. C3's own check (``services/liveness.py``) comes first. C2's "frozen" signal
+        covers freezes that ended while C2 was waiting, before C3 took its screenshot.
+        """
+        if verdict_v2.decision == AnalysisDecision.INCONCLUSIVE:
+            return verdict_v2
+        check = capture.freeze_check
+        if not (check and check["frozen"]):
+            check = self._freeze_seen_by_c2(capture, img) or check
+        if not check:
+            return verdict_v2
+        update: Dict[str, Any] = {"metadata": {**verdict_v2.metadata, "freeze_check": check}}
+        if check["frozen"]:
+            finding = Finding(
+                type="frozen_state",
+                bbox_xyxy=[0, 0, img.width, img.height],
+                explanation=(
+                    f"The app did not answer for at least {check['blocked_s']:.1f} s after the action on "
+                    f"'{capture.target_element_id or 'the screen'}', and the screen did not change"
+                ),
+                source="temporal_rule",
+                confidence=0.96,  # the freeze rule's fixed value, not a probability; C4 needs 0.8 to stop a repair
+                confidence_method="raw_heuristic",
+            )
+            update.update(decision=AnalysisDecision.DEFECT_DETECTED, primary_finding=finding,
+                          findings=[finding, *verdict_v2.findings])
+        return verdict_v2.model_copy(update=update)
+
+    def _freeze_seen_by_c2(self, capture: CaptureBundle, img: Image.Image) -> Optional[Dict[str, Any]]:
+        """C2's "frozen" signal, checked against the screen from before the action."""
+        observation = capture.observation if isinstance(capture.observation, dict) else {}
+        if observation.get("app_signal") != "frozen":
+            return None
+        blocked_s = float(observation.get("response_ms") or 0.0) / 1000.0
+        check: Dict[str, Any] = {"source": "c2_signal", "blocked_s": round(blocked_s, 2), "frozen": False}
+        previous = self._repo.get_capture(capture.previous_capture_id) if capture.previous_capture_id else None
+        if previous and previous.artifact_path and Path(previous.artifact_path).exists():
+            from vision_oracle.local_vision_oracle.freeze_detector import TemporalFreezeDetector
+
+            with Image.open(previous.artifact_path) as before:
+                result = TemporalFreezeDetector().detect_freeze(
+                    previous_image=before.convert("RGB"), current_image=img, time_delta_s=blocked_s)
+            check.update(frozen=result.is_frozen, pixel_difference=round(result.pixel_difference_ratio, 5))
+        return check
+
     def _job_worker_loop(self) -> None:
         """Dedicated background worker consuming submitted analysis jobs."""
         while True:
@@ -472,6 +527,10 @@ class OracleService:
                         verdict_v2 = self._apply_temporal_veto(capture, img, verdict_v2)
                     except Exception as tc_err:
                         logger.warning("Temporal consistency check skipped for job %s: %s", job_id, tc_err)
+                    try:
+                        verdict_v2 = self._apply_freeze_check(capture, img, verdict_v2)
+                    except Exception as freeze_err:
+                        logger.warning("Freeze check skipped for job %s: %s", job_id, freeze_err)
 
                     # Propagate C2 action metadata onto verdict_v2 and deliver confirmed defects to C4
                     c4_handover_info = None
@@ -653,6 +712,7 @@ class OracleService:
         action_completed_epoch_ms: Optional[int] = None,
         observation: Optional[Dict[str, Any]] = None,
         perturbation_event_ids: Optional[List[str]] = None,
+        freeze_check: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Synchronously evaluates screen image and hierarchy via canonical AnalysisPipeline."""
         if isinstance(image_input, str):
@@ -704,6 +764,7 @@ class OracleService:
             action_completed_epoch_ms=action_completed_epoch_ms,
             observation=observation,
             perturbation_event_ids=perturbation_event_ids,
+            freeze_check=freeze_check,
         )
         self._repo.save_capture(bundle)
 
@@ -721,6 +782,10 @@ class OracleService:
                 verdict_v2 = self._apply_temporal_veto(bundle, pil_img, verdict_v2)
             except Exception as tc_err:
                 logger.warning("Temporal consistency check skipped in synchronous evaluate: %s", tc_err)
+        try:
+            verdict_v2 = self._apply_freeze_check(bundle, pil_img, verdict_v2)
+        except Exception as freeze_err:
+            logger.warning("Freeze check skipped in synchronous evaluate: %s", freeze_err)
 
         try:
             from vision_oracle.services.c4_handover import (
@@ -780,7 +845,7 @@ class OracleService:
         )
         res_meta = {**verdict_v2.metadata, "action_context": action_context or ""}
         if verdict_v2.findings:
-            res_meta["detected_by"] = "sahi_dynamic_tiling" if any(v != "global" for f in verdict_v2.findings for v in f.view_ids) else "global_vlm"
+            res_meta["detected_by"] = "freeze_check" if primary and primary.source == "temporal_rule" else "sahi_dynamic_tiling" if any(v != "global" for f in verdict_v2.findings for v in f.view_ids) else "global_vlm"
 
         oracle_result = C3OracleResult(
             screen_id=screen_id or bundle.capture_id,
@@ -843,7 +908,10 @@ class OracleService:
 
         t_cap_start = time.perf_counter()
         screenshot = device.screencap(as_pil=True)
-        xml_text = device.dump_hierarchy(max_age_s=0.0)
+        freeze_check = check_frozen(device, app_package, screenshot)
+        # A frozen app gives no layout until the freeze is over, and by then the screen can differ.
+        frozen = bool(freeze_check and freeze_check["frozen"])
+        xml_text = None if frozen else device.dump_hierarchy(max_age_s=0.0)
         t_cap_end = time.perf_counter()
         capture_ms = round((t_cap_end - t_cap_start) * 1000.0, 2)
 
@@ -869,6 +937,7 @@ class OracleService:
             action_completed_epoch_ms=action_completed_epoch_ms,
             observation=observation,
             perturbation_event_ids=perturbation_event_ids,
+            freeze_check=freeze_check,
         )
         eval_res["oracle_result"]["metadata"]["device_serial"] = getattr(device, "serial", "unknown")
         eval_res["oracle_result"]["metadata"]["viewport_resolution"] = [
