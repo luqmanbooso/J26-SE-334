@@ -49,6 +49,7 @@ def _healer(target, folder):
 
 def main(argv=None, log=print):
     args = parser().parse_args(argv)
+    from common.adb import NoDeviceError
     from core.profile_parser import ProfileParser
     from engine import app_session
     from heart_pipeline.finish import finish, target_config
@@ -78,7 +79,7 @@ def main(argv=None, log=print):
         except Exception as error:
             log(f"[C3] Not available, screens will not be judged: {error}")
 
-    started = int(time.time() * 1000)
+    started, cut_short = int(time.time() * 1000), None
     if live:
         orchestrator.adb.launch_app(args.package)
         session = app_session.on_phone(args.package, orchestrator.adb.device_id, profile=args.persona,
@@ -94,17 +95,18 @@ def main(argv=None, log=print):
             walked = walk_journey(session, orchestrator, journey, args.package, oracle, log)
         else:
             explore(session, orchestrator, profiles, oracle, log, taps_per_fault=args.taps)
-    except ConnectionError as error:
-        log(f"[HEART] {error}. Reporting what was done until then.")
+    except (ConnectionError, NoDeviceError) as error:
+        cut_short = str(error)
+        log(f"[HEART] The run was cut short: {error}. Reporting what was done until then.")
 
     timeline = session.controller.timeline
     healer = _healer(target_config(orchestrator.adb, args.package), out) if args.execute and args.heal else None
     summary = finish(orchestrator=orchestrator, timeline=timeline, package=args.package, out_dir=out,
                      verdicts=oracle.verdicts, started_epoch_ms=started, live=live, model=args.model,
-                     ollama_url=args.ollama_url, execute=args.execute and live, healer=healer, log=log)
+                     ollama_url=args.ollama_url, execute=args.execute and live, healer=healer, cut_short=cut_short, log=log)
     if walked:
         log(f"[C2] Journey: {walked['targets_found']} of {walked['taps']} recorded targets were on the screen.")
-    return 0 if timeline.records else 1
+    return 0 if timeline.records and not cut_short else 1
 
 
 if __name__ == "__main__":

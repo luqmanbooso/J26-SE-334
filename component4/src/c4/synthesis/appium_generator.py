@@ -41,6 +41,18 @@ def _crash_since(driver, since: str) -> str | None:
             return line.split("AndroidRuntime:")[-1].strip()[:300]
     return fatal or None
 
+def _settle(driver, timeout_s: float = 5.0) -> None:
+    # A tap waits for its element. Back has nothing to wait for, and is lost on a menu that is
+    # still opening.
+    until = time.monotonic() + timeout_s
+    before = None
+    while time.monotonic() < until:
+        now = driver.page_source
+        if now == before:
+            return
+        before = now
+        time.sleep(0.5)
+
 def _check_app(driver, since: str, wait_s: float = 0.0) -> None:
     until = time.monotonic() + wait_s
     while True:
@@ -176,7 +188,7 @@ def _render_step(step: SynthStep) -> list[str]:
             statement += ".click()"
         return [f"    {statement}"]
     if step.action == "back":
-        return ["    driver.back()"]
+        return ["    _settle(driver)", "    driver.back()"]
     if step.action == "scroll":
         return [
             '    driver.execute_script("mobile: scrollGesture", {',

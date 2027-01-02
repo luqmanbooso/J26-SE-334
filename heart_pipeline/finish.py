@@ -97,10 +97,11 @@ def _write_tests(failures, out_dir, llm, no_llm_reason, target, execute, healer,
 
 def finish(*, orchestrator, timeline, package, out_dir, verdicts=(), started_epoch_ms=None, live=True,
            model="qwen3:8b", ollama_url="http://127.0.0.1:11434", llm=None, execute=False, healer=None,
-           log=print):
+           cut_short=None, log=print):
     """Write a run's folder and return its summary (also `heart_run.json` and `heart_run.html`).
 
-    `verdicts` is one (action number, `verdict_v2`) pair per screen that C3 was asked about."""
+    `verdicts` is one (action number, `verdict_v2`) pair per screen that C3 was asked about.
+    `cut_short` says why the run ended early, so that it is not taken for a clean one."""
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     events = [e for e in list(orchestrator.logger.events)
@@ -141,6 +142,7 @@ def finish(*, orchestrator, timeline, package, out_dir, verdicts=(), started_epo
         "finished": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "package": package,
         "live": live,
+        "cut_short": cut_short,
         "c1": {"events": len(events), "profiles": [e["parameters"].get("profile_name") for e in events
                                                    if e["action"] == "PROFILE_APPLIED"]},
         "c2": {"persona": timeline.persona_id, "strength": timeline.conditions.get("strength"),

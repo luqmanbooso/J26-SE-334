@@ -43,6 +43,8 @@ def write_html(run, records, events, path):
              f"<h1>HEART run of {_e(run['package'])}</h1><p>{_e(run['run_id'])}, finished {_e(run['finished'])}</p>"]
     if not run["live"]:
         parts.append('<p class="note">Practice run without a phone. Nothing on this page is a measurement.</p>')
+    if run["cut_short"]:
+        parts.append(f'<p class="note">This run was cut short and says nothing about the app: {_e(run["cut_short"])}</p>')
     if not c3["screens"]:
         parts.append('<p class="note">C3 looked at no screen in this run, so nothing is said about how the app looked.</p>')
     parts.append(_table(("Component", "What it did"), [

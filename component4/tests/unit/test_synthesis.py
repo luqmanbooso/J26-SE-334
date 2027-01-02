@@ -417,3 +417,26 @@ def test_a_button_missing_after_a_crash_is_not_a_broken_locator(tmp_path, monkey
 def test_another_apps_crash_does_not_fail_the_test(tmp_path, monkeypatch):
     other = [line.replace("com.app", "com.other") for line in CRASH]
     assert _run_generated(_Phone(other), tmp_path, monkeypatch)[0] == "passed"
+
+
+def test_back_waits_until_the_screen_stands_still(tmp_path, monkeypatch):
+    """Measured on a device: Back on a menu that was still opening was lost in 7 of 10 runs."""
+    class Opening(_Phone):
+        pages, pressed_on = ["<a/>", "<menu opening/>", "<menu/>"], None
+
+        @property
+        def page_source(self): return self.pages.pop(0) if len(self.pages) > 1 else self.pages[0]
+
+        @page_source.setter
+        def page_source(self, value): pass
+
+        def back(self): self.pressed_on = list(self.pages)
+
+    phone = Opening()
+    steps = [SynthStep(index=0, action="back")]
+    space = {"__name__": "generated"}
+    exec(compile(AppiumScriptGenerator().generate(steps, capabilities={"appPackage": "com.app"}), "t.py", "exec"), space)
+    monkeypatch.setattr(space["webdriver"], "Remote", lambda url, options: phone)
+    monkeypatch.setattr(space["time"], "sleep", lambda s: None)
+    space["run_test"]()
+    assert phone.pressed_on == ["<menu/>"]

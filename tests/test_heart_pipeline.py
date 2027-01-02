@@ -196,6 +196,20 @@ def test_practice_run_from_the_command_line(tmp_path):
     assert "Practice run without a phone" in (tmp_path / "heart_run.html").read_text(encoding="utf-8")
 
 
+def test_a_run_that_loses_the_phone_is_reported_as_cut_short(tmp_path, monkeypatch):
+    from common.adb import NoDeviceError
+    from heart_pipeline import loop
+
+    def lost(session, *args, **kw):
+        tap(session)
+        raise NoDeviceError("device offline")
+    monkeypatch.setattr(loop, "explore", lost)
+    assert main(["--package", APP, "--practice", "--out", str(tmp_path)], log=lambda m: None) == 1
+    run = json.loads((tmp_path / "heart_run.json").read_text(encoding="utf-8"))
+    assert run["cut_short"] == "device offline" and run["c2"]["taps"] == 1
+    assert "cut short" in (tmp_path / "heart_run.html").read_text(encoding="utf-8")
+
+
 def test_events_in_effect_follow_the_log(orchestrator):
     assert orchestrator.event_ids_in_effect() == []
     orchestrator.network.inject_latency(900)
