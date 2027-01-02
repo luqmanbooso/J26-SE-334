@@ -1,0 +1,318 @@
+{
+  "device": "emulator-5554",
+  "model": "Google sdk_gphone64_x86_64 (Android 16)",
+  "package": "com.android.settings",
+  "timestamp": "2026-12-27T06:18:17Z",
+  "rounds_per_condition": 8,
+  "monitor_interval_sec": 2.0,
+  "thresholds": {
+    "max_monitor_duty_pct": 10.0,
+    "app_metric_tolerance": "max(10% of idle mean, 2 x idle stdev)"
+  },
+  "idle": {
+    "p95_frame_ms": {
+      "mean": 110.12,
+      "stdev": 16.73,
+      "n": 8
+    },
+    "p50_frame_ms": {
+      "mean": 58.5,
+      "stdev": 4.24,
+      "n": 8
+    },
+    "jank_pct": {
+      "mean": 72.0,
+      "stdev": 3.17,
+      "n": 8
+    },
+    "frames": {
+      "mean": 173.88,
+      "stdev": 14.96,
+      "n": 8
+    },
+    "device_cpu_busy_pct": {
+      "mean": 46.75,
+      "stdev": 5.97,
+      "n": 8
+    }
+  },
+  "monitor_on": {
+    "p95_frame_ms": {
+      "mean": 103.0,
+      "stdev": 11.71,
+      "n": 8
+    },
+    "p50_frame_ms": {
+      "mean": 59.5,
+      "stdev": 2.98,
+      "n": 8
+    },
+    "jank_pct": {
+      "mean": 71.28,
+      "stdev": 2.89,
+      "n": 8
+    },
+    "frames": {
+      "mean": 174,
+      "stdev": 13.03,
+      "n": 8
+    },
+    "device_cpu_busy_pct": {
+      "mean": 46.33,
+      "stdev": 6.63,
+      "n": 8
+    },
+    "mean_sample_cost_ms": 215.1
+  },
+  "injection_dispatch": {
+    "latency": {
+      "median_ms": 58.7,
+      "max_ms": 84.7
+    },
+    "bandwidth": {
+      "median_ms": 65.6,
+      "max_ms": 71.9
+    },
+    "cpu": {
+      "median_ms": 445.7,
+      "max_ms": 484.1
+    },
+    "ram": {
+      "median_ms": 138.1,
+      "max_ms": 154.5
+    },
+    "battery": {
+      "median_ms": 80.2,
+      "max_ms": 87.0
+    },
+    "thermal": {
+      "median_ms": 47.6,
+      "max_ms": 50.2
+    },
+    "dark_mode": {
+      "median_ms": 34.3,
+      "max_ms": 115.2
+    },
+    "font_scale": {
+      "median_ms": 65.4,
+      "max_ms": 93.1
+    },
+    "orientation": {
+      "median_ms": 258.8,
+      "max_ms": 395.1
+    },
+    "sms": {
+      "median_ms": 1.3,
+      "max_ms": 2.5
+    }
+  },
+  "verdict": {
+    "monitor_duty_pct_worst_round": 8.0,
+    "monitor_duty_ok": true,
+    "p95_frame_time_unchanged": true,
+    "jank_unchanged": true,
+    "latency_injection_dispatch_share_of_1200ms_pct": 4.9,
+    "mann_whitney_p": {
+      "p95_frame_ms": 0.1534,
+      "p50_frame_ms": 0.6975,
+      "jank_pct": 0.7209,
+      "device_cpu_busy_pct": 0.7984
+    },
+    "fr_c1_08_met": true
+  },
+  "rounds": [
+    {
+      "monitor": false,
+      "frames": 168,
+      "jank_pct": 70.24,
+      "p95_frame_ms": 150.0,
+      "p50_frame_ms": 57.0,
+      "device_cpu_busy_pct": 42.3,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": true,
+      "frames": 161,
+      "jank_pct": 72.05,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 65.0,
+      "device_cpu_busy_pct": 43.1,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 2,
+      "mean_sample_cost_ms": 181.3,
+      "monitor_duty_pct": 6.1
+    },
+    {
+      "monitor": true,
+      "frames": 186,
+      "jank_pct": 74.19,
+      "p95_frame_ms": 129.0,
+      "p50_frame_ms": 57.0,
+      "device_cpu_busy_pct": 56.2,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 1,
+      "mean_sample_cost_ms": 105.1,
+      "monitor_duty_pct": 5.5
+    },
+    {
+      "monitor": false,
+      "frames": 185,
+      "jank_pct": 76.22,
+      "p95_frame_ms": 113.0,
+      "p50_frame_ms": 65.0,
+      "device_cpu_busy_pct": 46.3,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": false,
+      "frames": 200,
+      "jank_pct": 77.0,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 61.0,
+      "device_cpu_busy_pct": 56.8,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": true,
+      "frames": 172,
+      "jank_pct": 75.0,
+      "p95_frame_ms": 93.0,
+      "p50_frame_ms": 61.0,
+      "device_cpu_busy_pct": 41.4,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 2,
+      "mean_sample_cost_ms": 250.4,
+      "monitor_duty_pct": 7.6
+    },
+    {
+      "monitor": true,
+      "frames": 172,
+      "jank_pct": 73.84,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 61.0,
+      "device_cpu_busy_pct": 55.2,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 2,
+      "mean_sample_cost_ms": 206.3,
+      "monitor_duty_pct": 6.3
+    },
+    {
+      "monitor": false,
+      "frames": 178,
+      "jank_pct": 69.1,
+      "p95_frame_ms": 105.0,
+      "p50_frame_ms": 53.0,
+      "device_cpu_busy_pct": 49.8,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": false,
+      "frames": 151,
+      "jank_pct": 68.87,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 53.0,
+      "device_cpu_busy_pct": 36.2,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": true,
+      "frames": 150,
+      "jank_pct": 69.33,
+      "p95_frame_ms": 93.0,
+      "p50_frame_ms": 57.0,
+      "device_cpu_busy_pct": 38.3,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 3,
+      "mean_sample_cost_ms": 176.2,
+      "monitor_duty_pct": 8.0
+    },
+    {
+      "monitor": true,
+      "frames": 185,
+      "jank_pct": 67.03,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 57.0,
+      "device_cpu_busy_pct": 48.0,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 1,
+      "mean_sample_cost_ms": 307.0,
+      "monitor_duty_pct": 4.9
+    },
+    {
+      "monitor": false,
+      "frames": 166,
+      "jank_pct": 69.88,
+      "p95_frame_ms": 109.0,
+      "p50_frame_ms": 61.0,
+      "device_cpu_busy_pct": 46.5,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": false,
+      "frames": 164,
+      "jank_pct": 73.17,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 61.0,
+      "device_cpu_busy_pct": 46.6,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    },
+    {
+      "monitor": true,
+      "frames": 181,
+      "jank_pct": 69.06,
+      "p95_frame_ms": 97.0,
+      "p50_frame_ms": 61.0,
+      "device_cpu_busy_pct": 41.0,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 2,
+      "mean_sample_cost_ms": 219.5,
+      "monitor_duty_pct": 6.5
+    },
+    {
+      "monitor": true,
+      "frames": 185,
+      "jank_pct": 69.73,
+      "p95_frame_ms": 109.0,
+      "p50_frame_ms": 57.0,
+      "device_cpu_busy_pct": 47.4,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 2,
+      "mean_sample_cost_ms": 274.7,
+      "monitor_duty_pct": 8.0
+    },
+    {
+      "monitor": false,
+      "frames": 179,
+      "jank_pct": 71.51,
+      "p95_frame_ms": 101.0,
+      "p50_frame_ms": 57.0,
+      "device_cpu_busy_pct": 49.5,
+      "system_dialog_dismissed": false,
+      "monitor_samples": 0,
+      "mean_sample_cost_ms": null,
+      "monitor_duty_pct": null
+    }
+  ],
+  "discarded_rounds": []
+}

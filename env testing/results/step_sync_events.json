@@ -1,0 +1,5454 @@
+[
+  {
+    "epoch_ms": 1798273699146,
+    "timestamp": "2026-12-26T13:58:19.146304",
+    "category": "SYSTEM_HARDWARE",
+    "action": "SYSTEM_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 346.68,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699220,
+    "timestamp": "2026-12-26T13:58:19.220503",
+    "category": "NETWORK",
+    "action": "STATE_TRANSITION",
+    "parameters": {
+      "mode": "normal"
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 62.28,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699237,
+    "timestamp": "2026-12-26T13:58:19.237810",
+    "category": "NETWORK",
+    "action": "NETWORK_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 2.75,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699294,
+    "timestamp": "2026-12-26T13:58:19.294266",
+    "category": "INTERRUPTION_DOZE",
+    "action": "SYSTEM_DOZE_TRANSITION",
+    "parameters": {
+      "force_idle": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 46.2,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 2.31,
+      "process_mem_percent": 0.2,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699304,
+    "timestamp": "2026-12-26T13:58:19.304672",
+    "category": "INTERRUPTION",
+    "action": "INTERRUPTIONS_CLEARED",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699932,
+    "timestamp": "2026-12-26T13:58:19.932621",
+    "category": "CONTEXT",
+    "action": "CONTEXT_RESET_DEFAULTS",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 216.56,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 91.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699948,
+    "timestamp": "2026-12-26T13:58:19.948080",
+    "category": "SYSTEM",
+    "action": "ENVIRONMENT_FULL_RESET",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 91.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273699991,
+    "timestamp": "2026-12-26T13:58:19.991731",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 28.33,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 91.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273708488,
+    "timestamp": "2026-12-26T13:58:28.488299",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3666.97,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 90.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273718841,
+    "timestamp": "2026-12-26T13:58:38.841778",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3389.52,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.2,
+      "mem_percent": 90.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273729821,
+    "timestamp": "2026-12-26T13:58:49.821275",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4015.45,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 90.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273755408,
+    "timestamp": "2026-12-26T13:59:15.408394",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 16191.8,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 91.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273768721,
+    "timestamp": "2026-12-26T13:59:28.721899",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6144.95,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.2,
+      "mem_percent": 90.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273781474,
+    "timestamp": "2026-12-26T13:59:41.474484",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5980.12,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.2,
+      "mem_percent": 88.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273792826,
+    "timestamp": "2026-12-26T13:59:52.826456",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6381.48,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.2,
+      "mem_percent": 88.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273810063,
+    "timestamp": "2026-12-26T14:00:10.063335",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6647.79,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.2,
+      "mem_percent": 86.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273810938,
+    "timestamp": "2026-12-26T14:00:10.938745",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 56.54,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 87.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273819017,
+    "timestamp": "2026-12-26T14:00:19.017439",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3641.41,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273819033,
+    "timestamp": "2026-12-26T14:00:19.033228",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 366.36
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 366.41,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.2,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273827588,
+    "timestamp": "2026-12-26T14:00:27.588339",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4587.8,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.2,
+      "mem_percent": 87.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273834728,
+    "timestamp": "2026-12-26T14:00:34.728262",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4094.79,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.2,
+      "mem_percent": 86.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273842241,
+    "timestamp": "2026-12-26T14:00:42.241720",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4102.18,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.2,
+      "mem_percent": 85.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273846053,
+    "timestamp": "2026-12-26T14:00:46.053595",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3102.0,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.03,
+      "process_mem_percent": 0.2,
+      "mem_percent": 85.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273855743,
+    "timestamp": "2026-12-26T14:00:55.743306",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6360.88,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.19,
+      "mem_percent": 84.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273857344,
+    "timestamp": "2026-12-26T14:00:57.344654",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 785.74,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.19,
+      "mem_percent": 84.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273862717,
+    "timestamp": "2026-12-26T14:01:02.717447",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3409.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.18,
+      "mem_percent": 84.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273862733,
+    "timestamp": "2026-12-26T14:01:02.733475",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 528.83
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 528.9,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.18,
+      "mem_percent": 84.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273873445,
+    "timestamp": "2026-12-26T14:01:13.445418",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4703.04,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.15,
+      "mem_percent": 88.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273880823,
+    "timestamp": "2026-12-26T14:01:20.823198",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4436.39,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.14,
+      "mem_percent": 89.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273888796,
+    "timestamp": "2026-12-26T14:01:28.796913",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4981.44,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.13,
+      "mem_percent": 89.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273897740,
+    "timestamp": "2026-12-26T14:01:37.740636",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5121.14,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.13,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273906583,
+    "timestamp": "2026-12-26T14:01:46.583825",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4536.31,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.13,
+      "mem_percent": 88.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273907723,
+    "timestamp": "2026-12-26T14:01:47.723798",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 322.96,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.13,
+      "mem_percent": 87.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273915110,
+    "timestamp": "2026-12-26T14:01:55.110186",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4181.87,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.13,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273915126,
+    "timestamp": "2026-12-26T14:01:55.126508",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 342.62
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 342.65,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.13,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273924725,
+    "timestamp": "2026-12-26T14:02:04.725077",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5522.65,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.13,
+      "mem_percent": 89.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273933242,
+    "timestamp": "2026-12-26T14:02:13.242062",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8394.58,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 90.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273943515,
+    "timestamp": "2026-12-26T14:02:23.515471",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4876.96,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273948507,
+    "timestamp": "2026-12-26T14:02:28.507738",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3946.55,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 90.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273968727,
+    "timestamp": "2026-12-26T14:02:48.727660",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 11742.07,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273969772,
+    "timestamp": "2026-12-26T14:02:49.772347",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 227.09,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273980913,
+    "timestamp": "2026-12-26T14:03:00.913053",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8796.49,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 91.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273980933,
+    "timestamp": "2026-12-26T14:03:00.933434",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 1014.12
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1014.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 91.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273992159,
+    "timestamp": "2026-12-26T14:03:12.159721",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6147.24,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798273999931,
+    "timestamp": "2026-12-26T14:03:19.931896",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7004.61,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274008937,
+    "timestamp": "2026-12-26T14:03:28.937189",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4034.88,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274015741,
+    "timestamp": "2026-12-26T14:03:35.741846",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4342.6,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274025560,
+    "timestamp": "2026-12-26T14:03:45.560692",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5219.46,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 90.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274026744,
+    "timestamp": "2026-12-26T14:03:46.744327",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 367.3,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274034117,
+    "timestamp": "2026-12-26T14:03:54.117145",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6191.47,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274034144,
+    "timestamp": "2026-12-26T14:03:54.144042",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 436.01
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 436.05,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274044702,
+    "timestamp": "2026-12-26T14:04:04.702088",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6849.37,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274052719,
+    "timestamp": "2026-12-26T14:04:12.719062",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7154.1,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274060892,
+    "timestamp": "2026-12-26T14:04:20.892232",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4200.32,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274074349,
+    "timestamp": "2026-12-26T14:04:34.349117",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7132.5,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274075330,
+    "timestamp": "2026-12-26T14:04:35.330870",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 957.5,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274077004,
+    "timestamp": "2026-12-26T14:04:37.004986",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 841.91,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.07,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274084991,
+    "timestamp": "2026-12-26T14:04:44.991320",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4404.96,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274085003,
+    "timestamp": "2026-12-26T14:04:45.003291",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 298.38
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 298.48,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274096242,
+    "timestamp": "2026-12-26T14:04:56.242814",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3875.87,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274103322,
+    "timestamp": "2026-12-26T14:05:03.322157",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5445.47,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274114106,
+    "timestamp": "2026-12-26T14:05:14.106342",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3756.96,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274122419,
+    "timestamp": "2026-12-26T14:05:22.419578",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4826.21,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274133196,
+    "timestamp": "2026-12-26T14:05:33.196618",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3749.82,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274134273,
+    "timestamp": "2026-12-26T14:05:34.273128",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 246.6,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274140762,
+    "timestamp": "2026-12-26T14:05:40.762011",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4174.03,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274140781,
+    "timestamp": "2026-12-26T14:05:40.781633",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 301.5
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 301.52,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274147850,
+    "timestamp": "2026-12-26T14:05:47.850501",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3871.12,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274154901,
+    "timestamp": "2026-12-26T14:05:54.901337",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4687.7,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274165349,
+    "timestamp": "2026-12-26T14:06:05.349214",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5201.14,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274171820,
+    "timestamp": "2026-12-26T14:06:11.820616",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4590.34,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274181898,
+    "timestamp": "2026-12-26T14:06:21.898710",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3995.83,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274182841,
+    "timestamp": "2026-12-26T14:06:22.841710",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 129.88,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.14,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274189233,
+    "timestamp": "2026-12-26T14:06:29.233701",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5087.79,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274189248,
+    "timestamp": "2026-12-26T14:06:29.248450",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 551.18
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 551.24,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274199702,
+    "timestamp": "2026-12-26T14:06:39.702443",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6362.69,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274208273,
+    "timestamp": "2026-12-26T14:06:48.273429",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8558.38,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274217345,
+    "timestamp": "2026-12-26T14:06:57.345860",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4692.29,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 83.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274230084,
+    "timestamp": "2026-12-26T14:07:10.084099",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7610.81,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274231388,
+    "timestamp": "2026-12-26T14:07:11.388019",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 379.98,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 84.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274232476,
+    "timestamp": "2026-12-26T14:07:12.476997",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 272.74,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274241010,
+    "timestamp": "2026-12-26T14:07:21.010845",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5705.57,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274241042,
+    "timestamp": "2026-12-26T14:07:21.042833",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 395.65
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 395.69,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274250265,
+    "timestamp": "2026-12-26T14:07:30.265711",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5560.81,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274258039,
+    "timestamp": "2026-12-26T14:07:38.039417",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5624.25,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274266874,
+    "timestamp": "2026-12-26T14:07:46.874680",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3640.26,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274273267,
+    "timestamp": "2026-12-26T14:07:53.267640",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5181.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274281577,
+    "timestamp": "2026-12-26T14:08:01.577192",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3942.31,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274282938,
+    "timestamp": "2026-12-26T14:08:02.938611",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 526.68,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274289895,
+    "timestamp": "2026-12-26T14:08:09.895276",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4218.66,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274289909,
+    "timestamp": "2026-12-26T14:08:09.909169",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 262.46
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 262.52,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 9.39,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274296942,
+    "timestamp": "2026-12-26T14:08:16.942496",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3570.37,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274303993,
+    "timestamp": "2026-12-26T14:08:23.993065",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5415.05,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274311304,
+    "timestamp": "2026-12-26T14:08:31.304238",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4308.85,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274317774,
+    "timestamp": "2026-12-26T14:08:37.774951",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5717.19,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274328561,
+    "timestamp": "2026-12-26T14:08:48.561615",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4692.3,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 90.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274329637,
+    "timestamp": "2026-12-26T14:08:49.637214",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 255.18,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.12,
+      "process_mem_percent": 0.11,
+      "mem_percent": 90.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274340678,
+    "timestamp": "2026-12-26T14:09:00.678424",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5954.24,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 91.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274340694,
+    "timestamp": "2026-12-26T14:09:00.694649",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 378.66
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 378.71,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 91.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274350339,
+    "timestamp": "2026-12-26T14:09:10.339780",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4645.63,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 90.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274357744,
+    "timestamp": "2026-12-26T14:09:17.744991",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6096.89,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 90.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274366922,
+    "timestamp": "2026-12-26T14:09:26.922446",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5085.5,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274378363,
+    "timestamp": "2026-12-26T14:09:38.363980",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7893.87,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274381326,
+    "timestamp": "2026-12-26T14:09:41.326645",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1998.62,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.04,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274382426,
+    "timestamp": "2026-12-26T14:09:42.426993",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 284.84,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.12,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274389420,
+    "timestamp": "2026-12-26T14:09:49.420764",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5540.2,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274389436,
+    "timestamp": "2026-12-26T14:09:49.436542",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 314.11
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 314.16,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274398531,
+    "timestamp": "2026-12-26T14:09:58.531392",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4716.32,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274407652,
+    "timestamp": "2026-12-26T14:10:07.652611",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8180.43,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274414910,
+    "timestamp": "2026-12-26T14:10:14.910087",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3086.85,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 89.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274421994,
+    "timestamp": "2026-12-26T14:10:21.994880",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6432.63,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 89.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274431285,
+    "timestamp": "2026-12-26T14:10:31.285086",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6265.44,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 89.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274432254,
+    "timestamp": "2026-12-26T14:10:32.254891",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 150.44,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.13,
+      "process_mem_percent": 0.11,
+      "mem_percent": 89.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274440537,
+    "timestamp": "2026-12-26T14:10:40.537138",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5268.8,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274440568,
+    "timestamp": "2026-12-26T14:10:40.568008",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 425.27
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 425.33,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 4.22,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274448751,
+    "timestamp": "2026-12-26T14:10:48.751807",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5015.84,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 85.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274456357,
+    "timestamp": "2026-12-26T14:10:56.357814",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6219.14,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274466511,
+    "timestamp": "2026-12-26T14:11:06.511764",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4662.84,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 88.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274471529,
+    "timestamp": "2026-12-26T14:11:11.529222",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5025.43,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274482280,
+    "timestamp": "2026-12-26T14:11:22.280767",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8275.27,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274483461,
+    "timestamp": "2026-12-26T14:11:23.461780",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 365.96,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.11,
+      "mem_percent": 86.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274576168,
+    "timestamp": "2026-12-26T14:12:56.168375",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 89622.92,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274576184,
+    "timestamp": "2026-12-26T14:12:56.184296",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 81.18
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 81.21,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274579926,
+    "timestamp": "2026-12-26T14:12:59.926876",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 597.9,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.03,
+      "process_mem_percent": 0.12,
+      "mem_percent": 94.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274586526,
+    "timestamp": "2026-12-26T14:13:06.526465",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 561.4,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 92.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274587956,
+    "timestamp": "2026-12-26T14:13:07.956839",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 26.31,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 93.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274600361,
+    "timestamp": "2026-12-26T14:13:20.361208",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 291.63,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274600402,
+    "timestamp": "2026-12-26T14:13:20.402553",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 26.03,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274601259,
+    "timestamp": "2026-12-26T14:13:21.259131",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 40.23,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274603490,
+    "timestamp": "2026-12-26T14:13:23.490578",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 127.71,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.06,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274603505,
+    "timestamp": "2026-12-26T14:13:23.505621",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 45.88
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 45.92,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274609353,
+    "timestamp": "2026-12-26T14:13:29.353858",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 146.05,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 92.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274615945,
+    "timestamp": "2026-12-26T14:13:35.945647",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1160.81,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 94.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274617387,
+    "timestamp": "2026-12-26T14:13:37.387246",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 308.53,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 94.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274622318,
+    "timestamp": "2026-12-26T14:13:42.318475",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1207.64,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 94.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274627208,
+    "timestamp": "2026-12-26T14:13:47.208336",
+    "category": "SYSTEM_CPU",
+    "action": "CPU_LOAD_INJECTED",
+    "parameters": {
+      "target_cpu_pct": 70,
+      "ttl_sec": 3600.0,
+      "plan": {
+        "full_workers": 2,
+        "duty_fraction": 0.8,
+        "cores": 4
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1370.24,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 93.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274630302,
+    "timestamp": "2026-12-26T14:13:50.302264",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 76.73,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 94.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274631947,
+    "timestamp": "2026-12-26T14:13:51.947192",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 633.13,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 93.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274635591,
+    "timestamp": "2026-12-26T14:13:55.591407",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 844.28,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274635606,
+    "timestamp": "2026-12-26T14:13:55.606790",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 86.3
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 86.33,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274639391,
+    "timestamp": "2026-12-26T14:13:59.391025",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 557.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274646375,
+    "timestamp": "2026-12-26T14:14:06.375746",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1787.06,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 92.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274647744,
+    "timestamp": "2026-12-26T14:14:07.744919",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 243.12,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274658352,
+    "timestamp": "2026-12-26T14:14:18.352854",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 305.49,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274658413,
+    "timestamp": "2026-12-26T14:14:18.413370",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 27.16,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274659271,
+    "timestamp": "2026-12-26T14:14:19.271532",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 42.51,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274662209,
+    "timestamp": "2026-12-26T14:14:22.209256",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 110.23,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.04,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274662234,
+    "timestamp": "2026-12-26T14:14:22.234053",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 49.96
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 50.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274667676,
+    "timestamp": "2026-12-26T14:14:27.676483",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 168.13,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.05,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274674201,
+    "timestamp": "2026-12-26T14:14:34.201901",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 267.84,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 90.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274674246,
+    "timestamp": "2026-12-26T14:14:34.246053",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 21.49,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 90.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274678027,
+    "timestamp": "2026-12-26T14:14:38.027144",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 219.94,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.03,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274680159,
+    "timestamp": "2026-12-26T14:14:40.159839",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 78.74,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.06,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274681040,
+    "timestamp": "2026-12-26T14:14:41.040605",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 44.95,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.29,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274682805,
+    "timestamp": "2026-12-26T14:14:42.805946",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 243.6,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274682818,
+    "timestamp": "2026-12-26T14:14:42.818821",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 31.15
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 31.21,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274686631,
+    "timestamp": "2026-12-26T14:14:46.631708",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 127.19,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274693292,
+    "timestamp": "2026-12-26T14:14:53.292812",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 425.48,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274693454,
+    "timestamp": "2026-12-26T14:14:53.454955",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 21.64,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274696124,
+    "timestamp": "2026-12-26T14:14:56.124338",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 101.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274704429,
+    "timestamp": "2026-12-26T14:15:04.429739",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 145.94,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274705269,
+    "timestamp": "2026-12-26T14:15:05.269040",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 26.95,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274706901,
+    "timestamp": "2026-12-26T14:15:06.901341",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 77.09,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.08,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274706923,
+    "timestamp": "2026-12-26T14:15:06.923155",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 37.48
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 37.53,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274711440,
+    "timestamp": "2026-12-26T14:15:11.440340",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 120.02,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274717944,
+    "timestamp": "2026-12-26T14:15:17.944492",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 220.53,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274717998,
+    "timestamp": "2026-12-26T14:15:17.998837",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 20.51,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 2.39,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274720820,
+    "timestamp": "2026-12-26T14:15:20.820260",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 140.22,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274724228,
+    "timestamp": "2026-12-26T14:15:24.228297",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 109.05,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274725084,
+    "timestamp": "2026-12-26T14:15:25.084876",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 41.77,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274728606,
+    "timestamp": "2026-12-26T14:15:28.606937",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 113.95,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274728619,
+    "timestamp": "2026-12-26T14:15:28.619624",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 38.22
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 38.27,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274732739,
+    "timestamp": "2026-12-26T14:15:32.739011",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 198.58,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274740955,
+    "timestamp": "2026-12-26T14:15:40.955870",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8261.73,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.11,
+      "mem_percent": 87.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274777508,
+    "timestamp": "2026-12-26T14:16:17.508284",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 27201.69,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 90.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274794992,
+    "timestamp": "2026-12-26T14:16:34.992878",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 18223.95,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274819408,
+    "timestamp": "2026-12-26T14:16:59.408933",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 20993.69,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274820763,
+    "timestamp": "2026-12-26T14:17:00.763389",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 542.69,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274847789,
+    "timestamp": "2026-12-26T14:17:27.789792",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 24503.78,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274847802,
+    "timestamp": "2026-12-26T14:17:27.802666",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 923.13
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 923.16,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274872701,
+    "timestamp": "2026-12-26T14:17:52.701978",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 17046.51,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 92.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274883663,
+    "timestamp": "2026-12-26T14:18:03.663487",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10648.22,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 93.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274912217,
+    "timestamp": "2026-12-26T14:18:32.217283",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 23521.48,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 92.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274920264,
+    "timestamp": "2026-12-26T14:18:40.264374",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9951.38,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 93.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274980931,
+    "timestamp": "2026-12-26T14:19:40.931429",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 56406.18,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.11,
+      "mem_percent": 93.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798274982415,
+    "timestamp": "2026-12-26T14:19:42.415423",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 667.35,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275007159,
+    "timestamp": "2026-12-26T14:20:07.159925",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 22655.71,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275007176,
+    "timestamp": "2026-12-26T14:20:07.176160",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 4095.68
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4095.76,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 8.03,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275034464,
+    "timestamp": "2026-12-26T14:20:34.464740",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 22395.87,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275049460,
+    "timestamp": "2026-12-26T14:20:49.460224",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 12490.92,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275075485,
+    "timestamp": "2026-12-26T14:21:15.485344",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 28894.53,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275085276,
+    "timestamp": "2026-12-26T14:21:25.276315",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9295.91,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 83.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275107104,
+    "timestamp": "2026-12-26T14:21:47.104931",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 16449.13,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275108290,
+    "timestamp": "2026-12-26T14:21:48.290336",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 349.82,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275131097,
+    "timestamp": "2026-12-26T14:22:11.097633",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 21782.45,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275131119,
+    "timestamp": "2026-12-26T14:22:11.119037",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 4468.19
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 4468.24,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 6.09,
+      "process_mem_percent": 0.12,
+      "mem_percent": 91.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275158441,
+    "timestamp": "2026-12-26T14:22:38.441188",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 23560.07,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275168447,
+    "timestamp": "2026-12-26T14:22:48.447766",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10558.31,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 89.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275213286,
+    "timestamp": "2026-12-26T14:23:33.286778",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 38968.03,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275222390,
+    "timestamp": "2026-12-26T14:23:42.390552",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7870.59,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275250271,
+    "timestamp": "2026-12-26T14:24:10.271975",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 22528.11,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275251223,
+    "timestamp": "2026-12-26T14:24:11.223177",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 131.61,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 80.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275269978,
+    "timestamp": "2026-12-26T14:24:29.978198",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 15116.98,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275270007,
+    "timestamp": "2026-12-26T14:24:30.007652",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 3604.19
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 3604.22,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275287521,
+    "timestamp": "2026-12-26T14:24:47.521708",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 12533.56,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 79.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275295206,
+    "timestamp": "2026-12-26T14:24:55.206917",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7023.54,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 83.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275319539,
+    "timestamp": "2026-12-26T14:25:19.539496",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 20014.66,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 79.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275325520,
+    "timestamp": "2026-12-26T14:25:25.520925",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5770.71,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 79.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275345612,
+    "timestamp": "2026-12-26T14:25:45.612563",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 14293.77,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275346556,
+    "timestamp": "2026-12-26T14:25:46.556314",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 124.31,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.14,
+      "process_mem_percent": 0.12,
+      "mem_percent": 79.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275358045,
+    "timestamp": "2026-12-26T14:25:58.045077",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8788.28,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275358055,
+    "timestamp": "2026-12-26T14:25:58.055449",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 857.22
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 857.25,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.2,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275370219,
+    "timestamp": "2026-12-26T14:26:10.219235",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9544.6,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 83.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275383585,
+    "timestamp": "2026-12-26T14:26:23.585666",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 15824.84,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275399956,
+    "timestamp": "2026-12-26T14:26:39.956836",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 12513.8,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275407876,
+    "timestamp": "2026-12-26T14:26:47.876840",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 6450.81,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275425087,
+    "timestamp": "2026-12-26T14:27:05.087696",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 14465.34,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275427188,
+    "timestamp": "2026-12-26T14:27:07.188411",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1274.28,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275440423,
+    "timestamp": "2026-12-26T14:27:20.423173",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9756.81,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275440434,
+    "timestamp": "2026-12-26T14:27:20.434779",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 1278.46
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1278.51,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275454831,
+    "timestamp": "2026-12-26T14:27:34.831216",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 11088.03,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 81.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275462459,
+    "timestamp": "2026-12-26T14:27:42.459978",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5224.22,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.0,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275481355,
+    "timestamp": "2026-12-26T14:28:01.355843",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 15326.41,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 84.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275487632,
+    "timestamp": "2026-12-26T14:28:07.632145",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7662.33,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 84.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275509305,
+    "timestamp": "2026-12-26T14:28:29.305942",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 13336.01,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275510314,
+    "timestamp": "2026-12-26T14:28:30.314622",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 176.55,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 83.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275523196,
+    "timestamp": "2026-12-26T14:28:43.196766",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10847.35,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275523213,
+    "timestamp": "2026-12-26T14:28:43.213920",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 1341.15
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1341.17,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275535370,
+    "timestamp": "2026-12-26T14:28:55.370691",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 7574.47,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 83.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275546899,
+    "timestamp": "2026-12-26T14:29:06.899329",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 13878.99,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275560674,
+    "timestamp": "2026-12-26T14:29:20.674356",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8776.03,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 83.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275574791,
+    "timestamp": "2026-12-26T14:29:34.791226",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8839.35,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 84.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275591198,
+    "timestamp": "2026-12-26T14:29:51.198400",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9925.64,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 84.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275592159,
+    "timestamp": "2026-12-26T14:29:52.159209",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 145.79,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 82.9,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275603783,
+    "timestamp": "2026-12-26T14:30:03.783684",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9971.08,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 84.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275603798,
+    "timestamp": "2026-12-26T14:30:03.798229",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 1298.8
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1298.87,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 84.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275618281,
+    "timestamp": "2026-12-26T14:30:18.281456",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9519.43,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275626020,
+    "timestamp": "2026-12-26T14:30:26.020096",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 5794.6,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.02,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275646547,
+    "timestamp": "2026-12-26T14:30:46.547650",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 14393.13,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275661085,
+    "timestamp": "2026-12-26T14:31:01.085856",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 12327.63,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275674655,
+    "timestamp": "2026-12-26T14:31:14.655291",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 8656.91,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275675603,
+    "timestamp": "2026-12-26T14:31:15.603181",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 136.08,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.13,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275688849,
+    "timestamp": "2026-12-26T14:31:28.849387",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10820.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275688861,
+    "timestamp": "2026-12-26T14:31:28.861837",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 2181.05
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 2181.07,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275704328,
+    "timestamp": "2026-12-26T14:31:44.328222",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 11111.28,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275716589,
+    "timestamp": "2026-12-26T14:31:56.589495",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 14814.15,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275731152,
+    "timestamp": "2026-12-26T14:32:11.152186",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9746.19,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275744729,
+    "timestamp": "2026-12-26T14:32:24.729692",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 14886.93,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 85.7,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275758333,
+    "timestamp": "2026-12-26T14:32:38.333151",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10748.68,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.6,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275759433,
+    "timestamp": "2026-12-26T14:32:39.433375",
+    "category": "ORCHESTRATOR",
+    "action": "PROFILE_ARMED",
+    "parameters": {
+      "profile_name": "RQ2 step-sync",
+      "armed_steps": {
+        "MID_TRANSACTION": [
+          "dark_mode"
+        ]
+      }
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 283.97,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.12,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275772275,
+    "timestamp": "2026-12-26T14:32:52.275489",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9869.95,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275772287,
+    "timestamp": "2026-12-26T14:32:52.287954",
+    "category": "SCHEDULER",
+    "action": "STEP_HOOK_FIRED",
+    "parameters": {
+      "step": "MID_TRANSACTION",
+      "fired": [
+        {
+          "action": "dark_mode",
+          "params": {
+            "enabled": true
+          },
+          "status": "APPLIED",
+          "dispatch_ms": 1116.08
+        }
+      ]
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 1116.13,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 87.8,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275785987,
+    "timestamp": "2026-12-26T14:33:05.987902",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10436.54,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.1,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275796804,
+    "timestamp": "2026-12-26T14:33:16.804472",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 10607.99,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275815057,
+    "timestamp": "2026-12-26T14:33:35.057043",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 14631.91,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.3,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275827895,
+    "timestamp": "2026-12-26T14:33:47.895684",
+    "category": "CONTEXT_THEME",
+    "action": "DARK_MODE_TOGGLED",
+    "parameters": {
+      "dark_mode": true
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 15557.92,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.01,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275841237,
+    "timestamp": "2026-12-26T14:34:01.237895",
+    "category": "SYSTEM_CPU",
+    "action": "CPU_LOAD_CLEARED",
+    "parameters": {
+      "target_cpu_pct": 0
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 9506.57,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275841808,
+    "timestamp": "2026-12-26T14:34:01.808802",
+    "category": "SYSTEM_HARDWARE",
+    "action": "SYSTEM_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 557.79,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.23,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275841982,
+    "timestamp": "2026-12-26T14:34:01.982249",
+    "category": "NETWORK",
+    "action": "STATE_TRANSITION",
+    "parameters": {
+      "mode": "normal"
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 145.29,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.75,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275841996,
+    "timestamp": "2026-12-26T14:34:01.996211",
+    "category": "NETWORK",
+    "action": "NETWORK_RESET_NOMINAL",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 1.23,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275842060,
+    "timestamp": "2026-12-26T14:34:02.060283",
+    "category": "INTERRUPTION_DOZE",
+    "action": "SYSTEM_DOZE_TRANSITION",
+    "parameters": {
+      "force_idle": false
+    },
+    "status": "APPLIED",
+    "injection_latency_ms": 50.06,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275842075,
+    "timestamp": "2026-12-26T14:34:02.075306",
+    "category": "INTERRUPTION",
+    "action": "INTERRUPTIONS_CLEARED",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 86.4,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275843825,
+    "timestamp": "2026-12-26T14:34:03.825558",
+    "category": "CONTEXT",
+    "action": "CONTEXT_RESET_DEFAULTS",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 1335.43,
+    "latency_compliant": false,
+    "host_overhead": {
+      "cpu_percent": 0.07,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  },
+  {
+    "epoch_ms": 1798275843841,
+    "timestamp": "2026-12-26T14:34:03.841265",
+    "category": "SYSTEM",
+    "action": "ENVIRONMENT_FULL_RESET",
+    "parameters": {},
+    "status": "APPLIED",
+    "injection_latency_ms": 0.0,
+    "latency_compliant": true,
+    "host_overhead": {
+      "cpu_percent": 0.0,
+      "process_mem_percent": 0.12,
+      "mem_percent": 88.5,
+      "compliant": true
+    },
+    "telemetry": {}
+  }
+]

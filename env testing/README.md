@@ -14,9 +14,9 @@ The **Context-Aware Environmental Perturbation Engine** systematically orchestra
 1. **Semantic Test-Step Synchronization:** Rather than static context fuzzing, perturbations are injected at semantically critical moments within live test flows (e.g., WiFi $\leftrightarrow$ Mobile Data handover mid-transaction, battery drop during checkout).
 2. **Adaptive Performance Feedback Loop:** Dynamically observes runtime performance signals (FPS drops, frame lag, network RTT surges) and adaptively escalates stress conditions.
 3. **Environment-to-Failure Attribution Engine:** Correlates high-precision timestamped perturbation event logs with crash, ANR, and non-crash GUI defects to output root-cause attribution reports.
-4. **Dual Hardware/Virtual Bridge:** Seamlessly drives physical Android devices/emulators via ADB, or falls back to a high-fidelity Virtual Device Simulator when running in decoupled environments.
-5. **Strict Overhead & Latency Thresholds:** Guaranteed injection latency < 100 ms and host system overhead < 15% (avoiding emulator destabilization).
-6. **Empirical Defect Exposure Gain:** Achieves >30% increase in defect detection rate on curated F-Droid and Themis benchmark apps.
+4. **Dual Hardware/Virtual Bridge:** Seamlessly drives physical Android devices/emulators via ADB, or falls back to a simulation mode that logs the commands without measuring anything (for offline tests).
+5. **Overhead & Latency Targets:** injection latency < 100 ms and host overhead < 15%. The latency target is met by some stressors only; see the measured values in section 2b.
+6. **Defect Exposure (open question):** the proposal's target is a >30% increase in detected defects. No result supports it. RQ3 ran on all 18 apps: stressed runs showed more ANRs on a slow emulator, but replay confirmed none as environment-dependent. In a separate replay of four documented Themis crashes, C1 triggered three in 5 of 5 runs (0 of 5 without it), but attribution (engine v2) named the right event in only 5 of those 15 crashes. On unseen crashes, v3 and v2 were both right on 2 of 4 (Themis), and v4 (the current engine) was right on 5 of 6 against 2 of 6 for v2 (F-Droid archive; exact McNemar p = 0.25), so an improvement is suggested but not established. v3 and v4 gave the same answers there.
 
 ---
 
@@ -27,9 +27,13 @@ env testing/
 ├── core/
 │   ├── base.py                         # Base perturbation stressor abstraction (BaseStressor)
 │   ├── adb_client.py                   # Hardware ADB bridge & virtual device fallback
+│   ├── contracts.py                    # Versioned payload models (NFR-08); writes contracts/*.schema.json
+│   ├── failure_reader.py               # Real crashes / native crashes / ANRs from logcat, on the host clock
+│   ├── apk_parser.py                   # Package, version, SDK and launcher from the binary manifest
 │   ├── event_logger.py                 # Telemetry logger with latency (<100ms) & overhead (<15%) tracking
 │   ├── profile_parser.py               # YAML & JSON schema validator per Proposal Section 5
 │   └── scheduler.py                    # Semantic step hooks & adaptive signal escalation scheduler
+├── contracts/                          # Published JSON Schemas: c1.event/1, c1.attribution/1
 ├── profiles/                           # Standard YAML environmental stress scenario configurations
 │   ├── 3g_network_drop.yaml            # 3G high-latency & packet loss scenario
 │   ├── high_cpu_stress.yaml            # CPU starvation profile (up to 92%)
@@ -48,19 +52,21 @@ env testing/
 ├── verify_live_device.py               # 45 live-device checks with independent adb readback
 ├── measure_overhead.py                 # FR-C1-08: C1's own overhead on a live device
 ├── experiment_perturbation_impact.py   # Empirical evaluation benchmark across 5 stress regimes
-├── test_themis_app_chaos.py            # Live-device Themis demo script (run directly; holds no pytest tests)
+├── test_themis_app_chaos.py            # Step-synchronised demo script (run directly; holds no pytest tests)
 ├── generate_research_charts.py         # Publication chart generator (Figures 1, 2, 3)
 ├── server.py                           # FastAPI REST server bridging engine to React dashboard
 ├── start_c1_demo.bat                   # One-click presentation launcher
 ├── conftest.py                         # Puts C1 first on sys.path (vision_oracle also ships a `core` package)
-├── tests/                              # Automated Pytest suite (128 tests)
-│   ├── test_api_server.py              # FastAPI route tests (52)
-│   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors (16)
-│   ├── test_profile_parser.py          # YAML/JSON schema validation and timeline compilation (6)
-│   ├── test_scheduler.py               # Unit tests for semantic hooks & adaptive signals (3)
-│   ├── test_attribution.py             # Unit tests for failure attribution engine (1)
-│   ├── test_live_verification_fixes.py # Regressions for defects found on a live AVD (33)
-│   └── test_steps_and_monitor.py       # Named-step arming, app monitor, overhead guard (17)
+├── evaluation/                         # SCSE 2027 experiments (RQ2 step sync, RQ3 defect exposure, RQ4 attribution)
+├── tests/                              # Automated Pytest suite
+│   ├── test_api_server.py              # FastAPI route tests
+│   ├── test_stressors.py               # Unit tests for hardware, network, and interruption stressors
+│   ├── test_profile_parser.py          # YAML/JSON schema validation and timeline compilation
+│   ├── test_scheduler.py               # Unit tests for semantic hooks & adaptive signals
+│   ├── test_attribution.py             # Unit tests for failure attribution engine
+│   ├── test_live_verification_fixes.py # Regressions for defects found on a live AVD
+│   ├── test_measurement_integrity.py   # Regressions from the 27 Dec 2026 audit
+│   └── test_steps_and_monitor.py       # Named-step arming, app monitor, overhead guard
 ├── perturbation_event_log.json         # Timestamped perturbation audit log
 ├── results/
 │   ├── experiment_results.json         # Empirical benchmark evaluation metrics
@@ -82,23 +88,40 @@ env testing/
 | **Context Fuzzing** | Portrait/Landscape/Reverse rotation, system dark mode, locale / RTL (device-wide Android 16+, per-app Android 13+), font scaling, brightness, GPS location shifts (recorded while an app requests location) | `settings put user_rotation`, `cmd uimode night`, `cmd locale set-device-locale` / `set-app-locales`, `settings put font_scale`, `geo fix` |
 | **Dynamic Scheduler** | Arms a profile's step-tagged actions (`step: MID_TRANSACTION`) so they fire only when the test reaches that step (`trigger_step`); `IMMEDIATE` actions run at once; escalates stress on FPS drop | `arm_profile` / `trigger_step`, `POST /api/scheduler/arm` + `/api/scheduler/trigger_step` |
 | **App Response Monitor** | Background sampling of the app under test every ≥2 s: frames, jank %, p50/p95 frame time per window (counter/histogram deltas, no resets), process alive, new ANR/fatal logcat lines; each sample lands in the perturbation timeline and failures feed attribution | `start_app_monitor`, `POST /api/telemetry/monitor/start`, `GET /api/telemetry/monitor`, `POST /api/attribution/from_monitor` |
-| **Failure Attribution** | Blames stressors injected in the 3.5 s before a failure, else stressors still switched on at failure time (x0.9 confidence); reports `attribution_basis` | `EnvironmentAttributionEngine` |
+| **Failure Attribution** | Blames stressors injected in the 3.5 s before a failure, else stressors still switched on at failure time (reduced confidence); for state failures, leaving, resuming or rotating the app stays a suspect for longer (v3), including a resume logged just before a reclaimed app's process starts (v4; fixed on a known crash, not yet confirmed on an unseen one). Known gap: crash types missing from the family table, such as `SecurityException`, are left unclassified; a type-only match for failures stamped before the session never counts as attributed; reports `attribution_basis` | `EnvironmentAttributionEngine` |
 
 ---
 
-## Empirical Evaluation Benchmark Results
+## Empirical Evaluation (SCSE 2027 paper)
 
-Tested across 5 environmental regimes ($N = 30$ trials per condition):
+All numbers below are measured on a live Android 16 AVD (Pixel 9 Pro image, unrooted) and are read
+by `publication/C1_SCSE2027/build_paper.js` straight from the JSON files, so the paper and these files cannot drift.
 
-| Condition | Mean RTT Latency | P95 Latency | Mean FPS | Jank / Frame Drop % | Failure Rate % |
-|---|---|---|---|---|---|
-| **1. Baseline Nominal** | 66.3 ms | 91.3 ms | 58.5 FPS | 2.5% | **0.0%** |
-| **2. Network Degradation** | 1,334.4 ms | 1,715.8 ms | 53.4 FPS | 11.0% | **13.3%** |
-| **3. Hardware Starvation** | 178.7 ms | 225.3 ms | 31.7 FPS | 47.2% | **16.7%** |
-| **4. Interruption Burst** | 112.8 ms | 144.8 ms | 46.1 FPS | 23.2% | **20.0%** |
-| **5. Compound Multi-Factor (C1 Novelty)** | **1,816.8 ms** | **2,400.0 ms** | **23.0 FPS** | **61.7%** | **53.3%** |
+| RQ | Question | Script | Result file |
+|---|---|---|---|
+| RQ1 | Do perturbations take effect, and what do they cost? | `verify_live_device.py`, `measure_overhead.py` | `results/live_verification_report.json`, `results/overhead_report.json` |
+| RQ2 | Does step-armed injection hit the intended test step better than wall-clock schedules? | `evaluation/step_sync_experiment.py` | `results/step_sync_experiment.json` |
+| RQ3 | Does C1 expose failures that identical Monkey exploration misses? (18 F-Droid apps planned, replay-validated; all 18 done) | `evaluation/defect_exposure_experiment.py` | `results/defect_exposure_experiment.json` |
+| RQ4 | How accurate is failure attribution against ground truth and baselines? | `evaluation/attribution_benchmark.py` | `results/attribution_benchmark_<engine>_seed<seed>.json` |
 
-Full empirical metrics saved in `results/experiment_results.json`.
+RQ4 found two defects in the first attribution design (case-sensitive message matching; "last matching event
+wins" ranking); `results/attribution_benchmark_v1_engine_*` keeps the scores from before the fix and
+`*_v2_engine_*` the scores after it (seed 7 = development, seed 2027 = held out). `*_v3_engine_*` and `*_v4_engine_*` score the later revisions; v4 is the current engine.
+
+v3 was tested on crashes it was not developed on: `evaluation/unseen_crash_experiment.py` explores 48 old Themis
+releases and establishes each crash's cause by replay, and `evaluation/score_unseen.py` scores v2 and v3 on the same
+records (`results/unseen_crash_scores.json`). Round 1 is complete; round 2 was stopped after 42 of 48 releases because
+the host ran low on memory, and it found no new crash.
+
+v4 was tested the same way on 100 old releases drawn at random from the F-Droid archive (`evaluation/fetch_fdroid_apps.py`,
+`results/unseen_fdroid_apps.json`): run both scripts with `--fdroid` (`results/unseen_crash_scores_fdroid.json`). It found
+9 distinct crashes, 6 with an established cause. None of the 6 was caused by leaving the app, so the v4 rule was not exercised.
+
+> **Note on the older regime table.** `experiment_perturbation_impact.py` without a device runs a *simulated
+> model* (`evaluation_mode: SIMULATED_MODEL`); its numbers are illustrations, not measurements, and are not used
+> in the paper. `run_corpus_benchmark.py` is the live 5-regime sweep (`results/corpus_benchmark_results.json`);
+> its latency metric saturates at gfxinfo's 4950 ms overflow bucket and its nominal baseline is already above the
+> "UI degradation" threshold on the emulator, so the paper does not rely on it either.
 
 ---
 
@@ -107,8 +130,8 @@ Full empirical metrics saved in `results/experiment_results.json`.
 ### 1. Run Automated Unit Test Suite
 ```bash
 cd "env testing"
-pytest tests/ -v
-# Output: 128 passed (also works from the repo root: pytest "env testing")
+pytest tests/ -v        # writes nothing into the repository
+# 5 API tests skip while a physical device/emulator is attached (they depend on live device state)
 ```
 
 ### 2. Verify Every C1 Feature on a Live Device (~4 min)
@@ -117,6 +140,8 @@ python verify_live_device.py            # optional: serial, e.g. emulator-5554
 # 45 checks across FR-C1-01..07 + reset; each reads the device state back with a separate adb call.
 # Report: results/live_verification_report.json
 ```
+Latest run: 45/45 on 27 December 2026 (`results/live_verification_report_2026-12-27.json`). The papers read the 26 December
+run (also 45/45) from `results/live_verification_report.json`; a new run overwrites that file.
 
 ### 2b. Measure C1's Own Overhead (FR-C1-08, ~8 min)
 ```bash
@@ -124,10 +149,21 @@ python measure_overhead.py 8           # rounds per condition
 # Same scroll workload with C1 idle vs. the app monitor running (alternating rounds), plus
 # per-stressor injection dispatch time. Report: results/overhead_report.json
 ```
-Measured on a Pixel 9 Pro AVD (8 rounds each): app p95 frame time 114 → 110 ms (p = 0.71), jank 78.6 → 74.8 % (p = 0.13),
-device CPU busy 48.4 → 51.9 % (+3.6 points, p = 0.04). Sampling occupied at most 9.7 % of wall time: the monitor never samples
-faster than every 2 s and stretches its interval when a sample gets slow, so sampling stays under 10 %. Injection dispatch:
-median 57-131 ms for network/battery/thermal/context, 254 ms for RAM, 477 ms for CPU.
+Measured on a Pixel 9 Pro AVD, 8 rounds per condition:
+
+| Run | Worst sampling duty (limit 10%) | App p95 frame time, idle → monitored | FR-C1-08 |
+|---|---:|---:|---|
+| 23 Dec 2026 (git history) | 9.7% (start-up sample not counted) | 114 → 110 ms (p = 0.71) | met |
+| 26 Dec 2026 | 16.6% (start-up sample not counted) | 207 → 127 ms (p = 0.48) | **not met** |
+| 27 Dec 2026, before the pacing fix (`overhead_report_2026-12-27_before_pacing_fix.json`) | 12.0% (start-up sample not counted) | 192 → 176 ms (p = 0.67) | **not met** |
+| 27 Dec 2026, current code (`overhead_report.json`) | 8.0% (start-up sample counted) | 110 → 103 ms (p = 0.15) | met |
+
+The monitor used to pace itself on the previous sample's cost, so a slower next sample broke the cap. It now budgets the
+next sample at 1.5 x the slowest recent one and keeps the running total, start-up included, under 10%. The last run also
+had a less loaded host (device CPU 47% busy when idle, against 72% in the run before it).
+
+Median injection dispatch in the current run: SMS 1 ms, dark mode 34 ms, thermal 48 ms, latency 59 ms, font scale 65 ms, bandwidth 66 ms, battery 80 ms, RAM 138 ms, orientation 259 ms, CPU 446 ms.
+Across all runs the medians range from 1 to 589 ms; RAM, orientation and CPU have never met the 100 ms target.
 
 ### 3. Run Multi-App Empirical Corpus Benchmark (Live AVD)
 ```bash
@@ -135,7 +171,7 @@ python run_corpus_benchmark.py
 # Exports results/corpus_benchmark_results.json, test_findings_report.json, and test_findings_report.md
 ```
 
-### 2. Generate Publication Figures for Research Paper
+### 4. Generate Publication Figures for Research Paper
 ```bash
 python generate_research_charts.py
 # Generates high-res 300 DPI figures in results/:
@@ -144,19 +180,32 @@ python generate_research_charts.py
 # - results/fig3_jank_frame_drop.png
 ```
 
-### 3. Run Themis Benchmark Chaos Test Flow
+### 5. Run the Step-Synchronised Demo
 ```bash
 python test_themis_app_chaos.py
 ```
 
-### 4. Run Live 7-Stage Perturbation Suite
+### 6. Run Live 7-Stage Perturbation Suite
 ```bash
 python run_live_suite.py
 ```
 
-### 5. Launch Full Studio (Backend + UI)
+### 7. Launch Full Studio (Backend + UI)
 Double-click `start_c1_demo.bat` or run:
 ```bash
 python server.py
 # (Interactive Swagger docs: http://127.0.0.1:8001/docs)
 ```
+
+---
+
+## Contracts & Data Files (NFR-08)
+
+- Every logged event carries `schema_version: "c1.event/1"` and every attribution report `"c1.attribution/1"`. The JSON
+  Schemas in `contracts/` are generated from `core/contracts.py` (`python -m core.contracts`); a test fails if they drift.
+- `attribution_basis` values: `causality_window`, `active_stressor`, `session_fallback` (failure stamped before the
+  session: matched by type only, confidence halved) and `none`.
+- `HEART_C1_DATA_DIR` moves the server's event log and attribution report out of this folder.
+- `seed` in a profile makes packet loss and interruption schedules repeatable.
+- Stress scenarios (`GET /api/scenarios`, `POST /api/scenarios/{id}/run`) are hypotheses. A run reports
+  `FAILURE_OBSERVED`, `NO_FAILURE_OBSERVED`, `APP_NOT_INSTALLED` or `SIMULATED`, from the device's own log.

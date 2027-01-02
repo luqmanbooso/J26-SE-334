@@ -1,0 +1,114 @@
+{
+  "$defs": {
+    "Attribution": {
+      "additionalProperties": false,
+      "properties": {
+        "failure_id": {
+          "title": "Failure Id",
+          "type": "string"
+        },
+        "failure_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Failure Type"
+        },
+        "component_impacted": {
+          "title": "Component Impacted",
+          "type": "string"
+        },
+        "primary_trigger": {
+          "description": "Action of the blamed event, or UNCLASSIFIED_ENVIRONMENTAL_VARIATION.",
+          "title": "Primary Trigger",
+          "type": "string"
+        },
+        "confidence": {
+          "description": "Rule-based score, not a calibrated probability.",
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "compound_stress_factors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Compound Stress Factors",
+          "type": "array"
+        },
+        "root_cause_explanation": {
+          "title": "Root Cause Explanation",
+          "type": "string"
+        },
+        "recommended_mitigation": {
+          "title": "Recommended Mitigation",
+          "type": "string"
+        },
+        "attribution_basis": {
+          "enum": [
+            "causality_window",
+            "active_stressor",
+            "session_fallback",
+            "none"
+          ],
+          "title": "Attribution Basis",
+          "type": "string"
+        }
+      },
+      "required": [
+        "failure_id",
+        "failure_type",
+        "component_impacted",
+        "primary_trigger",
+        "confidence",
+        "compound_stress_factors",
+        "root_cause_explanation",
+        "recommended_mitigation",
+        "attribution_basis"
+      ],
+      "title": "Attribution",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "c1.attribution/1",
+      "default": "c1.attribution/1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "analysis_timestamp": {
+      "title": "Analysis Timestamp",
+      "type": "string"
+    },
+    "total_failures_analyzed": {
+      "title": "Total Failures Analyzed",
+      "type": "integer"
+    },
+    "attributed_failures_count": {
+      "title": "Attributed Failures Count",
+      "type": "integer"
+    },
+    "attributions": {
+      "items": {
+        "$ref": "#/$defs/Attribution"
+      },
+      "title": "Attributions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "analysis_timestamp",
+    "total_failures_analyzed",
+    "attributed_failures_count",
+    "attributions"
+  ],
+  "title": "AttributionReport",
+  "type": "object"
+}

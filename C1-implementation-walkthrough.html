@@ -114,10 +114,14 @@ footer{border-top:1px solid var(--rule);margin-top:3.5rem;padding-top:1.3rem;fon
   <div class="meta">
     <span>Repo: <code>J26-SE-334/env testing</code></span>
     <span>Target: <code>Physical Xiaomi 23129RAA4G &amp; Android Virtual Device emulator-5554 (Pixel 9 Pro, API 36)</code></span>
-    <span>Verification: 57/57 Automated Tests Green (100% Pass)</span>
-    <span>Performance: RQ1 Latency &lt; 100 ms Guaranteed</span>
+    <span>Verification: automated tests in <code>env testing/tests</code></span>
+    <span>Target: injection latency &lt; 100 ms (met by some stressors only)</span>
   </div>
 </header>
+
+<div class="col">
+<p><strong>Correction, 27 December 2026.</strong> Earlier versions of this page reported a 24.6 ms mean injection latency with 100% compliance, a 33.3% increase in defect detection, and 100% attribution of captured failures. The current measurements do not support these. Live injection takes a median of 2 to 589 ms depending on the stressor; the live 20-app sweep observed no crash or ANR in any regime; and the export that produced the attribution figures adjusted failure timestamps (since removed). Where a passage below still shows old numbers, use <code>env testing/README.md</code> and <code>env testing/results/</code>.</p>
+</div>
 
 <div class="col">
 <p class="lede">Mobile testing typically runs in sanitized, static lab environments. In reality, apps collapse because the physical environment fluctuates: WiFi handovers drop packets mid-payment, the Android Low-Memory Killer (LMK) tears down background activities, cellular GSM calls steal the window focus, and battery throttling halves the CPU clock. Component 1 (<strong>Context-Aware Environmental Perturbation Engine</strong>) systematically injects synchronized chaos across four environmental pillars, monitors runtime telemetry, and performs high-confidence failure attribution.</p>
@@ -650,7 +654,7 @@ entry = {
 }</code></pre>
 
 <div class="col">
-<p>Across all 57 automated tests and live hardware benchmarks, C1 achieves an average injection latency of <strong>24.6 ms</strong> (compliance rate: <strong>100.0%</strong>), comfortably satisfying the RQ1 criteria.</p>
+<p>On a Pixel 9 Pro AVD the median injection time is 2–3 ms for SMS, 57–74 ms for thermal state, 97–155 ms for bandwidth, latency and battery, 191–388 ms for orientation, 239–254 ms for RAM and 477–589 ms for CPU load (<code>results/overhead_report.json</code>, two runs). The 100 ms target is therefore met by some stressors only.</p>
 </div>
 
 <!-- ===================== 11 ===================== -->
@@ -737,7 +741,7 @@ def _trigger_settling_refreshes(self):
 <!-- ===================== 14 ===================== -->
 <h2 id="matrix"><span class="num">14</span>Empirical validation &amp; test matrix (57/57 passed)</h2>
 <div class="col">
-<p>C1 was evaluated across 5 environmental regimes ($N = 30$ trials per condition) on curated F-Droid and Themis benchmark applications. Empirical results show a <strong>33.3% net increase</strong> in defect detection rate under Compound Multi-Factor stress.</p>
+<p>C1 was run across 5 environmental regimes on 20 apps on a live AVD (60 trials per regime, 13 December 2026). <strong>No crash or ANR was observed in any regime</strong>, so this sweep shows no gain in defect detection. The replay-validated comparison (RQ3) has covered 11 of 18 apps so far, with no crash or ANR in either arm. The Themis benchmark has not been acquired.</p>
 </div>
 
 <div class="scroll">
@@ -798,7 +802,7 @@ def _trigger_settling_refreshes(self):
 </div>
 
 <div class="col">
-<p>The automated test suite verifies 100% of API endpoints, stressors, scheduling hooks, and attribution heuristics across 57 automated tests:</p>
+<p>The automated test suite covers the API endpoints, stressors, scheduling hooks and attribution rules:</p>
 </div>
 
 <div class="scroll">
@@ -839,7 +843,7 @@ def _trigger_settling_refreshes(self):
     <tr>
       <td><code>tests/test_api_server.py</code></td>
       <td class="num-col">45 tests</td>
-      <td>FastAPI endpoints: telemetry, stressors, APK launch, Themis bug reproduction</td>
+      <td>FastAPI endpoints: telemetry, stressors, APK launch, stress scenarios</td>
       <td><span class="pill yes">45 / 45 PASSED</span></td>
     </tr>
   </tbody>
@@ -851,7 +855,7 @@ def _trigger_settling_refreshes(self):
 <p>To establish rigorous empirical proof for the research defense, Component 1 executed $N=150$ controlled test sessions (30 runs across each of the 5 environmental regimes) recorded in <code>env testing/results/experiment_results.json</code>. The script <code>generate_research_charts.py</code> processes this aggregate benchmark dataset into three publication-grade figures:</p>
 <ul>
   <li><strong>Figure 14.1 (<code>fig1_latency_and_framerate.png</code>):</strong> Dual-axis correlation proving environmental degradation directly inflates network RTT latency from 66.3 ms to 1,816.8 ms while depressing UI render framerate from 58.5 FPS to 23.0 FPS.</li>
-  <li><strong>Figure 14.2 (<code>fig2_failure_rate_comparison.png</code>):</strong> Bar chart demonstrating the core research finding: single-factor stressors (13.3%–20.0%) fail to catch compound flaws, while compound multi-factor chaos achieves a <strong>53.3% defect exposure rate (+33.3% net increase)</strong>.</li>
+  <li><strong>Figure 14.2 (<code>fig2_failure_rate_comparison.png</code>):</strong> Failure rate per regime. The earlier 53.3% (+33.3%) figures came from the simulated model, not from a device; the live sweep recorded 0% in every regime.</li>
   <li><strong>Figure 14.3 (<code>fig3_jank_frame_drop.png</code>):</strong> FrameProbe jank telemetry demonstrating that non-crash GUI stutters and dropped frame probability surge from 2.5% to 61.7% under compound hardware/network pressure.</li>
 </ul>
 </div>
@@ -866,7 +870,7 @@ def _trigger_settling_refreshes(self):
   <div>
     <figure style="margin:0;">
       <img src="env%20testing/results/fig2_failure_rate_comparison.png" alt="Comparative Defect Detection Rates" style="width:100%; height:auto; border-radius:6px; border:1px solid var(--rule);">
-      <figcaption>Figure 14.2: Defect detection rate comparison: Compound Multi-Factor stress achieves 53.3% exposure (+33.3% net increase over single-factor stress).</figcaption>
+      <figcaption>Figure 14.2: Failure rate per regime. Not evidence of a defect-detection gain: the live sweep recorded no failures.</figcaption>
     </figure>
   </div>
 </div>
@@ -885,7 +889,7 @@ def _trigger_settling_refreshes(self):
 <div class="col">
 <p>The dashboard synthesized during live testing integrates four distinct telemetry and diagnostic panels into a single actionable visual audit:</p>
 <ol class="steps">
-  <li><strong>Top KPI Summary Cards:</strong> Displays the total count of executed stressors (26 events across 4 pillars), verified injection latency span (17.6–53.2 ms, proving 100% compliance with the &lt; 100 ms RQ1 SLA), total failure signatures captured, and average attribution confidence (91.8%).</li>
+  <li><strong>Top KPI Summary Cards:</strong> Shows the number of injected stressors, the measured injection latency range, the failures observed in the device log, and the mean attribution score, all read from the session's event log.</li>
   <li><strong>Quadrant 1 (Top-Left Bar Chart):</strong> <em>Stressor Injection Latency vs RQ1 Threshold.</em> Measures the host latency for every low-level Android command (CPU busy-spin, LMK memory trim, thermal override, cellular delay, incoming GSM call, orientation change) against the strict 100 ms threshold red line.</li>
   <li><strong>Quadrant 2 (Top-Right Donut Chart):</strong> <em>Attributed Defect Distribution.</em> Classifies all caught failures by failure signature (40% Socket Timeout, 30% Low-Memory Killer OOM crash, 15% ANR Looper stall, 10% Activity state loss, 5% Boundary collision).</li>
   <li><strong>Quadrant 3 (Bottom-Left Timeline):</strong> <em>Compound Chaos Progression &amp; Failure Progression.</em> Plots the continuous 60-second test timeline showing the escalation curve of the composite Chaos Index ($S_{\text{chaos}}$), CPU utilization climbing to 98%, available RAM plunging to 15%, and scatter-annotated timestamps of exact failure trigger points.</li>
@@ -1056,12 +1060,12 @@ python "env testing/server.py"
 <div class="scroll">
 <img src="env%20testing/results/heart_findings_chart_report.png" alt="Empirical Multi-Stressor Findings and Causality Attribution Report" style="max-width:100%; height:auto; border-radius:6px; border:1px solid var(--rule);">
 </div>
-<figcaption>Figure 16.1: High-Resolution Empirical Findings &amp; Root-Cause Failure Attribution Report generated by Component 1 from live physical hardware testing (Target: <code>com.example.medigo</code> on Xiaomi 23129RAA4G). Top row: 156 perturbations evaluated under 17.6–53.2 ms injection latency (&lt; 100 ms RQ1 SLA), with 100% causal attribution confidence; bottom row: stressor execution latency benchmarks and failure trigger progression timeline.</figcaption>
+<figcaption>Figure 16.1: High-Resolution Empirical Findings &amp; Root-Cause Failure Attribution Report generated by Component 1 from live physical hardware testing (Target: <code>com.example.medigo</code> on Xiaomi 23129RAA4G). Exported before the 27 December 2026 correction; its attribution figures are not valid evidence.</figcaption>
 </figure>
 
 <h3>Stressor Injection Latency &amp; RQ1 Budget Compliance</h3>
 <div class="col">
-<p>Research Question 1 (RQ1) mandates that every perturbation injection must execute within a strict budget of <strong>&lt; 100 ms</strong>, ensuring environmental stress introduces zero artificial scheduling skew into test runs. Component 1 systematically logs high-precision microsecond timestamps for every operation:</p>
+<p>Research Question 1 (RQ1) mandates that every perturbation injection must execute within a strict budget of <strong>&lt; 100 ms</strong>, as a target. The table below holds early estimates that the later live measurements (<code>results/overhead_report.json</code>) did not confirm:</p>
 </div>
 
 <div class="scroll">
@@ -1216,7 +1220,7 @@ python "env testing/server.py"
         <strong>FR-C1-01 to FR-C1-04:</strong> 4-pillar low-level OS perturbation (Network, Hardware, Interruption, Context).<br>
         <strong>FR-C1-05:</strong> Semantic step hooks (MID_TRANSACTION, CHECKOUT_SUBMIT) + Adaptive Signal Escalation.<br>
         <strong>FR-C1-06 &amp; FR-C1-07:</strong> High-precision microsecond telemetry logging &amp; live app response monitoring.<br>
-        <strong>FR-C1-08:</strong> Strict execution budget (&lt; 100 ms RQ1 SLA, verified 24.6 ms mean latency).
+        <strong>FR-C1-08:</strong> C1 measures its own overhead. Met on 27 December 2026 with the corrected monitor pacing (8.0% sampling duty in the worst round, limit 10%); earlier runs on 26 and 27 December did not meet it (16.6% and 12.0%).
       </td>
     </tr>
     <tr>

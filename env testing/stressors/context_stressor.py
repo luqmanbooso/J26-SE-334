@@ -1,7 +1,7 @@
 import re
 import time
 from typing import Dict, Any, Optional, Set
-from core.base import BaseStressor
+from core.base import BaseStressor, injection
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 
@@ -14,6 +14,44 @@ class ContextStressor(BaseStressor):
         super().__init__(adb, logger, category="ENVIRONMENT_CONTEXT")
         self._original_device_locale: Optional[str] = None
         self._app_locale_packages: Set[str] = set()
+        # A physical phone is somebody's own: revert() puts back what it had before C1 changed it.
+        # Emulators keep the fixed nominal reset, so every experiment starts from the same baseline.
+        self._originals: Dict[str, str] = {}
+
+    def _remember(self, *names: str) -> None:
+        """Saves the phone's own value of each system setting before C1 first changes it."""
+        missing = [n for n in names if n not in self._originals]
+        if not missing or not self._is_physical():
+            return
+        cmds = ["cmd uimode night" if n == "night" else f"settings get system {n}" for n in missing]
+        lines = [ln.strip() for ln in (self.adb.run_shell("; ".join(cmds)) or "").splitlines() if ln.strip()]
+        if len(lines) == len(missing):
+            self._originals.update({n: ln.split(":", 1)[-1].strip() for n, ln in zip(missing, lines)})
+
+    def _restore_originals(self) -> None:
+        # Brightness before its mode: writing the level can switch automatic brightness off.
+        for name in ("user_rotation", "accelerometer_rotation", "night", "font_scale",
+                     "screen_brightness", "screen_brightness_mode"):
+            if name not in self._originals:
+                continue
+            value = self._originals[name]
+            if name == "night":
+                self.adb.run_shell(f"cmd uimode night {value}")
+            elif value == "null":
+                self.adb.run_shell(f"settings delete system {name}")
+            else:
+                self.adb.run_shell(f"settings put system {name} {value}")
+        self._ensure_font_scale(self._originals.get("font_scale", ""))
+        self._originals.clear()
+
+    def _record_setting(self, category: str, action: str, params: Dict[str, Any], output: Any, key: str) -> bool:
+        """Logs a settings change as FAILED when the device refused it."""
+        error = self.rejection(output)
+        if error:
+            self.current_state.pop(key, None)
+            params = {**params, "error": error}
+        self.logger.record(category, action, params, status="FAILED" if error else "APPLIED")
+        return error is None
 
     def apply(self, **kwargs) -> bool:
         """Applies environment context settings."""
@@ -32,7 +70,8 @@ class ContextStressor(BaseStressor):
             self.set_gps_location(lat, lon)
         return True
 
-    def set_orientation(self, mode: Any = "portrait") -> None:
+    @injection
+    def set_orientation(self, mode: Any = "portrait") -> bool:
         """Modes: 'portrait' (0), 'landscape' (1), 'reverse_landscape' (3), or ints 0, 1, 3."""
         if str(mode).strip() in ("1", "landscape"):
             rot_val = "1"
@@ -46,23 +85,30 @@ class ContextStressor(BaseStressor):
         self.current_state["orientation"] = clean_mode
         # Grant shell permission to mutate system settings on physical hardware
         self.adb.run_shell("appops set com.android.shell WRITE_SETTINGS allow")
+        self._remember("accelerometer_rotation", "user_rotation")
         self.adb.run_shell("settings put system accelerometer_rotation 0")
-        self.adb.run_shell(f"settings put system user_rotation {rot_val}")
-        self.logger.record("CONTEXT_ORIENTATION", "ORIENTATION_CHANGED", {"mode": clean_mode, "rotation_val": rot_val})
+        out = self.adb.run_shell(f"settings put system user_rotation {rot_val}")
+        return self._record_setting("CONTEXT_ORIENTATION", "ORIENTATION_CHANGED",
+                                    {"mode": clean_mode, "rotation_val": rot_val}, out, "orientation")
 
-    def set_dark_mode(self, enabled: bool = True) -> None:
+    @injection
+    def set_dark_mode(self, enabled: bool = True) -> bool:
         """Toggles Android system night mode (Dark Theme)."""
         val = "yes" if enabled else "no"
         self.current_state["dark_mode"] = enabled
-        self.adb.run_shell(f"cmd uimode night {val}")
-        self.logger.record("CONTEXT_THEME", "DARK_MODE_TOGGLED", {"dark_mode": enabled})
+        self._remember("night")
+        out = self.adb.run_shell(f"cmd uimode night {val}")
+        return self._record_setting("CONTEXT_THEME", "DARK_MODE_TOGGLED", {"dark_mode": enabled}, out, "dark_mode")
 
-    def set_font_scale(self, scale: float = 1.3) -> None:
+    @injection
+    def set_font_scale(self, scale: float = 1.3) -> bool:
         """Sets system accessibility font scale to test dynamic layout collisions and truncation."""
         self.current_state["font_scale"] = scale
-        self.adb.run_shell(f"settings put system font_scale {scale}")
-        self.logger.record("CONTEXT_DISPLAY", "FONT_SCALE_CHANGED", {"font_scale": scale})
+        self._remember("font_scale")
+        out = self.adb.run_shell(f"settings put system font_scale {scale}")
+        return self._record_setting("CONTEXT_DISPLAY", "FONT_SCALE_CHANGED", {"font_scale": scale}, out, "font_scale")
 
+    @injection
     def set_locale(self, locale: str = "ar-EG", package_name: Optional[str] = None) -> bool:
         """Switches language/region to a BCP 47 tag (e.g. 'ar-EG' for RTL, 'de-DE' for long strings).
 
@@ -134,38 +180,48 @@ class ContextStressor(BaseStressor):
         self._app_locale_packages.clear()
         self.current_state.pop("locale", None)
 
-    def set_brightness(self, level: int = 20) -> None:
+    @injection
+    def set_brightness(self, level: int = 20) -> bool:
         """Sets display brightness (0-255) via ADB settings."""
         clamped = max(0, min(255, int(level)))
         self.current_state["brightness"] = clamped
         self.adb.run_shell("appops set com.android.shell WRITE_SETTINGS allow")
+        self._remember("screen_brightness", "screen_brightness_mode")
         self.adb.run_shell("settings put system screen_brightness_mode 0")
-        self.adb.run_shell(f"settings put system screen_brightness {clamped}")
-        self.logger.record("CONTEXT_DISPLAY", "BRIGHTNESS_CHANGED", {"brightness": clamped})
+        out = self.adb.run_shell(f"settings put system screen_brightness {clamped}")
+        return self._record_setting("CONTEXT_DISPLAY", "BRIGHTNESS_CHANGED", {"brightness": clamped}, out, "brightness")
 
-    def set_gps_location(self, latitude: float, longitude: float) -> None:
-        """Sets mock GPS coordinates on emulator via geo fix (gracefully skipped on non-rooted USB hardware)."""
-        self.current_state["gps"] = {"lat": latitude, "lon": longitude}
+    @injection
+    def set_gps_location(self, latitude: float, longitude: float) -> bool:
+        """Sets mock GPS coordinates on an emulator via geo fix. A phone needs a mock-location app, so
+        there it is recorded as FAILED and returns False."""
         is_emu = bool(self.adb.device_id and ADBClient.is_emulator_serial(self.adb.device_id))
         meta = {"lat": latitude, "lon": longitude}
         if is_emu or self.adb.is_simulated:
+            self.current_state["gps"] = {"lat": latitude, "lon": longitude}
             self.adb.run_emulator_cmd(f"geo fix {longitude} {latitude}")
-        else:
-            meta["physical_note"] = "emulator_geo_fix_skipped_use_mock_location_app"
-        self.logger.record("CONTEXT_LOCATION", "GPS_COORDINATES_SHIFTED", meta)
+            self.logger.record("CONTEXT_LOCATION", "GPS_COORDINATES_SHIFTED", meta)
+            return True
+        meta["error"] = "GPS spoofing needs an emulator; a phone requires a mock-location app"
+        self.logger.record("CONTEXT_LOCATION", "GPS_COORDINATES_SHIFTED", meta, status="FAILED")
+        return False
 
+    @injection
     def revert(self) -> bool:
-        """Restores context settings back to standard system defaults."""
+        """Restores a phone's own settings, or the standard defaults on an emulator."""
         self.adb.run_shell("appops set com.android.shell WRITE_SETTINGS allow")
         # Locale first: changing it rewrites the configuration and could undo the font reset below.
         self.revert_locale()
-        self.adb.run_shell("settings put system user_rotation 0")
-        self.adb.run_shell("settings put system accelerometer_rotation 1")
-        self.adb.run_shell("cmd uimode night no")
-        self.adb.run_shell("settings put system font_scale 1.0")
-        self.adb.run_shell("settings put system screen_brightness_mode 1")
-        self.adb.run_shell("settings put system screen_brightness 128")
-        self._ensure_font_scale("1.0")
+        if self._is_physical():
+            self._restore_originals()
+        else:
+            self.adb.run_shell("settings put system user_rotation 0")
+            self.adb.run_shell("settings put system accelerometer_rotation 1")
+            self.adb.run_shell("cmd uimode night no")
+            self.adb.run_shell("settings put system font_scale 1.0")
+            self.adb.run_shell("settings put system screen_brightness_mode 1")
+            self.adb.run_shell("settings put system screen_brightness 128")
+            self._ensure_font_scale("1.0")
         self.is_active = False
         self.current_state.clear()
         self.logger.record("CONTEXT", "CONTEXT_RESET_DEFAULTS", {})

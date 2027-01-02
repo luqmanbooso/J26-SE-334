@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 import pytest
 from fastapi.testclient import TestClient
 
@@ -130,10 +131,11 @@ def test_reset_perturbations():
     assert data["status"] == "RESET_NOMINAL"
 
 def test_attribution_correlation():
+    client.post("/api/stressor/network/latency", json={"latency_ms": 900})
     payload = {
         "failures": [
             {
-                "timestamp": "2026-10-10 22:30:15",
+                "timestamp": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() + 1)),
                 "component": "com.target.checkout.PaymentGateway",
                 "error": "SocketTimeoutException: Connection timed out",
                 "type": "TIMEOUT"
@@ -144,7 +146,8 @@ def test_attribution_correlation():
     assert response.status_code == 200
     data = response.json()
     assert "attributions" in data
-    assert data["attributed_failures_count"] >= 1
+    assert data["attributed_failures_count"] == 1
+    assert data["attributions"][0]["primary_trigger"] == "LATENCY_INJECTED"
 
 # =============================================================================
 # 3. HARDWARE RESOURCE STARVATION (PILLAR 1) TESTS
@@ -390,25 +393,30 @@ interruptionFreq: 0
     assert data["profile"]["name"] == "Automated Test Scenario"
 
 # =============================================================================
-# 9. THEMIS GROUND-TRUTH BENCHMARK TESTS
+# 9. STRESS SCENARIO TESTS
 # =============================================================================
 
-def test_themis_benchmarks_catalog():
-    response = client.get("/api/themis/benchmarks")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["count"] > 0
-    assert len(data["benchmarks"]) > 0
+def test_stress_scenarios_catalog():
+    data = client.get("/api/scenarios").json()
+    assert data["count"] == len(data["benchmarks"]) > 0
+    assert "not recorded results" in data["provenance"]
+    # Results may only come from a run, never from the catalog.
+    for scenario in data["benchmarks"]:
+        assert not {"attribution_score", "reproduction_rate", "failure_log"} & set(scenario)
 
 @requires_quiet_device
-def test_themis_reproduce_bug():
-    response = client.post("/api/themis/reproduce/THEMIS-ANKI-01")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["status"] == "REPRODUCED"
-    assert data["bug_id"] == "THEMIS-ANKI-01"
-    assert data["attribution_score"] >= 0.90
-    assert data["rq1_latency_pass"] is True
+def test_every_scenario_runs_and_claims_nothing_without_a_device():
+    for scenario in client.get("/api/scenarios").json()["benchmarks"]:
+        response = client.post(f"/api/scenarios/{scenario['id']}/run")
+        assert response.status_code == 200, scenario["id"]
+        data = response.json()
+        assert data["status"] == "SIMULATED"
+        assert data["observed_failures"] == [] and data["attribution"] is None
+
+@requires_quiet_device
+def test_old_themis_routes_still_answer():
+    assert client.get("/api/themis/benchmarks").status_code == 200
+    assert client.post("/api/themis/reproduce/THEMIS-ANKI-01").json()["bug_id"] == "SCN-ANKI-01"
 
 def test_themis_reproduce_nonexistent_bug():
     response = client.post("/api/themis/reproduce/THEMIS-FAKE-999")
@@ -438,13 +446,27 @@ def test_scheduler_evaluate_signals():
 # 11. AUDIT & ACADEMIC REPORT TESTS
 # =============================================================================
 
-def test_academic_audit_report():
-    response = client.get("/api/audit/report")
-    assert response.status_code == 200
-    data = response.json()
+@requires_quiet_device
+def test_audit_report_gives_no_latency_verdict_without_a_device():
+    client.post("/api/stressor/context/dark_mode", json={"enabled": True})
+    data = client.get("/api/audit/report").json()
     assert data["project_metadata"]["project_id"] == "J26-SE-334"
-    assert data["rq1_empirical_compliance"]["injection_latency"]["compliance_verdict"] is True
-    assert data["rq1_empirical_compliance"]["host_overhead"]["compliance_verdict"] is True
+    assert data["target_environment"]["adb_status"] == "SIMULATED"
+    latency = data["rq1_empirical_compliance"]["injection_latency"]
+    assert latency["compliance_verdict"] is None and latency["mean_ms"] is None
+
+def test_audit_report_uses_the_logged_latencies(monkeypatch):
+    import server
+    from core.event_logger import EventLogger
+    logger = EventLogger("unused.json")
+    for ms in (50.0, 350.0):
+        logger.record("SYSTEM_CPU", "CPU_LOAD_INJECTED", {"target_cpu_pct": 50}, injection_latency_ms=ms)
+    monkeypatch.setattr(server.orchestrator, "logger", logger)
+    monkeypatch.setattr(server.orchestrator.adb, "get_device_info", lambda: {
+        "device_id": "emulator-5554", "is_simulated": False, "target_model": "Test", "state": {}})
+    latency = client.get("/api/audit/report").json()["rq1_empirical_compliance"]["injection_latency"]
+    assert latency["mean_ms"] == 200.0 and latency["max_ms"] == 350.0 and latency["sample_count"] == 2
+    assert latency["compliance_verdict"] is False
 
 def test_attribution_report():
     response = client.get("/api/attribution/report")
@@ -453,12 +475,12 @@ def test_attribution_report():
     assert "attributions" in data
     assert "total_failures_analyzed" in data
 
-def test_execution_history():
-    response = client.get("/api/executions/history")
-    assert response.status_code == 200
-    data = response.json()
-    assert "runs" in data
-    assert isinstance(data["runs"], list)
+def test_execution_history_reports_logged_events_only():
+    client.post("/api/perturbation/apply", json={"name": "History Probe", "cpuStress": 20})
+    data = client.get("/api/executions/history").json()
+    run = data["runs"][-1]
+    assert run["profile"] == "History Probe" and run["status"] == "APPLIED"
+    assert "duration" not in run and all(x["status"] != "HEALED" for x in data["runs"])
 
 def test_research_benchmark_data():
     response = client.get("/api/research/benchmark_data")
@@ -600,7 +622,7 @@ def test_wilcoxon_signed_rank_separates_pairs():
     assert wilcoxon_signed_rank(before, after) < 0.02
 
 
-def test_brightness_timeline_and_full_themis_endpoints():
+def test_brightness_timeline_and_full_scenario_list():
     b_resp = client.post("/api/stressor/context/brightness", json={"level": 18})
     assert b_resp.status_code == 200
     assert b_resp.json()["brightness"] == 18
@@ -612,11 +634,10 @@ def test_brightness_timeline_and_full_themis_endpoints():
     assert tl_resp.json()["status"] == "TIMELINE_COMPLETED"
     assert tl_resp.json()["steps_executed"] >= 3
 
-    thm_resp = client.get("/api/themis/benchmarks?full=true")
-    assert thm_resp.status_code == 200
-    thm_data = thm_resp.json()
-    assert thm_data["count"] == 52
-    assert thm_data["fdroid_corpus_count"] == 25
+    scn_data = client.get("/api/scenarios?full=true").json()
+    pairs = {(b["package"], b["bug_type"]) for b in scn_data["benchmarks"]}
+    assert scn_data["count"] == len(pairs)      # no scenario is counted twice
+    assert scn_data["fdroid_corpus_count"] == 25
 
     from core.benchmark_catalog import paired_t_test
     t_stat, p_val = paired_t_test([60.0, 62.0, 64.0, 63.0], [180.0, 195.0, 210.0, 200.0])

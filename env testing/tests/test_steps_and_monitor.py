@@ -209,6 +209,25 @@ def test_monitor_backs_off_when_sampling_is_slow(orch, monkeypatch):
     assert state["sample_count"] <= 3   # not 20+ as an unguarded 0.05 s loop would give
 
 
+def test_first_wait_is_seeded_from_priming_sample_cost(orch, monkeypatch):
+    """FR-C1-08 guard is proactive: a slow priming sample stretches the *first* wait too, so the
+    first real sample cannot break the 10% duty cap (seen live on a loaded host: 16.6%)."""
+    monkeypatch.setattr(PerturbationOrchestrator, "MIN_MONITOR_INTERVAL_SEC", 0.05)
+    _fake_device(orch)
+    fast = orch.adb.run_shell
+
+    def slow(cmd, *a, **k):
+        time.sleep(0.05)
+        return fast(cmd, *a, **k)
+    orch.adb.run_shell = slow
+    t_start = time.time()
+    orch.start_app_monitor("com.example", interval_sec=0.05)
+    assert orch._monitor_cfg["prime_cost_ms"] >= 45
+    time.sleep(0.3)   # an unseeded loop would have taken its first sample at ~0.05 s
+    state = orch.stop_app_monitor()
+    assert state["sample_count"] == 0, f"first sample after {time.time() - t_start:.2f}s broke the duty cap"
+
+
 def test_locale_revert_reapplies_font_scale_clobbered_by_config_push(orch):
     """Android 16 race: a locale change can push a stale fontScale back into settings."""
     state = {"font": "1.3", "locale": "ar-EG", "clobber": True}

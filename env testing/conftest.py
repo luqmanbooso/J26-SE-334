@@ -10,6 +10,9 @@ drop any ``core`` package that was resolved from somewhere else.
 """
 import os
 import sys
+import tempfile
+
+import pytest
 
 ENV_TESTING_DIR = os.path.dirname(os.path.abspath(__file__))
 ROOT_DIR = os.path.dirname(ENV_TESTING_DIR)
@@ -32,3 +35,12 @@ _core_file = getattr(_core, "__file__", None) or ""
 if _core is not None and not _norm(_core_file).startswith(_norm(ENV_TESTING_DIR)):
     for _name in [m for m in sys.modules if m == "core" or m.startswith("core.")]:
         del sys.modules[_name]
+
+# server.py creates its orchestrator at import time: keep its log and reports out of the repository.
+os.environ["HEART_C1_DATA_DIR"] = tempfile.mkdtemp(prefix="heart_c1_tests_")
+
+
+@pytest.fixture(autouse=True)
+def _run_in_temp_dir(tmp_path, monkeypatch):
+    """Relative output paths (event logs, attribution reports) land in the test's own directory."""
+    monkeypatch.chdir(tmp_path)

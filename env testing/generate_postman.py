@@ -30,8 +30,8 @@ def create_postman_files():
                 "enabled": True
             },
             {
-                "key": "themisBugId",
-                "value": "THEMIS-ANKI-01",
+                "key": "scenarioId",
+                "value": "SCN-ANKI-01",
                 "type": "default",
                 "enabled": True
             },
@@ -578,18 +578,18 @@ pm.test("Schema is valid AST", function () {
             ]
         },
 
-        # --- Folder 9: Themis Ground-Truth Benchmark Suite ---
+        # --- Folder 9: Stress scenarios ---
         {
-            "name": "09. Themis Ground-Truth Suite",
-            "description": "Endpoints to retrieve ACM/IEEE FSE ground-truth benchmark bugs and trigger deterministic 100% crash reproduction.",
+            "name": "09. Stress Scenarios",
+            "description": "C1 stress scenarios: hypotheses that are run on the attached device and report the failures really observed.",
             "item": [
                 req_item(
-                    "List Ground-Truth Themis Benchmarks",
+                    "List Stress Scenarios",
                     "GET",
-                    "/api/themis/benchmarks",
-                    description="Returns catalog of 52 empirical Android bugs with trigger conditions and attribution metrics.",
+                    "/api/scenarios",
+                    description="Returns the runnable scenarios (add ?full=true for every app/stressor pair).",
                     test_script=std_200 + """
-pm.test("Contains benchmarks array", function () {
+pm.test("Contains scenarios", function () {
     var data = pm.response.json();
     pm.expect(data.benchmarks).to.be.an("array");
     pm.expect(data.count).to.be.above(0);
@@ -597,16 +597,16 @@ pm.test("Contains benchmarks array", function () {
 """
                 ),
                 req_item(
-                    "Reproduce Ground-Truth Bug Deterministically",
+                    "Run Stress Scenario",
                     "POST",
-                    "/api/themis/reproduce/{{themisBugId}}",
-                    description="Executes targeted stress hook (e.g. SQLite battery lock or socket timeout) and validates attribution score.",
-                    test_script=rq1_check + """
-pm.test("Bug successfully reproduced with attribution > 90%", function () {
+                    "/api/scenarios/{{scenarioId}}/run",
+                    description="Applies the scenario's stressors, explores the app with a seeded Monkey (about 1 minute) and returns what was observed.",
+                    test_script=std_200.replace("below(500)", "below(120000)").replace("< 500ms", "< 2 min") + """
+pm.test("Reports an observed outcome", function () {
     var data = pm.response.json();
-    pm.expect(data.status).to.eql("REPRODUCED");
-    pm.expect(data.bug_id).to.eql(pm.environment.get("themisBugId"));
-    pm.expect(data.attribution_score).to.be.above(0.90);
+    pm.expect(data.bug_id).to.eql(pm.environment.get("scenarioId"));
+    pm.expect(data.status).to.be.oneOf(["FAILURE_OBSERVED", "NO_FAILURE_OBSERVED", "APP_NOT_INSTALLED", "SIMULATED"]);
+    if (data.status === "FAILURE_OBSERVED") { pm.expect(data.observed_failures.length).to.be.above(0); }
 });
 """
                 )
@@ -660,13 +660,13 @@ pm.test("Signals evaluated", function () {
                     "Generate Comprehensive Academic Audit Report",
                     "GET",
                     "/api/audit/report",
-                    description="Generates complete compliance report verifying injection latency < 100ms and host resource overhead < 15%.",
+                    description="Compares measured injection latency (< 100 ms) and host overhead (< 15%) with their targets; verdicts are null when nothing was measured.",
                     test_script=std_200 + """
-pm.test("Contains project metadata and compliance verdict", function () {
+pm.test("Contains project metadata and measured compliance", function () {
     var data = pm.response.json();
     pm.expect(data.project_metadata.project_id).to.eql("J26-SE-334");
-    pm.expect(data.rq1_empirical_compliance.injection_latency.compliance_verdict).to.eql(true);
-    pm.expect(data.rq1_empirical_compliance.host_overhead.compliance_verdict).to.eql(true);
+    pm.expect(data.rq1_empirical_compliance.injection_latency).to.have.property("compliance_verdict");
+    pm.expect(data.rq1_empirical_compliance.host_overhead).to.have.property("compliance_verdict");
 });
 """
                 ),
@@ -681,7 +681,7 @@ pm.test("Contains project metadata and compliance verdict", function () {
                     "Get Historical Test Execution Runs",
                     "GET",
                     "/api/executions/history",
-                    description="Returns list of recorded test execution runs and healing verdicts.",
+                    description="Returns the profile applications, installs and launches logged in this session.",
                     test_script=std_200 + """
 pm.test("Contains runs list", function () {
     var data = pm.response.json();
@@ -768,7 +768,7 @@ pm.test("Contains users array", function () {
         "info": {
             "_postman_id": "heart-engine-postman-suite-v1",
             "name": "HEART - Environmental Perturbation Engine REST API",
-            "description": "Comprehensive Postman Test Collection for HEART (Context-Aware Environmental Perturbation Engine). Covers multi-factor fault injection, ADB device bridge, hardware starvation, network chaos, OS interruptions, declarative YAML scenarios, Themis ground-truth benchmarks, and RQ1 latency validation.",
+            "description": "Comprehensive Postman Test Collection for HEART (Context-Aware Environmental Perturbation Engine). Covers multi-factor fault injection, ADB device bridge, hardware starvation, network chaos, OS interruptions, declarative YAML scenarios, stress scenarios, and RQ1 latency validation.",
             "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
         },
         "item": folders

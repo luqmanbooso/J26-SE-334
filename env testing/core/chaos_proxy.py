@@ -24,6 +24,7 @@ class LocalChaosProxy:
         self.bandwidth_kbps: int = 0
         self.loss_pct: int = 0
         self.dns_failure: bool = False
+        self._rng = random.Random()
 
         self._lock = threading.Lock()
         self._running = False
@@ -36,8 +37,13 @@ class LocalChaosProxy:
         bandwidth_kbps: Optional[int] = None,
         loss_pct: Optional[int] = None,
         dns_failure: Optional[bool] = None,
+        seed: Optional[int] = None,
     ) -> None:
+        """Updates the active faults. `seed` restarts the packet-loss sequence, so the n-th request
+        of a repeated run meets the same fate (NFR-03)."""
         with self._lock:
+            if seed is not None:
+                self._rng = random.Random(seed)
             if latency_ms is not None:
                 self.latency_ms = max(0, int(latency_ms))
             if bandwidth_kbps is not None:
@@ -50,6 +56,10 @@ class LocalChaosProxy:
     def _snapshot(self):
         with self._lock:
             return self.latency_ms, self.bandwidth_kbps, self.loss_pct, self.dns_failure
+
+    def _should_drop(self, loss_pct: int) -> bool:
+        with self._lock:
+            return loss_pct > 0 and (self._rng.random() * 100.0) < loss_pct
 
     @property
     def is_running(self) -> bool:
@@ -167,7 +177,7 @@ class LocalChaosProxy:
                 self._send_error(client, "502 Bad Gateway", "HEART Chaos Proxy: simulated DNS failure")
                 return
 
-            if loss_pct > 0 and (random.random() * 100.0) < loss_pct:
+            if self._should_drop(loss_pct):
                 self._send_error(client, "503 Service Unavailable", "HEART Chaos Proxy: simulated packet drop")
                 return
 

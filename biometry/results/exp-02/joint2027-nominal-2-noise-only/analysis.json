@@ -1,0 +1,28 @@
+{
+  "experiment": "EXP-02 coupling ablation",
+  "session": "joint2027-nominal-2-noise-only",
+  "stressor": "none (nominal device)",
+  "package": "com.google.android.dialer",
+  "device": "emulator-5554",
+  "seed": 2026,
+  "arms": {
+    "noise-only": {
+      "actions": 60,
+      "mean_stress": 0.0,
+      "final_stress": 0.0,
+      "miss_rate": 0.0,
+      "mean_error_px": 42.4,
+      "stalls": 1,
+      "rage_bursts": 1,
+      "rage_extra_taps": 1,
+      "hesitations": 1,
+      "mean_ui_delay_ms": 48.6,
+      "contended": 28,
+      "fixed_stress": 0.0,
+      "c1_governing_profile": null,
+      "c1_events_during_arm": [],
+      "c1_resets_during_arm": 0
+    }
+  },
+  "comparison": {}
+}

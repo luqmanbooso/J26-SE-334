@@ -1,7 +1,7 @@
 import asyncio
 import inspect
 import time
-import threading
+from concurrent.futures import ThreadPoolExecutor
 from typing import Callable, Dict, List, Any, Optional
 
 
@@ -55,9 +55,12 @@ class PerturbationScheduler:
         """Fires the hooks registered for a step and reports each one's outcome and dispatch time."""
         step_key = semantic_step.upper()
         report: List[Dict[str, Any]] = []
-        for hook in self.stage_hooks.get(step_key, []):
-            if hook["delay"] > 0:
-                time.sleep(hook["delay"])
+        step_start = time.perf_counter()
+        # Delays count from the start of the step, not from the end of the previous hook.
+        for hook in sorted(self.stage_hooks.get(step_key, []), key=lambda h: h["delay"]):
+            remaining = hook["delay"] - (time.perf_counter() - step_start)
+            if remaining > 0:
+                time.sleep(remaining)
             fn = hook["action"]
             params = dict(hook["params"])
             if context and _accepts_context(fn):
@@ -140,10 +143,10 @@ class PerturbationScheduler:
             if callable(fn):
                 try:
                     if asyncio.iscoroutinefunction(fn):
-                        await fn(**params)
+                        result = await fn(**params)
                     else:
-                        await asyncio.to_thread(fn, **params)
-                    status = "APPLIED"
+                        result = await asyncio.to_thread(fn, **params)
+                    status = "APPLIED" if result is not False else "FAILED"
                 except Exception as exc:
                     status = f"ERROR: {exc}"
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -168,21 +171,16 @@ class PerturbationScheduler:
         """Runs an asyncio timeline cleanly from synchronous callers."""
         try:
             asyncio.get_running_loop()
-            result_box: Dict[str, List[Dict[str, Any]]] = {}
-
-            def _runner():
-                result_box["res"] = asyncio.run(
-                    self.schedule_timeline(timeline, action_registry=action_registry, context=context)
-                )
-
-            t = threading.Thread(target=_runner, daemon=True)
-            t.start()
-            t.join(timeout=30.0)
-            return result_box.get("res", [])
         except RuntimeError:
             return asyncio.run(
                 self.schedule_timeline(timeline, action_registry=action_registry, context=context)
             )
+
+        # Called from inside an event loop: run on a separate thread and wait for the whole
+        # timeline. (A 30 s cap here used to return [] for longer timelines that were still running.)
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            return pool.submit(asyncio.run, self.schedule_timeline(
+                timeline, action_registry=action_registry, context=context)).result()
 
     def evaluate_performance_signals(
         self,
