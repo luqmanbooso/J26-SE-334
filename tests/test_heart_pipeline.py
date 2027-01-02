@@ -99,13 +99,14 @@ def test_the_journey_of_a_run_can_be_walked_again_with_the_same_fault(orchestrat
     journey = json.loads(open(run["failures"][0]["c4"]["journey_file"], encoding="utf-8").read())
     again = PerturbationOrchestrator(log_path=str(tmp_path / "again.json"), force_simulation=True)
     fresh = practice(BUTTONS, APP, sleep=lambda s: None)
-    lines = []
+    lines, in_effect, tap_it = [], [], fresh.tap
+    monkeypatch.setattr(fresh, "tap", lambda target: in_effect.append(
+        sum(e["action"] == "LATENCY_INJECTED" for e in again.logger.events)) or tap_it(target))
     walked = walk_journey(fresh, again, journey, APP, _Oracle(None, again, APP, None, "r", lines.append), lines.append)
     assert walked == {"targets_found": 2, "taps": 2}
     latency = [e for e in again.logger.events if e["action"] == "LATENCY_INJECTED" and e["parameters"]["latency_ms"]]
     assert [e["parameters"]["latency_ms"] for e in latency] == [1850]
-    first, second = fresh.controller.timeline.records
-    assert first.completed_epoch_ms <= latency[0]["epoch_ms"] <= second.completed_epoch_ms    # armed on step 1
+    assert in_effect == [0, 1]      # switched on between the two taps, as in the first run
 
 
 def test_without_a_model_the_journey_is_still_written(orchestrator, session, tmp_path, monkeypatch):
@@ -150,9 +151,11 @@ def test_a_failure_nothing_can_explain_gets_no_hint(orchestrator, session, tmp_p
     tap(session)
     at = after_last(session)
     [failure] = run_with(orchestrator, session, tmp_path, monkeypatch,
-                         [crash(at, "java.lang.IndexOutOfBoundsException")], llm=RecordedSteps())["failures"]
+                         [crash(at)], llm=RecordedSteps())["failures"]
+    # A socket timeout, and no network fault in the log: C4's own rules would still guess "network".
     assert failure["attribution"]["attribution_basis"] == "none"
-    assert json.loads(open(failure["trace_file"], encoding="utf-8").read())["failure"]["perturbation_hints"] == []
+    journey = json.loads(open(failure["c4"]["journey_file"], encoding="utf-8").read())
+    assert journey["seed"]["perturbation_hints"] == []
 
 
 def test_a_crash_both_c1_and_c2_saw_is_one_failure(orchestrator, session):

@@ -123,6 +123,8 @@ J26-SE-334/
 ├── start_c1_demo_recording.bat # Automated 1-click launcher for AVD + Backend + Studio
 ├── run_heart_desktop_exe.bat   # Windows executable standalone runner
 │
+├── heart_pipeline/             # All four components as one run (python -m heart_pipeline)
+│
 ├── env testing/                # Component 1 Backend Engine
 │   ├── server.py               # FastAPI REST microservice (Port 8001)
 │   ├── orchestrator.py         # Multi-factor perturbation orchestrator
@@ -185,7 +187,8 @@ python -m venv venv
 
 # Install core dependencies
 pip install --upgrade pip
-pip install -r requirements.txt   # Or install custom-tkinter, fastapi, uvicorn, pillow, pyyaml
+pip install -r "env testing/requirements.txt" -r biometry/requirements.txt -r vision_oracle/requirements.txt
+pip install -e component4 customtkinter pillow pyyaml psutil pytest pandas matplotlib httpx
 ```
 
 ---
@@ -222,6 +225,28 @@ python -m vision_oracle.server
 ```
 - **Service URL**: `http://127.0.0.1:8003`
 - **Health Check**: `http://127.0.0.1:8003/health/live`
+
+---
+
+### 5. Run all four components
+
+`heart_pipeline` is the whole framework as one command. The desktop app's **Run E2E Pipeline** ends with the same hand-over and writes the same report.
+
+```powershell
+pip install -e component4                                   # once
+python -m heart_pipeline --package com.example.app          # phone or emulator attached, app installed
+python -m heart_pipeline --package com.example.app --execute --heal   # also run C4's tests (needs Appium)
+python -m heart_pipeline --package com.example.app --journey results/runs/<run>/c4/f1/<name>.json  # walk a failure again
+python -m heart_pipeline --package com.example.app --practice         # no phone: computes, sends nothing
+```
+
+1. **C1** holds one profile after the other (`--profiles`, file names in `env testing/profiles`), then the healthy phone.
+2. **C2** taps under each of them as the chosen persona.
+3. **C3** judges the screen after every tap, and stores which of C1's events were in effect. Without the model (`scripts/download_base_model.py` and the LoRA adapter) screens are reported as not judged, never as clean. `--no-c3` skips it.
+4. **C1** reads the app's crashes and ANRs from the device log and names the perturbation that can have caused each failure, or none.
+5. **C4** turns every distinct failure into a journey and a test with the local `qwen3:8b` (Ollama). Without it only the journey is written.
+
+Each run has a folder in `results/runs/` with `heart_run.html` (start here), `heart_run.json`, the event log, the traces and C4's output.
 
 ---
 
@@ -297,12 +322,17 @@ Single stressors have their own routes under `/api/stressor/` (`hardware/cpu`, `
 - **Response**: one attribution per failure with `primary_trigger`, `confidence`, `compound_stress_factors` and `attribution_basis`:
   - `causality_window`: a matching stressor was injected in the 3.5 s before the failure.
   - `active_stressor`: a matching stressor injected earlier was still switched on (confidence × 0.9).
+  - `latent_lifecycle`: an earlier rotation or return to the app that can fit the exception, longer ago than the window.
   - `session_fallback`: no temporal evidence; the most relevant stressor in the session (post-hoc exports with unaligned clocks).
+- Each attribution also has the `trigger_event_id` and `trigger_parameters` of the event it names.
+- `GET /api/perturbation/in_effect?at_epoch_ms=...` gives the ids of the events in effect at a time (default now). C2 attaches them to what it sends C3 (`run_live_adaptive.py --c1-url`).
 
 ### 5. Named Test Steps (for the C2/C4 test runner)
 - `POST /api/scheduler/arm` with `{"profile": {...}}`: timeline entries tagged `step: IMMEDIATE` run now; every other step waits.
 - `POST /api/scheduler/trigger_step` with `{"step": "MID_TRANSACTION", "context": {...}}`: fires that step's armed actions
   (`source: armed_profile`); unarmed steps fall back to the built-in demo presets (`source: builtin_preset`).
+- `POST /api/journeys/arm` with `{"journey": <c4.journey/1>, "package_name": "..."}` arms the journey's hints as steps
+  `STEP_<index>`; the answer lists what was armed and what C1 cannot repeat.
 - `GET /api/scheduler/armed` lists armed steps. `POST /api/perturbation/reset` disarms them.
 
 ### 6. App Response Monitor
@@ -319,13 +349,13 @@ Single stressors have their own routes under `/api/stressor/` (`hardware/cpu`, `
 
 The project enforces quality and test validation through GitHub Actions:
 - **Linting & Syntax**: `flake8` audit and `py_compile` across all Python entry points.
-- **Unit & Integration Tests**: 128 automated C1 tests (`env testing/tests/`) covering the FastAPI routes, network chaos injection, asyncio timeline scheduling, brightness/context stressors, relational telemetry persistence, and failure attribution algorithms, plus 18 shared ADB unit tests (`tests/test_common_adb.py`).
+- **Unit & Integration Tests**: the suites of all four components (`env testing/tests`, `biometry/tests`, `vision_oracle/tests`, `component4/tests`) and the tests across them in `tests/`, of which `tests/test_heart_pipeline.py` covers every hand-over of the whole chain.
 - **RQ1 Empirical Verification**: Validates statistical significance of non-crash defect discovery under compound environmental chaos.
 
 Run tests locally:
 ```powershell
-pytest "env testing" -v
-pytest tests/ -v
+pytest                              # everything, from the repository root
+pytest tests/test_heart_pipeline.py # only the chain C1 -> C2 -> C3 -> C1 -> C4
 ```
 
 ---

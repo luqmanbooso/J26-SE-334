@@ -39,7 +39,8 @@ C1 and C2 create the conditions and input that expose failures, C3 judges what
 is on screen, and C4 turns real failures into regression tests and keeps them
 working as the UI changes. C4 uses production telemetry and C3 verdicts; the
 explicit `--no-c3` mode is reserved for offline tests and ablation runs. C4
-exports a journey seed for C1 and C2 as an export contract (the dotted arrow).
+exports a journey seed for C1 and C2 (the dotted arrow), which
+`python -m heart_pipeline --journey` walks again on a device.
 
 ## How C4 works
 
@@ -100,8 +101,7 @@ python -m c4 journeys --schema
 ```
 
 The command writes one deterministic `JourneyDocument` per failure plus
-`journeys_index.json`. Seeds are an export contract for C1 and C2; C4 does
-not claim that either component consumes them. See
+`journeys_index.json`. C1 and C2 consume them through `heart_pipeline`. See
 [the contract](docs/journey-seed-contract.md).
 
 To synthesize from exported journeys instead of telemetry, pass exactly one

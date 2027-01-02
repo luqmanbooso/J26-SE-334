@@ -124,17 +124,17 @@ def journey_to_document(
     if imported_seed is not None:
         seed = JourneySeed.model_validate(imported_seed)
     else:
-        # What C1 measured in the run beats a guess from the exception's name.
-        recorded = [
-            PerturbationHint.model_validate(hint)
-            for hint in journey.failure.attributes.get("perturbation_hints") or []
-        ]
+        # What C1 measured in the run beats a guess from the exception's name, also when it
+        # found no cause: then the list is there and empty.
+        recorded = journey.failure.attributes.get("perturbation_hints")
         seed = JourneySeed(
             targets=targets,
             failing_step_index=failing_step_index,
             failing_screen=failing_screen,
             exception_type=exception_type,
-            perturbation_hints=recorded or _hints(
+            perturbation_hints=[
+                PerturbationHint.model_validate(hint) for hint in recorded
+            ] if recorded is not None else _hints(
                 exception_type,
                 _failure_message(journey),
                 failing_step_index,
