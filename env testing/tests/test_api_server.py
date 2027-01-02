@@ -599,7 +599,7 @@ def test_c4_seed_handoff_endpoint_and_schema(tmp_path, monkeypatch):
     assert seed_doc["source"] == "trace"
     hints = seed_doc["seed"]["perturbation_hints"]
     assert len(hints) >= 1
-    assert set(hints[0].keys()) == {"stressor", "step_index", "reason", "basis"}
+    assert set(hints[0].keys()) == {"stressor", "step_index", "reason", "basis", "params"}
     assert hints[0]["step_index"] == 0
     assert hints[0]["basis"] == "c1_attribution"
     assert seed_doc["seed"]["targets"][0]["locator"]["text"] == "PayBtn"

@@ -90,6 +90,16 @@ class AppSession:
             self._sleep(self._settle_s)     # the last tap may only be opening a page
             return self._cycle.next()
 
+    def find(self, locator):
+        """The button a recorded locator names, or None if this page does not show it.
+        For walking a journey of C4 again: risky buttons stay out here too."""
+        with _phone_needed():
+            self._sleep(self._settle_s)
+            shown = [b for b in self._cycle.read_targets() if locator and any(
+                locator.get(key) == value for key, value in (
+                    ("text", b.text), ("content_desc", b.desc), ("resource_id", b.resource_id)) if value)]
+            return shown[0] if shown else None
+
     def tap(self, target):
         with _phone_needed():
             return self.controller.act(target.as_target())

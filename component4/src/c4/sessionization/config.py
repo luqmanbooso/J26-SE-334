@@ -14,3 +14,7 @@ class SessionizationConfig:
     keep_unknown: bool = False
     collapse_duplicates: bool = True
     min_actions_for_reproducible: int = 1
+
+
+# A recorded trace is replayed from a fresh launch, so its early steps are needed too.
+TRACE_CONFIG = SessionizationConfig(max_actions=30)

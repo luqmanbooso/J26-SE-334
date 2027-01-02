@@ -1,2 +1,4 @@
 *.safetensors filter=lfs diff=lfs merge=lfs -text
 models/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
+# Checked against a SHA-256, so Windows must not change its line ends.
+vision_oracle/notebooks/old/pp1/evidence_bundle.json -text

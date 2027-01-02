@@ -1,3 +1,4 @@
+import itertools
 import json
 import time
 from datetime import datetime
@@ -30,6 +31,7 @@ class EventLogger:
         self.events: List[Dict[str, Any]] = []
         self.latency_provider = latency_provider
         self.store = store
+        self._event_seq = itertools.count(1)
 
     def begin_action(self) -> None:
         """Marks the start of an injection operation for accurate execution timing."""
@@ -85,6 +87,7 @@ class EventLogger:
 
         entry = {
             "schema_version": EVENT_SCHEMA,
+            "event_id": f"c1-{epoch_ms}-{next(self._event_seq)}",
             "epoch_ms": epoch_ms,
             "timestamp": timestamp_iso,
             "category": category,

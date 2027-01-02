@@ -77,12 +77,14 @@ def main(argv: list[str] | None = None) -> int:
             if not args.telemetry or not args.out:
                 parser.error("journeys requires --telemetry and --out unless --schema is used")
             from c4.ingestion.loader import TelemetryIngestionService
+            from c4.sessionization.config import TRACE_CONFIG
             from c4.sessionization.service import SessionizationService
 
             events = TelemetryIngestionService().parse_file(
                 args.telemetry, EventSource(args.source)
             )
-            journeys = SessionizationService().process(events)
+            config = TRACE_CONFIG if args.source == "trace" else None
+            journeys = SessionizationService(config).process(events)
             write_journeys(journeys, args.out, load_hint_rules())
             if args.print_journeys:
                 for journey in journeys:

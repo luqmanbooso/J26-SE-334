@@ -27,7 +27,7 @@ from c4.ingestion import TelemetryIngestionService
 from c4.journeys.export import journey_to_document, load_hint_rules, load_journeys, write_journeys
 from c4.schemas import EventSource, FailureJourney
 from c4.sessionization import SessionizationService
-from c4.sessionization.config import SessionizationConfig
+from c4.sessionization.config import TRACE_CONFIG
 from c4.synthesis.qwen_client import OllamaQwenClient
 from c4.store.repository import TestRepository
 from c4.synthesis.service import SynthesisResult, SynthesisService
@@ -180,8 +180,7 @@ class C4DemoController:
                 raise ValueError(
                     f"No {source} events could be parsed ({len(report.quarantined)} records quarantined)"
                 )
-            # Scripted traces are replayed from a fresh launch, so keep their early steps.
-            config = SessionizationConfig(max_actions=30) if source == "trace" else None
+            config = TRACE_CONFIG if source == "trace" else None
             journeys = SessionizationService(config).process(report.events)
             if not journeys:
                 raise ValueError("No failure journeys found: the telemetry contains no error events")

@@ -51,6 +51,7 @@ class PerturbationHint(BaseModel):
     step_index: int
     reason: str
     basis: str = "heuristic"
+    params: dict[str, Any] = Field(default_factory=dict)
 
 
 class JourneySeed(BaseModel):
@@ -123,12 +124,17 @@ def journey_to_document(
     if imported_seed is not None:
         seed = JourneySeed.model_validate(imported_seed)
     else:
+        # What C1 measured in the run beats a guess from the exception's name.
+        recorded = [
+            PerturbationHint.model_validate(hint)
+            for hint in journey.failure.attributes.get("perturbation_hints") or []
+        ]
         seed = JourneySeed(
             targets=targets,
             failing_step_index=failing_step_index,
             failing_screen=failing_screen,
             exception_type=exception_type,
-            perturbation_hints=_hints(
+            perturbation_hints=recorded or _hints(
                 exception_type,
                 _failure_message(journey),
                 failing_step_index,

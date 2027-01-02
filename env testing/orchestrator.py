@@ -570,6 +570,64 @@ class PerturbationOrchestrator:
         ready for correlate_failures(). Empty when there were none or no device is attached."""
         return to_attribution_input(read_app_failures(self.adb, package_name, since_epoch_ms), package_name)
 
+    def event_ids_in_effect(self, at_epoch_ms: Optional[int] = None) -> List[str]:
+        """Ids of the perturbations in effect at a moment (now by default). C2 and C3 attach them to
+        an action and its screenshot, so a finding can be traced to what C1 was doing."""
+        at = int(time.time() * 1000) if at_epoch_ms is None else int(at_epoch_ms)
+        return [e["event_id"] for e in self.attribution_engine.events_in_effect(list(self.logger.events), at)
+                if e.get("event_id")]
+
+    # What a hint of a c4.journey/1 seed can name -> (timeline action, its defaults, {its parameter: the
+    # logged one}). C4's own rules name a family, C1's attribution the action it logged.
+    _HINT_ACTIONS = {
+        "NETWORK": ("latency", {"latency_ms": 1500}, {}),
+        "MEMORY": ("ram", {"pressure_pct": 85}, {}),
+        "CPU": ("cpu", {"target_pct": 90}, {}),
+        "BATTERY_THERMAL": ("thermal", {"state": "Critical"}, {}),
+        "LATENCY_INJECTED": ("latency", {}, {"latency_ms": "latency_ms"}),
+        "PACKET_LOSS_SIMULATED": ("packet_loss", {}, {"loss_pct": "loss_pct", "seed": "seed"}),
+        "DNS_RESOLUTION_FAILURE": ("dns_fail", {"enabled": True}, {}),
+        "BANDWIDTH_PROFILE_SET": ("bandwidth", {}, {"profile": "profile"}),
+        "STATE_TRANSITION": ("network_mode", {}, {"mode": "mode"}),
+        "CPU_LOAD_INJECTED": ("cpu", {}, {"target_pct": "target_cpu_pct"}),
+        "LMK_MEMORY_PRESSURE": ("ram", {}, {"pressure_pct": "ram_pct"}),
+        "DISK_IO_BOTTLENECK": ("disk_io", {}, {"duration_mb": "bytes_mb"}),
+        "BATTERY_PRESSURE": ("battery", {}, {"level": "level", "unplugged": "unplugged"}),
+        "THERMAL_THROTTLE_PROFILE": ("thermal", {}, {"state": "state"}),
+        "INCOMING_CALL_RINGING": ("call", {}, {"phone_number": "number"}),
+        "APP_BACKGROUNDED": ("background", {"duration_sec": 3.0}, {}),
+        "APP_RESUMED": ("background", {"duration_sec": 3.0}, {}),       # coming back needs leaving first
+        "ORIENTATION_CHANGED": ("orientation", {}, {"mode": "mode"}),
+        "DARK_MODE_TOGGLED": ("dark_mode", {}, {"enabled": "dark_mode"}),
+        "FONT_SCALE_CHANGED": ("font_scale", {}, {"scale": "font_scale"}),
+    }
+
+    def arm_journey(self, journey: Dict[str, Any], package_name: Optional[str] = None) -> Dict[str, Any]:
+        """Arms the perturbation hints of a c4.journey/1 document on its steps.
+
+        The test fires each one with trigger_step("STEP_<index>"). A hint C1 cannot repeat (unknown
+        name, or a logged action without the parameters it was logged with) is returned under
+        "ignored", never guessed."""
+        registry = self.get_action_registry()
+        armed, ignored = [], []
+        for hint in (journey.get("seed") or {}).get("perturbation_hints") or []:
+            stressor = str(hint.get("stressor") or "")
+            logged = hint.get("params") or {}
+            action, defaults, names = self._HINT_ACTIONS.get(stressor.upper(), (None, {}, {}))
+            params = {**defaults, **{ours: logged[theirs] for ours, theirs in names.items() if theirs in logged}}
+            if action is None or (names and not params):
+                ignored.append(stressor)
+                continue
+            if action == "background":
+                params["package_name"] = package_name
+            step = f"STEP_{int(hint.get('step_index') or 0)}"
+            self.scheduler.register_step_hook(step, registry[action], params, name=action)
+            armed.append({"step": step, "action": action, "params": params, "hint": stressor,
+                          "basis": hint.get("basis", "heuristic")})
+        self.logger.record("ORCHESTRATOR", "JOURNEY_ARMED", {
+            "journey_id": journey.get("journey_id"), "armed": armed, **({"ignored": ignored} if ignored else {})})
+        return {"armed": armed, "ignored": ignored}
+
     def correlate_failures(self, failures: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generates failure attribution report from recorded perturbation event stream."""
         report = self.attribution_engine.correlate(failures, self.logger.events)

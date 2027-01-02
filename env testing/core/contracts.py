@@ -31,6 +31,8 @@ class PerturbationEvent(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     schema_version: Literal["c1.event/1"] = EVENT_SCHEMA   # absent in logs written before 27 Dec 2026
+    event_id: Optional[str] = Field(
+        default=None, description="Names this event in C3's captures and C4's traces. Absent before 2 Jan 2027.")
     epoch_ms: int = Field(description="Host clock, milliseconds since the Unix epoch.")
     timestamp: str = Field(description="Same instant, ISO 8601 local time.")
     category: str = Field(description="Stressor family and kind, e.g. NETWORK_LATENCY, SYSTEM_CPU, APP_TELEMETRY.")
@@ -54,7 +56,9 @@ class Attribution(BaseModel):
     compound_stress_factors: List[str]
     root_cause_explanation: str
     recommended_mitigation: str
-    attribution_basis: Literal["causality_window", "active_stressor", "session_fallback", "none"]
+    attribution_basis: Literal["causality_window", "active_stressor", "latent_lifecycle", "session_fallback", "none"]
+    trigger_event_id: Optional[str] = Field(default=None, description="event_id of the blamed event.")
+    trigger_parameters: Dict[str, Any] = Field(default={}, description="Parameters the blamed event was logged with.")
 
 
 class AttributionReport(BaseModel):

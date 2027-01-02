@@ -214,6 +214,22 @@ def export_c4_handoff_seed(payload: C4SeedHandoffPayload):
     out_seed = os.path.join(RESULTS_DIR, "c1_to_c4_seed.json")
     return orchestrator.attribution_engine.export_c4_seed(report, package_name=payload.package_name, output_path=out_seed)
 
+@app.get("/api/perturbation/in_effect")
+def get_perturbations_in_effect(at_epoch_ms: Optional[int] = None):
+    """Ids of the perturbations in effect now, or at a moment. C2 sends them to C3 with each action."""
+    return {"event_ids": orchestrator.event_ids_in_effect(at_epoch_ms)}
+
+class JourneyArmPayload(BaseModel):
+    journey: Dict[str, Any]
+    package_name: Optional[str] = None
+
+@app.post("/api/journeys/arm")
+def arm_journey(payload: JourneyArmPayload):
+    """Arms the perturbation hints of a C4 journey seed on its steps (STEP_0, STEP_1, ...)."""
+    if payload.journey.get("schema_version") != "c4.journey/1":
+        raise HTTPException(status_code=422, detail="Expected a c4.journey/1 document.")
+    return orchestrator.arm_journey(payload.journey, payload.package_name)
+
 class YamlParsePayload(BaseModel):
     yaml_content: str
 

@@ -91,6 +91,7 @@ except Exception:
 # The engine of C2, one step at a time, for the end-to-end pipeline
 try:
     from engine import app_session as c2_session  # type: ignore
+    from bridge.oracle_client import observation as c2_observation  # type: ignore
 except Exception:
     c2_session = None
 
@@ -4654,6 +4655,8 @@ class HeartSimpleApp(ctk.CTk):
             applied_profile = None
             defects_found = []
             pipeline_records = []
+            verdicts = []       # (action number, C3's verdict) for the hand-over to C1 and C4
+            run_started_ms = int(time.time() * 1000)
 
             for step_idx, chosen_profile_key in enumerate(plan):
                 if not getattr(self, "_e2e_pipeline_active", False):
@@ -4744,18 +4747,11 @@ class HeartSimpleApp(ctk.CTk):
                             stress_level=stress,
                             action_started_epoch_ms=touch.started_epoch_ms,
                             action_completed_epoch_ms=touch.completed_epoch_ms,
-                            observation={
-                                # The same fields C2's OracleNotifier sends
-                                "gesture_type": touch.gesture,
-                                "final_point": dict(zip("xy", touch.sent_end)),
-                                "hit": touch.sent_hit,
-                                "repeat_taps": touch.rage_taps,
-                                "cognitive_state": touch.cognitive_state,
-                                "app_signal": touch.signal,
-                                "response_ms": touch.response_ms,
-                            },
+                            observation=c2_observation(touch),
+                            perturbation_event_ids=self.orchestrator.event_ids_in_effect(touch.started_epoch_ms),
                         )
                         v2 = v_res.get("verdict_v2", {})
+                        verdicts.append((session.actions, v2))
                         decision = v2.get("decision", "inconclusive")
                         oracle_status = decision
                         v2_meta = v2.get("metadata") or {}
@@ -4847,6 +4843,21 @@ class HeartSimpleApp(ctk.CTk):
                 session.save(run_path)
                 self._append_log(f"[PIPELINE] C2's run saved. For C4 (import as a trace): {run_path}_trace.json")
 
+            # C1 explains what failed, C4 writes a test for each failure, one report for the whole run
+            update_hud("PHASE 5/5: TESTS", "C1 attributes the failures and C4 writes a test for each...", "Phase 5/5 • C4", "#059669", "#ecfdf5")
+            run_folder = os.path.join(ROOT_DIR, "results", "runs", e2e_session_id)
+            failures_count = len(defects_found)
+            try:
+                from heart_pipeline.finish import finish as finish_heart_run
+                heart_run = finish_heart_run(
+                    orchestrator=self.orchestrator, timeline=session.controller.timeline, package=active_pkg,
+                    out_dir=run_folder, verdicts=verdicts, started_epoch_ms=run_started_ms, live=on_phone,
+                    log=self._append_log)
+                failures_count = len(heart_run["failures"])
+                self._append_log(f"[PIPELINE REPORT] All four components: {os.path.join(run_folder, 'heart_run.html')}")
+            except Exception as finish_err:
+                self._append_log(f"[PIPELINE WARN] The hand-over to C1 and C4 failed: {finish_err}")
+
             # Generate Live Pipeline Timeline Chart & JSON Artifact
             try:
                 try:
@@ -4906,7 +4917,7 @@ class HeartSimpleApp(ctk.CTk):
                 "COMPLETED ✅",
                 f"Full E2E Pipeline finished! {total_actions_run} taps under chaos. Report exported."
                 + ("" if on_phone else " Practice run, no phone."),
-                f"Tested: {total_actions_run} • Defects: {len(defects_found)}",
+                f"Tested: {total_actions_run} • Failures: {failures_count}",
                 "#059669", "#ecfdf5"
             )
 
@@ -4917,7 +4928,8 @@ class HeartSimpleApp(ctk.CTk):
                     + f"• Target Package: {active_pkg}\n"
                     f"• Faults (C1): {profiles_tested_count} profiles, {taps_per_fault} taps each\n"
                     f"• Touches (C2): {total_actions_run} taps, {misses_count} beside the button ({session.strength} effect), highest stress {peak_stress:.2f}\n"
-                    f"• Findings (C2 and C3): {len(defects_found)}\n"
+                    f"• Distinct failures (C1, C2 and C3): {failures_count}\n"
+                    f"• Report with causes (C1) and tests (C4): results/runs/{e2e_session_id}\n"
                     f"• The timeline is shown in the KPI tab."
                 )
             self.after(1200, _show_done_modal)

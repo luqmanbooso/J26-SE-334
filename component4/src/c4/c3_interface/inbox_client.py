@@ -50,9 +50,19 @@ class InboxC3Client:
         session_id: str,
         failure: NormalizedEvent,
         journey: FailureJourney | None = None,
+        *,
+        screenshot_path: str | None = None,
         **_: object,
     ) -> C3Verdict:
         self.last_error = None
+        if screenshot_path:
+            # Asked to judge the screen a test failed on. A stored verdict is about another
+            # screen, and must not block or allow a repair of this one.
+            self.last_status = "no_evidence"
+            return C3Verdict(
+                schema_version="1.0", verdict_id=f"inbox-none-{session_id}",
+                session_id=session_id, has_gui_defect=False, confidence=0.0,
+            )
         verdicts = list_inbox(self.inbox)
         if self.verdict_id:
             match = next((v for v in verdicts if v.verdict_id == self.verdict_id), None)

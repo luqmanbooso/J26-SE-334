@@ -19,6 +19,18 @@ def tk_root():
 
 
 @pytest.fixture
+def adapters(tmp_path, monkeypatch):
+    """Two adapter folders as they look on disk, without real weights: those are not in git."""
+    import vision_oracle.services.oracle_service as svc
+    for name in ("c3_v4_vision_3ep_frozen", "c3_v3_fusion_1ep"):
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "adapter_model.safetensors").write_bytes(b"")
+        (tmp_path / name / "inference_contract.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(svc, "LORA_WEIGHTS_PATH", tmp_path / "c3_v4_vision_3ep_frozen")
+    monkeypatch.setattr(svc, "_ADAPTER_OVERRIDE", None)
+
+
+@pytest.fixture
 def workspace(tk_root):
     from vision_oracle.frontend.workspace import C3Workspace
     ws = C3Workspace(tk_root, service_factory=lambda: (_ for _ in ()).throw(AssertionError("model must not load")))
@@ -71,24 +83,20 @@ def test_model_tab_reads_adapter_files(workspace):
     assert text.startswith("Adapter:") or "No adapter folder" in text
 
 
-def test_model_selector_lists_adapters_and_switches(workspace, monkeypatch):
+def test_model_selector_lists_adapters_and_switches(adapters, workspace):
     import vision_oracle.services.oracle_service as svc
     from pathlib import Path
-    monkeypatch.setattr(svc, "_ADAPTER_OVERRIDE", None)
-    assert workspace.adapter_choices, "expected at least the default adapter"
-    fusion = next((label for label in workspace.adapter_choices if label.startswith("Fusion")), None)
-    if fusion is None:
-        pytest.skip("fusion adapter not on disk")
+    assert len(workspace.adapter_choices) == 2
+    fusion = next(label for label in workspace.adapter_choices if label.startswith("Fusion"))
     workspace.choose_model(fusion)
     assert Path(svc.active_adapter()).name == "c3_v3_fusion_1ep"
     assert "c3_v3_fusion_1ep" in workspace.model_summary()
     assert "Model changed" in workspace.status.cget("text")
 
 
-def test_model_selector_refuses_while_busy(workspace, monkeypatch):
+def test_model_selector_refuses_while_busy(adapters, workspace):
     import vision_oracle.services.oracle_service as svc
-    monkeypatch.setattr(svc, "_ADAPTER_OVERRIDE", None)
-    label = next(iter(workspace.adapter_choices))
+    label = next(label for label in workspace.adapter_choices if label.startswith("Fusion"))
     workspace.busy = True
     before = svc.active_adapter()
     workspace.choose_model(label)

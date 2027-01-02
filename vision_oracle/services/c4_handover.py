@@ -193,7 +193,11 @@ def build_c4_trace_payload(
             "action": c4_action,
             "name": target or cap.action_id or f"step_{idx + 1}",
         }
-        if target:
+        locator = obs.get("locator")
+        if locator is not None:
+            # C2 says which attribute its label came from: the text, the description or the id.
+            step.update({str(key): str(value) for key, value in locator.items()})
+        elif target:
             if _RESOURCE_ID_RE.match(target):
                 step["resource_id"] = target
             else:
@@ -206,6 +210,8 @@ def build_c4_trace_payload(
             step["stress_level"] = cap.stress_level
         if gesture_type:
             step["gesture_type"] = gesture_type
+        if getattr(cap, "perturbation_event_ids", None):
+            step["perturbation_event_ids"] = list(cap.perturbation_event_ids)
         for key in _OBSERVATION_STEP_KEYS:
             if obs.get(key) is not None:
                 step[key] = obs[key]
@@ -240,6 +246,7 @@ def build_c4_trace_payload(
             "element_ref": element_ref,
             "bbox_xyxy": primary.bbox_xyxy if primary else None,
             "confidence": primary.confidence if primary else None,
+            "perturbation_event_ids": list(getattr(failing_capture, "perturbation_event_ids", None) or []),
         },
     }
     if app_pkg:
