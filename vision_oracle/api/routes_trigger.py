@@ -12,7 +12,7 @@ router = APIRouter(prefix="/api/oracle", tags=["Trigger"])
 def trigger_action_capture(payload: C2TriggerPayload):
     """
     Action-linked evidence capture trigger from Component 2 (PP1 Section 4).
-    Synchronously captures immutable screen evidence and returns capture_id and job_id in <150ms.
+    Captures the screen and a fresh hierarchy before replying, which takes seconds: C2 waits up to 10 s.
     Analysis runs asynchronously via the bounded job worker.
     """
     try:
@@ -20,6 +20,8 @@ def trigger_action_capture(payload: C2TriggerPayload):
         result = capture_svc.capture_action_evidence(
             action_id=payload.action_id,
             session_id=payload.session_id,
+            target_element_id=getattr(payload, "target_element_id", None),
+            stress_level=getattr(payload, "stress_level", None),
             device_serial=getattr(payload, "device_serial", None),
             app_package=getattr(payload, "app_package", None),
             action_started_epoch_ms=getattr(payload, "action_started_epoch_ms", None),

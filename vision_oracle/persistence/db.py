@@ -161,6 +161,18 @@ class DatabaseManager:
                     except sqlite3.OperationalError:
                         pass
                     try:
+                        conn.execute("ALTER TABLE captures ADD COLUMN previous_capture_id TEXT;")
+                    except sqlite3.OperationalError:
+                        pass
+                    try:
+                        conn.execute("ALTER TABLE captures ADD COLUMN hierarchy_dump_ms REAL;")
+                    except sqlite3.OperationalError:
+                        pass
+                    try:
+                        conn.execute("ALTER TABLE captures ADD COLUMN action_metadata_json TEXT;")
+                    except sqlite3.OperationalError:
+                        pass
+                    try:
                         conn.execute("ALTER TABLE jobs ADD COLUMN c4_delivery_status TEXT DEFAULT 'pending';")
                     except sqlite3.OperationalError:
                         pass

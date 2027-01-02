@@ -543,18 +543,30 @@ class AnalysisPipeline:
         self.model_run_id = model_run_id
 
     @staticmethod
-    def _resolve_element_refs(findings: List[Finding], bundle: Any, width: int, height: int) -> Dict[str, Any]:
-        """Name the real layout element under each finding's region, when a layout was captured.
+    def _resolve_element_refs(
+        findings: List[Finding],
+        bundle: Any,
+        width: int,
+        height: int,
+        image: Optional[Image.Image] = None,
+    ) -> Dict[str, Any]:
+        """Ground each finding's coarse VLM region to the real Android layout node (EXP-14 Arm B2).
 
-        A screenshot-only model cannot know resource ids, so element_ref comes from the
-        captured hierarchy (or stays empty). Model-written ids not present in the layout are dropped.
+        A screenshot-only model cannot know resource ids, so ``element_ref`` comes from the
+        captured hierarchy (or stays empty). Model-written ids not present in the layout are
+        dropped. When a layout node is grounded, ``bbox_xyxy`` is snapped to the node's exact
+        pixel bounds while preserving the raw VLM box in ``metadata["element_refs"]``.
         """
-        from vision_oracle.local_vision_oracle.hierarchy_text import (
-            element_reference, parse_elements, resolve_element,
+        from vision_oracle.local_vision_oracle.element_grounder import (
+            box_iou,
+            ground_defect_to_element,
         )
+        from vision_oracle.local_vision_oracle.hierarchy_text import parse_elements
+
         raw = getattr(bundle, "raw_hierarchy", None)
         elements = parse_elements(raw) if raw else []
         known = {e.element_id for e in elements if e.element_id}
+        full_view = ViewSpec(view_id="global", crop_rect=(0, 0, width, height), is_global=True)
         refs: Dict[str, Any] = {}
         for idx, f in enumerate(findings):
             if f.element_ref and f.element_ref not in known:
@@ -563,11 +575,35 @@ class AnalysisPipeline:
                 continue
             x1, y1, x2, y2 = f.bbox_xyxy
             box = CoordinateMapper.pixels_to_model(x1, y1, x2, y2, width, height)
-            el, iou = resolve_element(box, elements)
-            if el is not None:
-                findings[idx] = f.model_copy(update={"element_ref": element_reference(el)})
-                refs[f.finding_id] = {"element_ref": element_reference(el), "source": "hierarchy_overlap",
-                                      "iou": round(iou, 3), "element_bounds_yxyx_1000": el.bounds}
+            res = ground_defect_to_element(
+                pred_type=f.type.value if hasattr(f.type, "value") else str(f.type),
+                pred_box_yxyx_1000=box,
+                elements=elements,
+                image=image,
+            )
+            if res.element is not None and res.bounds_yxyx_1000 is not None:
+                snapped_xyxy = f.bbox_xyxy
+                try:
+                    snapped_xyxy = CoordinateMapper.model_to_pixels(
+                        box_yxyx_1000=res.bounds_yxyx_1000,
+                        view=full_view,
+                        orig_width=width,
+                        orig_height=height,
+                    )
+                except ValueError:
+                    pass
+                iou = box_iou(box, res.bounds_yxyx_1000)
+                findings[idx] = f.model_copy(
+                    update={"element_ref": res.element_ref, "bbox_xyxy": snapped_xyxy}
+                )
+                refs[f.finding_id] = {
+                    "element_ref": res.element_ref,
+                    "source": "type_aware_hierarchy_grounder",
+                    "grounding_score": round(res.score, 4),
+                    "iou": round(iou, 3),
+                    "element_bounds_yxyx_1000": res.bounds_yxyx_1000,
+                    "raw_vlm_bbox_xyxy": list(f.bbox_xyxy),
+                }
         return refs
 
     def analyze(
@@ -725,7 +761,7 @@ class AnalysisPipeline:
 
         t_agg0 = time.perf_counter()
         deduped_findings = OverlapDeduplicator.deduplicate(raw_findings, iou_threshold=0.5)
-        element_refs = self._resolve_element_refs(deduped_findings, bundle, orig_w, orig_h)
+        element_refs = self._resolve_element_refs(deduped_findings, bundle, orig_w, orig_h, image=image)
         t_agg_ms = (time.perf_counter() - t_agg0) * 1000.0
 
         total_ms = (time.perf_counter() - t0) * 1000.0

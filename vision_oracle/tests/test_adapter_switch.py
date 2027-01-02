@@ -24,7 +24,10 @@ def adapters(tmp_path, monkeypatch):
 
 def test_lists_only_adapters_with_weights_and_contract_known_ones_first(adapters):
     labels = [label for label, _ in svc.available_adapters()]
-    assert labels[:2] == ["Vision (default): screenshot only", "Fusion (experimental): screenshot + layout"]
+    assert labels[:2] == [
+        "Vision v3 (PP1 baseline): screenshot only",
+        "Fusion v3 (experimental): screenshot + layout",
+    ]
     assert "my_custom_run" in labels
     assert "no_contract" not in labels and "no_weights" not in labels
 

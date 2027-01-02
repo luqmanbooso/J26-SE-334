@@ -73,8 +73,8 @@ def test_server_evaluate_missing_payload_returns_400(client):
     assert "Either image_base64 or image_path" in response.json()["detail"]
 
 
-def test_server_c2_trigger_async_queue(client):
-    """C2 trigger endpoint must return 202 Accepted in <10ms without blocking runner."""
+def test_server_c2_trigger_async_queue(client, fake_phone):
+    """The C2 trigger captures the screen and replies 202 without waiting for the verdict."""
     payload = {
         "action_id": "act_rage_tap_42",
         "session_id": "session_c2_stress",
@@ -87,6 +87,7 @@ def test_server_c2_trigger_async_queue(client):
     data = response.json()
     assert data["status"] == "enqueued"
     assert data["action_id"] == "act_rage_tap_42"
+    assert not data.get("idempotent")
     assert data["non_blocking"] is True
 
 

@@ -42,7 +42,7 @@ if _mine is None or _mine > _first_installed:
         del _sys.path[_mine]
     _sys.path.insert(_first_installed, _C3_DIR)
 _stale = _sys.modules.get("local_vision_oracle")
-if _stale is not None and not str(getattr(_stale, "__file__", "")).startswith(_C3_DIR):
+if _stale is not None and not _norm(getattr(_stale, "__file__", "")).startswith(_norm(_C3_DIR)):
     raise ImportError(
         f"Stale local_vision_oracle already imported from {_stale.__file__}; expected {_C3_DIR}. "
         "Run 'pip uninstall local-vision-oracle' or import vision_oracle.services first."
@@ -97,7 +97,7 @@ def create_default_engine(adapter_dir: Optional[Path] = None) -> OracleEngine:
     if not (adapter and adapter.exists()):
         raise RuntimeError(
             f"C3 LoRA adapter path not found: {adapter}. "
-            "Ensure vision_oracle/models/c3_v3_vision_1ep exists on disk, or set C3_ADAPTER to an adapter folder."
+            "Ensure vision_oracle/models/c3_v4_vision_3ep_frozen (or c3_v3_vision_1ep) exists on disk, or set C3_ADAPTER to an adapter folder."
         )
 
     logger.info(
@@ -134,9 +134,21 @@ class OracleService:
         self,
         engine: Optional[OracleEngine] = None,
         repository: Optional[OracleRepository] = None,
+        enable_temporal_veto: Optional[bool] = None,
+        temporal_veto_e: Optional[float] = None,
     ):
         self._engine: OracleEngine = engine or create_default_engine(_ADAPTER_OVERRIDE)
         self._repo: OracleRepository = repository or get_repository()
+        self._enable_temporal_veto: bool = (
+            enable_temporal_veto
+            if enable_temporal_veto is not None
+            else os.getenv("C3_ENABLE_TEMPORAL_VETO", "1") == "1"
+        )
+        self._temporal_veto_e: float = (
+            float(temporal_veto_e)
+            if temporal_veto_e is not None
+            else float(os.getenv("C3_TEMPORAL_VETO_E", "0.005"))
+        )
         self._inference_lock = threading.Lock()
         self._verdict_lock = threading.Lock()
         self._recent_verdicts: deque = deque(maxlen=100)
@@ -302,6 +314,120 @@ class OracleService:
         """Retrieves job status and metadata."""
         return self._repo.get_job(job_id)
 
+    def _apply_temporal_veto(
+        self,
+        capture: CaptureBundle,
+        img: Image.Image,
+        verdict_v2: VerdictEnvelopeV2,
+    ) -> VerdictEnvelopeV2:
+        """Apply validated S2 region temporal self-consistency veto against ``capture.previous_capture_id``.
+
+        Uses only S2 (region-level pixel change, ``use_screen=False``) because EXP-21 showed S1
+        whole-screen aHash suppresses 81% of real defects. Preserves full audit metadata and
+        never silently drops findings without recording them in ``metadata["temporal_consistency"]``.
+        """
+        if not self._enable_temporal_veto or verdict_v2.decision != AnalysisDecision.DEFECT_DETECTED:
+            return verdict_v2
+        prev_id = getattr(capture, "previous_capture_id", None)
+        if not prev_id:
+            meta = dict(verdict_v2.metadata)
+            meta["temporal_consistency"] = {
+                "enabled": True,
+                "verdict": "keep",
+                "rule": None,
+                "reason": "no previous capture in session",
+                "first_action_id": capture.action_id,
+            }
+            return verdict_v2.model_copy(update={"metadata": meta})
+
+        prev_capture = self._repo.get_capture(prev_id)
+        if not prev_capture or not prev_capture.artifact_path or not Path(prev_capture.artifact_path).exists():
+            return verdict_v2
+        prev_verdict = self._repo.get_verdict_by_capture(prev_capture.capture_id)
+        if prev_verdict is None or prev_verdict.decision == AnalysisDecision.INCONCLUSIVE:
+            return verdict_v2
+
+        primary = verdict_v2.primary_finding or (verdict_v2.findings[0] if verdict_v2.findings else None)
+        if primary is None or not primary.bbox_xyxy:
+            return verdict_v2
+
+        from vision_oracle.local_vision_oracle import temporal_consistency as tc
+
+        x1, y1, x2, y2 = primary.bbox_xyxy
+        norm_box = CoordinateMapper.pixels_to_model(x1, y1, x2, y2, img.width, img.height)
+
+        with Image.open(prev_capture.artifact_path) as prev_src:
+            prev_img = prev_src.convert("RGB")
+        rc = tc.region_change(prev_img, img, norm_box)
+
+        threshold = verdict_v2.metadata.get("decision_threshold")
+        threshold_val = float(threshold) if isinstance(threshold, (int, float)) else 0.5
+
+        post_p = verdict_v2.metadata.get("defect_probability")
+        post_score = float(post_p) if isinstance(post_p, (int, float)) else 1.0
+
+        prev_p = prev_verdict.metadata.get("defect_probability")
+        if isinstance(prev_p, (int, float)):
+            pre_score = float(prev_p)
+        else:
+            pre_score = 1.0 if prev_verdict.decision == AnalysisDecision.DEFECT_DETECTED else 0.0
+
+        dec = tc.decide(
+            post_score=post_score,
+            threshold=threshold_val,
+            pre_score=pre_score,
+            region=rc,
+            e=self._temporal_veto_e,
+            use_screen=False,
+            use_region=True,
+        )
+
+        prev_tc = prev_verdict.metadata.get("temporal_consistency") or {}
+        prev_origin = prev_tc.get("first_action_id") or prev_capture.action_id
+
+        tc_meta: Dict[str, Any] = {
+            "enabled": True,
+            "previous_capture_id": prev_capture.capture_id,
+            "verdict": dec.verdict,
+            "rule": dec.rule,
+            "reason": dec.reason,
+            "region_change": round(rc, 5) if rc is not None else None,
+            "e_threshold": self._temporal_veto_e,
+            "pre_score": round(pre_score, 4),
+            "post_score": round(post_score, 4),
+            "original_decision": verdict_v2.decision.value,
+        }
+
+        meta = dict(verdict_v2.metadata)
+        if dec.verdict == "veto":
+            tc_meta["vetoed_findings"] = [f.model_dump() for f in verdict_v2.findings]
+            tc_meta["first_action_id"] = None
+            meta["temporal_consistency"] = tc_meta
+            logger.info(
+                "Temporal S2 veto suppressed unstable defect on capture %s (prev=%s, rc=%s < e=%s)",
+                capture.capture_id,
+                prev_capture.capture_id,
+                tc_meta["region_change"],
+                self._temporal_veto_e,
+            )
+            return verdict_v2.model_copy(
+                update={
+                    "decision": AnalysisDecision.NO_DEFECT_DETECTED,
+                    "primary_finding": None,
+                    "findings": [],
+                    "metadata": meta,
+                }
+            )
+
+        if dec.verdict == "merge":
+            tc_meta["merged_with_capture_id"] = prev_capture.capture_id
+            tc_meta["first_action_id"] = prev_origin or capture.action_id
+        else:
+            tc_meta["first_action_id"] = capture.action_id
+
+        meta["temporal_consistency"] = tc_meta
+        return verdict_v2.model_copy(update={"metadata": meta})
+
     def _job_worker_loop(self) -> None:
         """Dedicated background worker consuming submitted analysis jobs."""
         while True:
@@ -341,6 +467,29 @@ class OracleService:
                             job_id=job_id,
                         )
 
+                    # Apply optional S2 region temporal self-consistency veto (EXP-21)
+                    try:
+                        verdict_v2 = self._apply_temporal_veto(capture, img, verdict_v2)
+                    except Exception as tc_err:
+                        logger.warning("Temporal consistency check skipped for job %s: %s", job_id, tc_err)
+
+                    # Propagate C2 action metadata onto verdict_v2 and deliver confirmed defects to C4
+                    c4_handover_info = None
+                    try:
+                        from vision_oracle.services.c4_handover import (
+                            deliver_defect_to_c4,
+                            enrich_verdict_with_capture_context,
+                        )
+                        verdict_v2 = enrich_verdict_with_capture_context(capture, verdict_v2)
+                        if verdict_v2.decision == AnalysisDecision.DEFECT_DETECTED:
+                            c4_handover_info = deliver_defect_to_c4(self._repo, capture, verdict_v2)
+                            if c4_handover_info:
+                                meta = dict(verdict_v2.metadata)
+                                meta["c4_handover"] = c4_handover_info
+                                verdict_v2 = verdict_v2.model_copy(update={"metadata": meta})
+                    except Exception as ho_err:
+                        logger.warning("C4 handover export skipped for job %s: %s", job_id, ho_err)
+
                     # Post-generation cancellation check: never publish completed verdict if job was cancelled
                     if job_id in self._cancelled_jobs:
                         self._cancelled_jobs.discard(job_id)
@@ -358,6 +507,13 @@ class OracleService:
                         state=JobState.COMPLETED,
                         completed_views=verdict_v2.coverage.completed_views,
                     )
+                    try:
+                        self._repo.update_job_c4_delivery(
+                            job_id,
+                            "delivered" if c4_handover_info else "not_applicable",
+                        )
+                    except Exception:
+                        pass
 
                     # Cache in memory ledger for legacy observers (isolated so C4 failure never fails inference)
                     try:
@@ -490,6 +646,12 @@ class OracleService:
         action_id: Optional[str] = None,
         capture_ms: float = 0.0,
         device_serial: Optional[str] = None,
+        target_element_id: Optional[str] = None,
+        app_package: Optional[str] = None,
+        stress_level: Optional[float] = None,
+        action_started_epoch_ms: Optional[int] = None,
+        action_completed_epoch_ms: Optional[int] = None,
+        observation: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Synchronously evaluates screen image and hierarchy via canonical AnalysisPipeline."""
         if isinstance(image_input, str):
@@ -506,20 +668,40 @@ class OracleService:
         image_bytes = buf.getvalue()
         width, height = pil_img.size
 
+        resolved_session = session_id or "default_session"
+        resolved_action_id = action_id or (
+            action_context if (action_context and action_context.startswith("act_")) else None
+        )
+        previous_capture_id = None
+        if resolved_action_id and session_id:
+            from vision_oracle.services.capture_service import previous_session_capture_id
+            existing_caps = self._repo.list_session_captures(resolved_session)
+            previous_capture_id = previous_session_capture_id(existing_caps, device_serial)
+
+        now_epoch_ms = int(time.time() * 1000)
         capture_id = f"cap_{uuid.uuid4().hex[:12]}"
         artifact_path, sha256_hex = self._repo.save_image_artifact(capture_id, image_bytes)
 
         bundle = CaptureBundle(
             capture_id=capture_id,
-            session_id=session_id or "default_session",
-            action_id=action_id or (action_context if (action_context and action_context.startswith("act_")) else None),
+            session_id=resolved_session,
+            action_id=resolved_action_id,
+            previous_capture_id=previous_capture_id,
             device_serial=device_serial,
+            app_package=app_package,
             width=width,
             height=height,
             image_sha256=sha256_hex,
             artifact_path=str(artifact_path),
             raw_hierarchy=raw_hierarchy,
             hierarchy_status="available" if raw_hierarchy else "missing",
+            capture_started_epoch_ms=now_epoch_ms,
+            capture_completed_epoch_ms=now_epoch_ms,
+            target_element_id=target_element_id,
+            stress_level=stress_level,
+            action_started_epoch_ms=action_started_epoch_ms,
+            action_completed_epoch_ms=action_completed_epoch_ms,
+            observation=observation,
         )
         self._repo.save_capture(bundle)
 
@@ -531,6 +713,27 @@ class OracleService:
                 image=pil_img,
                 policy=policy,
             )
+
+        if resolved_action_id and previous_capture_id:
+            try:
+                verdict_v2 = self._apply_temporal_veto(bundle, pil_img, verdict_v2)
+            except Exception as tc_err:
+                logger.warning("Temporal consistency check skipped in synchronous evaluate: %s", tc_err)
+
+        try:
+            from vision_oracle.services.c4_handover import (
+                deliver_defect_to_c4,
+                enrich_verdict_with_capture_context,
+            )
+            verdict_v2 = enrich_verdict_with_capture_context(bundle, verdict_v2)
+            if resolved_action_id and verdict_v2.decision == AnalysisDecision.DEFECT_DETECTED:
+                ho_info = deliver_defect_to_c4(self._repo, bundle, verdict_v2)
+                if ho_info:
+                    meta = dict(verdict_v2.metadata)
+                    meta["c4_handover"] = ho_info
+                    verdict_v2 = verdict_v2.model_copy(update={"metadata": meta})
+        except Exception as ho_err:
+            logger.warning("C4 handover export skipped in synchronous evaluate: %s", ho_err)
 
         verdict_v2.timings_ms["capture_ms"] = capture_ms
         verdict_v2.timings_ms["total_pipeline_ms"] = round(verdict_v2.timings_ms.get("total_pipeline_ms", 0.0) + capture_ms, 2)
@@ -623,6 +826,12 @@ class OracleService:
         device: Optional[Any] = None,
         enable_sahi: bool = False,  # tile views not validated with the current adapter (see MODEL_V2_DECISIONS.md)
         action_id: Optional[str] = None,
+        target_element_id: Optional[str] = None,
+        app_package: Optional[str] = None,
+        stress_level: Optional[float] = None,
+        action_started_epoch_ms: Optional[int] = None,
+        action_completed_epoch_ms: Optional[int] = None,
+        observation: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Captures and evaluates screen from Android device via canonical AnalysisPipeline."""
         if device is None:
@@ -631,7 +840,7 @@ class OracleService:
 
         t_cap_start = time.perf_counter()
         screenshot = device.screencap(as_pil=True)
-        xml_text = device.dump_hierarchy(max_age_s=0.5)
+        xml_text = device.dump_hierarchy(max_age_s=0.0)
         t_cap_end = time.perf_counter()
         capture_ms = round((t_cap_end - t_cap_start) * 1000.0, 2)
 
@@ -650,6 +859,12 @@ class OracleService:
             action_id=action_id,
             capture_ms=capture_ms,
             device_serial=getattr(device, "serial", None),
+            target_element_id=target_element_id,
+            app_package=app_package,
+            stress_level=stress_level,
+            action_started_epoch_ms=action_started_epoch_ms,
+            action_completed_epoch_ms=action_completed_epoch_ms,
+            observation=observation,
         )
         eval_res["oracle_result"]["metadata"]["device_serial"] = getattr(device, "serial", "unknown")
         eval_res["oracle_result"]["metadata"]["viewport_resolution"] = [
@@ -729,8 +944,9 @@ def set_oracle_service(service: OracleService) -> None:
 
 
 _ADAPTER_LABELS = {
-    "c3_v3_vision_1ep": "Vision (default): screenshot only",
-    "c3_v3_fusion_1ep": "Fusion (experimental): screenshot + layout",
+    "c3_v4_vision_3ep_frozen": "Vision v4 (frozen default): 3 ep, low false-alarm (0.70)",
+    "c3_v3_vision_1ep": "Vision v3 (PP1 baseline): screenshot only",
+    "c3_v3_fusion_1ep": "Fusion v3 (experimental): screenshot + layout",
     "c3_qwen2vl_2b_lora_step246": "Earlier version (v1)",
 }
 

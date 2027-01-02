@@ -4683,7 +4683,6 @@ class HeartSimpleApp(ctk.CTk):
                     self._append_log("[PIPELINE NOTE] This page has no button to tap. Stopping here.")
                     break
                 target = {"name": element.element_id}
-                step_t0 = time.perf_counter()
                 touch = session.tap(element)
                 stress, is_hit, err_dist = touch.stress_s, touch.hit_flag, touch.error_px
                 act_x, act_y = touch.sent_start
@@ -4739,12 +4738,33 @@ class HeartSimpleApp(ctk.CTk):
                             # The number is the tap's place in C2's saved timeline, where swipes count too.
                             action_id=f"act_{e2e_session_id}_action{session.actions}",
                             session_id=e2e_session_id,
-                            enable_sahi=False  # tile views are not validated with the current adapter
+                            enable_sahi=False,  # tile views are not validated with the current adapter
+                            target_element_id=target["name"],
+                            app_package=active_pkg,
+                            stress_level=stress,
+                            action_started_epoch_ms=touch.started_epoch_ms,
+                            action_completed_epoch_ms=touch.completed_epoch_ms,
+                            observation={
+                                # The same fields C2's OracleNotifier sends
+                                "gesture_type": touch.gesture,
+                                "final_point": dict(zip("xy", touch.sent_end)),
+                                "hit": touch.sent_hit,
+                                "repeat_taps": touch.rage_taps,
+                                "cognitive_state": touch.cognitive_state,
+                                "app_signal": touch.signal,
+                                "response_ms": touch.response_ms,
+                            },
                         )
                         v2 = v_res.get("verdict_v2", {})
                         decision = v2.get("decision", "inconclusive")
                         oracle_status = decision
-                        p_defect = (v2.get("metadata") or {}).get("defect_probability")
+                        v2_meta = v2.get("metadata") or {}
+                        p_defect = v2_meta.get("defect_probability")
+                        c4_ho = v2_meta.get("c4_handover")
+                        if c4_ho and c4_ho.get("latest_trace_path"):
+                            self._append_log(
+                                f"[C3 -> C4 HANDOVER] Delivered verdict {v2.get('verdict_id')} to c4_inbox & exported C4 trace: {c4_ho['latest_trace_path']}"
+                            )
                         if decision == "defect_detected":
                             has_defect = True
                             primary = v2.get("primary_finding") or (v2.get("findings", [{}])[0] if v2.get("findings") else {})

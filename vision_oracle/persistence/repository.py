@@ -72,14 +72,25 @@ class OracleRepository:
                     (bundle.session_id, bundle.timestamp_utc),
                 )
             warnings_json = json.dumps(bundle.warnings) if bundle.warnings else "[]"
+            action_meta = {
+                "target_element_id": bundle.target_element_id,
+                "stress_level": bundle.stress_level,
+                "action_started_epoch_ms": bundle.action_started_epoch_ms,
+                "action_completed_epoch_ms": bundle.action_completed_epoch_ms,
+                "observation": bundle.observation,
+                "perturbation_event_ids": bundle.perturbation_event_ids,
+            }
+            has_action_meta = any(v is not None for v in action_meta.values())
+            action_metadata_json = json.dumps(action_meta) if has_action_meta else None
             conn.execute(
                 """
                 INSERT OR REPLACE INTO captures (
                     capture_id, session_id, action_id, app_package, device_serial,
                     image_path, image_sha256, width, height,
                     hierarchy_xml, hierarchy_status, inter_modality_skew_ms,
-                    capture_started_epoch_ms, capture_completed_epoch_ms, warnings_json, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+                    capture_started_epoch_ms, capture_completed_epoch_ms, warnings_json, created_at,
+                    previous_capture_id, hierarchy_dump_ms, action_metadata_json
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
                 """,
                 (
                     bundle.capture_id,
@@ -98,16 +109,26 @@ class OracleRepository:
                     bundle.capture_completed_epoch_ms,
                     warnings_json,
                     bundle.timestamp_utc,
+                    bundle.previous_capture_id,
+                    bundle.hierarchy_dump_ms,
+                    action_metadata_json,
                 ),
             )
 
     @staticmethod
     def _row_to_capture_bundle(row: Any) -> CaptureBundle:
-        warnings = json.loads(row["warnings_json"]) if "warnings_json" in row.keys() and row["warnings_json"] else []
+        row_keys = row.keys()
+        warnings = json.loads(row["warnings_json"]) if "warnings_json" in row_keys and row["warnings_json"] else []
+        action_meta: Dict[str, Any] = {}
+        if "action_metadata_json" in row_keys and row["action_metadata_json"]:
+            try:
+                action_meta = json.loads(row["action_metadata_json"]) or {}
+            except Exception:
+                action_meta = {}
         return CaptureBundle(
             capture_id=row["capture_id"],
             session_id=row["session_id"],
-            action_id=row["action_id"] if "action_id" in row.keys() else None,
+            action_id=row["action_id"] if "action_id" in row_keys else None,
             app_package=row["app_package"],
             device_serial=row["device_serial"],
             timestamp_utc=row["created_at"],
@@ -118,10 +139,25 @@ class OracleRepository:
             raw_hierarchy=row["hierarchy_xml"],
             hierarchy_status=row["hierarchy_status"],
             inter_modality_skew_ms=row["inter_modality_skew_ms"],
-            capture_started_epoch_ms=row["capture_started_epoch_ms"] if "capture_started_epoch_ms" in row.keys() else None,
-            capture_completed_epoch_ms=row["capture_completed_epoch_ms"] if "capture_completed_epoch_ms" in row.keys() else None,
+            capture_started_epoch_ms=row["capture_started_epoch_ms"] if "capture_started_epoch_ms" in row_keys else None,
+            capture_completed_epoch_ms=row["capture_completed_epoch_ms"] if "capture_completed_epoch_ms" in row_keys else None,
+            previous_capture_id=row["previous_capture_id"] if "previous_capture_id" in row_keys else None,
+            hierarchy_dump_ms=row["hierarchy_dump_ms"] if "hierarchy_dump_ms" in row_keys else None,
+            target_element_id=action_meta.get("target_element_id"),
+            stress_level=action_meta.get("stress_level"),
+            action_started_epoch_ms=action_meta.get("action_started_epoch_ms"),
+            action_completed_epoch_ms=action_meta.get("action_completed_epoch_ms"),
+            observation=action_meta.get("observation"),
+            perturbation_event_ids=action_meta.get("perturbation_event_ids"),
             warnings=warnings,
         )
+
+    def get_previous_capture(self, capture_id: str) -> Optional[CaptureBundle]:
+        """The capture this one was linked to as its pre-action frame, if any."""
+        current = self.get_capture(capture_id)
+        if current is None or not current.previous_capture_id:
+            return None
+        return self.get_capture(current.previous_capture_id)
 
     def get_capture(self, capture_id: str) -> Optional[CaptureBundle]:
         """Loads capture bundle by ID."""
@@ -443,6 +479,18 @@ class OracleRepository:
         """Loads verdict envelope by job_id."""
         conn = self.db.get_connection()
         cur = conn.execute("SELECT verdict_id FROM verdicts WHERE job_id = ?;", (job_id,))
+        row = cur.fetchone()
+        if not row:
+            return None
+        return self.get_verdict(row["verdict_id"])
+
+    def get_verdict_by_capture(self, capture_id: str) -> Optional[VerdictEnvelopeV2]:
+        """Loads the most recent verdict envelope for a capture_id."""
+        conn = self.db.get_connection()
+        cur = conn.execute(
+            "SELECT verdict_id FROM verdicts WHERE capture_id = ? ORDER BY created_at DESC, rowid DESC LIMIT 1;",
+            (capture_id,),
+        )
         row = cur.fetchone()
         if not row:
             return None

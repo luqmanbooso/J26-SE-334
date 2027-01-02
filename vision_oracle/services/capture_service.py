@@ -21,6 +21,7 @@ import io
 import time
 import uuid
 import logging
+import re
 from typing import Optional, Dict, Any, List, Union
 from pathlib import Path
 from PIL import Image
@@ -38,26 +39,51 @@ ALLOWED_SYSTEM_PACKAGES = {
     "com.android.packageinstaller",
 }
 
+# Pre-screenshot cached dumps older than 1.0s come from before the tap and are stale.
+# Fresh post-screenshot dumps run synchronously while C2 pauses up to 10.0s before its
+# next action (Option A contract); uiautomator dump itself takes ~1.5-4.0s on hardware.
+CACHED_DUMP_MAX_SKEW_MS = 1000.0
+FRESH_DUMP_MAX_SKEW_MS = 10000.0
+
 
 def extract_foreground_package(device: AdbDevice) -> Optional[str]:
-    """Retrieves current foreground package name via dumpsys window or activity."""
-    import re
+    """Package that has the focus now, or None.
+
+    Reads the displays part of `dumpsys window`, as C2 does. `dumpsys window windows`
+    has no focus line on recent Android versions, and the first entry of `dumpsys
+    activity top` can be the launcher while another app is in front.
+    """
     try:
-        out = device.shell("dumpsys", "window", "windows")
-        for line in out.splitlines():
-            if "mCurrentFocus" in line or "mFocusedApp" in line:
-                m = re.search(r"([a-zA-Z0-9._]+)/", line)
-                if m:
-                    return m.group(1)
-        # Fallback to activity top
-        out_act = device.shell("dumpsys", "activity", "top")
-        for line in out_act.splitlines():
-            if "ACTIVITY" in line:
-                m = re.search(r"([a-zA-Z0-9._]+)/", line)
+        out = device.shell("dumpsys", "window", "displays") or ""
+        if "mCurrentFocus" not in out and "mFocusedApp" not in out:
+            out = device.shell("dumpsys", "window") or ""
+            # The full report opens with the screen as it was at the last ANR.
+            out = out[max(0, out.rfind("WINDOW MANAGER DISPLAY CONTENTS")):]
+        # A system window (shade, keyguard) can hold mCurrentFocus without naming an app.
+        for key in ("mCurrentFocus", "mFocusedApp"):
+            for line in out.splitlines():
+                m = re.search(r"([a-zA-Z0-9._]+)/", line) if key in line else None
                 if m:
                     return m.group(1)
     except Exception as exc:
         logger.debug("Failed extracting foreground package: %s", exc)
+    return None
+
+
+def previous_session_capture_id(captures: List[CaptureBundle], device_serial: Optional[str] = None) -> Optional[str]:
+    """ID of the newest real capture in `captures` (chronological), or None.
+
+    This is the frame a C2 action started from: post-action frame n is the
+    pre-action frame of action n+1. Placeholder rows that the repository inserts
+    to satisfy foreign keys (no image) are skipped, and when both serials are
+    known a capture from a different device is never paired.
+    """
+    for cap in reversed(captures):
+        if not cap.image_sha256 or not cap.artifact_path:
+            continue
+        if device_serial and cap.device_serial and cap.device_serial != device_serial:
+            continue
+        return cap.capture_id
     return None
 
 
@@ -79,6 +105,8 @@ class CaptureService:
         self,
         action_id: str,
         session_id: str = "live_session",
+        target_element_id: Optional[str] = None,
+        stress_level: Optional[float] = None,
         device_serial: Optional[str] = None,
         app_package: Optional[str] = None,
         action_started_epoch_ms: Optional[int] = None,
@@ -126,8 +154,10 @@ class CaptureService:
         capture_started_epoch_ms = int(time.time() * 1000)
         capture_id = f"cap_{uuid.uuid4().hex[:12]}"
         warnings: List[str] = []
+        hierarchy_dump_ms: Optional[float] = None
 
         # 2. Acquire screenshot bytes
+        fresh_post_capture_dump = True
         if image_bytes_override:
             image_bytes = image_bytes_override
             fg_pkg = app_package or "com.test.mock"
@@ -143,11 +173,18 @@ class CaptureService:
             t_cap_end_mono = time.monotonic()
 
             fg_pkg = extract_foreground_package(device)
-            # Hierarchy capture with skew measurement
+            # Option A (IF-C2-to-C3): always request a fresh post-action hierarchy dump
+            # (max_age_s=0.0) synchronously before replying to C2's 10s barrier.
             try:
-                t_hier_mono = time.monotonic()
-                raw_hierarchy = device.dump_hierarchy(max_age_s=0.5)
-                skew_ms = abs(t_hier_mono - t_cap_end_mono) * 1000.0
+                t_hier_start = time.monotonic()
+                raw_hierarchy = device.dump_hierarchy(max_age_s=0.0)
+                t_hier_end = time.monotonic()
+                hierarchy_dump_ms = round((t_hier_end - t_hier_start) * 1000.0, 2)
+                dumped_at = getattr(device, "last_dump_monotonic", None)
+                if not isinstance(dumped_at, (int, float)):
+                    dumped_at = t_hier_end
+                fresh_post_capture_dump = dumped_at >= t_cap_end_mono
+                skew_ms = abs(dumped_at - t_cap_end_mono) * 1000.0
             except Exception as err:
                 raw_hierarchy = None
                 skew_ms = 0.0
@@ -166,11 +203,16 @@ class CaptureService:
                 warnings.append(warn_msg)
 
         # 4. Hierarchy Status & Skew Evaluation
+        max_allowed_skew_ms = (
+            FRESH_DUMP_MAX_SKEW_MS if fresh_post_capture_dump else CACHED_DUMP_MAX_SKEW_MS
+        )
         if not raw_hierarchy:
             hierarchy_status = "missing"
-        elif skew_ms > 1000.0:
+        elif skew_ms > max_allowed_skew_ms:
             hierarchy_status = "stale"
-            warnings.append(f"Inter-modality skew is {skew_ms:.1f}ms (>1000ms threshold); hierarchy marked stale")
+            warnings.append(
+                f"Inter-modality skew is {skew_ms:.1f}ms (>{max_allowed_skew_ms:.0f}ms threshold); hierarchy marked stale"
+            )
         else:
             hierarchy_status = "available"
 
@@ -185,12 +227,16 @@ class CaptureService:
         # 6. Atomic artifact write with SHA-256
         artifact_path, sha256_hex = self._repo.save_image_artifact(capture_id, image_bytes)
 
-        # 7. Persist immutable CaptureBundle
+        # 7. Persist immutable CaptureBundle, linked to the frame just before it
+        resolved_serial = device_serial or (getattr(device, "serial", None) if device else None)
+        previous_capture_id = previous_session_capture_id(existing_captures, resolved_serial)
         bundle = CaptureBundle(
             capture_id=capture_id,
             session_id=session_id,
             action_id=action_id,
-            device_serial=device_serial or (getattr(device, "serial", None) if device else None),
+            previous_capture_id=previous_capture_id,
+            hierarchy_dump_ms=hierarchy_dump_ms,
+            device_serial=resolved_serial,
             app_package=fg_pkg or app_package,
             width=width,
             height=height,
@@ -201,6 +247,12 @@ class CaptureService:
             inter_modality_skew_ms=round(skew_ms, 2),
             capture_started_epoch_ms=capture_started_epoch_ms,
             capture_completed_epoch_ms=capture_completed_epoch_ms,
+            target_element_id=target_element_id,
+            stress_level=stress_level,
+            action_started_epoch_ms=action_started_epoch_ms,
+            action_completed_epoch_ms=action_completed_epoch_ms,
+            observation=observation,
+            perturbation_event_ids=perturbation_event_ids,
             warnings=warnings,
         )
         self._repo.save_capture(bundle)
@@ -221,6 +273,8 @@ class CaptureService:
             "capture_started_epoch_ms": capture_started_epoch_ms,
             "capture_completed_epoch_ms": capture_completed_epoch_ms,
             "inter_modality_skew_ms": round(skew_ms, 2),
+            "hierarchy_dump_ms": hierarchy_dump_ms,
+            "previous_capture_id": previous_capture_id,
             "warnings": warnings,
             "non_blocking_inference": True,
         }

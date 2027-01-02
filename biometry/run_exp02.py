@@ -142,9 +142,58 @@ def resumed(now, before):
             f"{k} was {before.get(k)!r}, now {now[k]!r}" for k in other))
     return before
 
-    targets = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
-    excluded = {e.strip() for e in (args.exclude or "").split(",") if e.strip()}
-    targets = [t for t in targets if t.element_id not in excluded]
+
+def run_plan(plan, manifest, one_arm, wait_until_back, save, between_runs=None):
+    """Do every arm of the plan that the manifest does not hold yet.
+
+    between_runs: called with the number of runs finished, before the next begins.
+    """
+    done = {(a["run"], a["arm"]) for a in manifest["arms"]}
+    last = None
+    for run, seed, name in plan:
+        if (run, name) in done:
+            continue
+        if between_runs and last not in (None, run):
+            between_runs(last)
+        last = run
+        for attempt in range(1, MAX_TRIES + 1):
+            try:
+                manifest["arms"].append(one_arm(run, seed, name))
+                save()                   # a session cut short keeps what it has
+                break
+            except PhoneGone as gone:
+                manifest["interrupted"].append(
+                    {"run": run, "arm": name,
+                     "at_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+                save()
+                print(f"[exp02] the phone was disconnected ({gone}); "
+                      f"run {run} {name} is thrown away and done again")
+                if attempt == MAX_TRIES or not wait_until_back():
+                    raise SystemExit("[exp02] stopped. Check the cable, then use the same "
+                                     "command with --resume to go on.") from None
+
+
+def pause_every(runs, bridge, ask=input):
+    """A between_runs that waits for Enter after every `runs` runs."""
+    def pause(finished):
+        if finished % runs:
+            return
+        warm = battery_celsius(bridge)
+        print(f"[exp02] pause after run {finished}. Battery: "
+              + ("unknown" if warm is None else f"{warm:.1f} °C"))
+        print("[exp02] if C1's tool is restarted, first save its log in the session folder "
+              f"as perturbation_event_log_{finished}.json: it starts an empty one")
+        try:
+            ask("[exp02] let the phone cool, start C1's fault again, then press Enter: ")
+        except EOFError:
+            raise SystemExit("[exp02] nobody can press Enter here. Use the same command "
+                             "with --resume in a terminal to go on.") from None
+    return pause
+
+
+def _targets(bridge, name, exclude=()):
+    targets, _ = leave_alone(tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy())))
+    targets = [t for t in targets if t.element_id not in exclude]
     if not targets:
         raise SystemExit(f"[{name}] no tappable elements on the current screen")
     return targets
@@ -233,9 +282,18 @@ def main():
                     help="subfolder under results/exp-02/, e.g. pilot-1")
     ap.add_argument("--arms", default=",".join(ARMS),
                     help="comma list; default runs all three")
+    ap.add_argument("--runs", type=int, default=DEFAULT_RUNS,
+                    help="how often to repeat every arm; the analysis compares runs, "
+                         "so one run per arm cannot show a difference (default 8)")
     ap.add_argument("--exclude", default="",
-                    help="comma list of element ids never to tap, e.g. Call,Home "
-                         "(keeps the arm on one screen)")
+                    help="comma list of element ids never to tap, e.g. Call,Home")
+    ap.add_argument("--pause-every", type=int, default=0, metavar="RUNS",
+                    help="wait for Enter after this many runs (one run is all three "
+                         "arms once); 0, the default, never waits")
+    ap.add_argument("--resume", action="store_true",
+                    help="go on with a session that was cut short, with the same settings")
+    ap.add_argument("--no-relaunch", action="store_true",
+                    help="keep the app as it is between arms instead of starting it cold")
     ap.add_argument("--settle", type=float, default=5.0,
                     help="seconds to let the app settle after each start")
     args = ap.parse_args()
@@ -269,7 +327,14 @@ def main():
         "profile": args.profile,
         "strength": args.strength,
         "stressor": args.stressor,
-        "excluded_targets": args.exclude,
+        "arm_names": split_names(args.arms),
+        "relaunch": not args.no_relaunch,
+        "settle_s": args.settle,
+        "excluded_targets": split_names(args.exclude),
+        "code_version": code_version(),
+        # The values, not the path: the file can be measured anew under one name.
+        "baseline": (json.loads(Path(args.baseline).read_text(encoding="utf-8"))
+                     if args.baseline else None),
         "arms": [],
         "interrupted": [],
     }

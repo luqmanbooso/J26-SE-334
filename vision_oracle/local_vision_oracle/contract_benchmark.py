@@ -203,6 +203,8 @@ def bootstrap_auc_ci(scores: List[float], labels: List[bool], n: int = 1000, see
         a = roc_auc([scores[i] for i in pick], [labels[i] for i in pick])
         if a is not None:
             vals.append(a)
+    if not vals:  # one class only (e.g. a clean-only set): AUC is undefined, so there is no interval
+        return []
     vals.sort()
     return [round(vals[int(0.025 * len(vals))], 4), round(vals[int(0.975 * len(vals)) - 1], 4)]
 

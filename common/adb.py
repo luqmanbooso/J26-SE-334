@@ -298,6 +298,14 @@ class AdbDevice:
         return ET.fromstring(self.dump_hierarchy(max_age_s))
 
     @property
+    def last_dump_monotonic(self) -> Optional[float]:
+        """`time.monotonic()` when the most recent dump finished, or None.
+
+        A cached dump can be older than the call that returned it, so callers
+        that pair a hierarchy with a screenshot should time it from here."""
+        return self._cache[0] if self._cache else None
+
+    @property
     def dump_count(self):
         """Real dumps issued — the cost this instance imposed on the device."""
         return self._dumps

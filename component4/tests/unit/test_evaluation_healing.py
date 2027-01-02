@@ -3,6 +3,7 @@ from __future__ import annotations
 import csv
 import json
 import random
+from pathlib import Path
 
 from c4.healing.models import HealingConfig
 from c4.healing.hierarchy import parse_hierarchy
@@ -175,10 +176,11 @@ def test_baselines_return_common_outcome_shape() -> None:
 
 
 def test_end_to_end_smoke_is_reproducible(tmp_path) -> None:
+    samples = Path(__file__).resolve().parents[2] / "evaluation" / "samples"
     first = tmp_path / "first"
     second = tmp_path / "second"
-    run("evaluation/samples", first, seed=42, targets_per_screen=3, embedder_name="lexical")
-    run("evaluation/samples", second, seed=42, targets_per_screen=3, embedder_name="lexical")
+    run(samples, first, seed=42, targets_per_screen=3, embedder_name="lexical")
+    run(samples, second, seed=42, targets_per_screen=3, embedder_name="lexical")
     expected = {
         "scenarios.jsonl", "results.csv", "summary.json", "summary.md",
         "threshold_sweep.csv", "run_info.json",

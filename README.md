@@ -102,9 +102,10 @@ Traditional mobile test suites only detect fatal binary crashes (`SIGSEGV`, unca
 - **Visual Feedback**: Real-time radial ripples, displacement vectors, and contact point heatmaps overlaid directly onto the live mirror.
 
 ### 3. Component 3: Localized Multimodal Vision-Semantic Oracle (`C3`)
-- **Quantized Vision-Language Model**: Edge-deployable `Qwen2-VL-2B-Instruct` with domain-specific LoRA adapters (`models/c3_lora_final`) trained on mobile GUI defect datasets.
-- **Non-Crash Defect Localization**: Pinpoints visual bugs that bypass crash handlers, including `[OVERFLOW_Y_COLLISION]`, component overlapping, illegible font truncations, and missing assets.
-- **Air-Gapped REST Engine**: FastAPI service running locally on port 8003 (`/health/live`, `/health/ready`, `/inspect`).
+- **Quantized Vision-Language Model**: `Qwen2-VL-2B-Instruct` in 4-bit with a LoRA adapter trained on mobile GUI defects (`vision_oracle/models/c3_v4_vision_3ep_frozen`). Peak GPU memory 1.77 GB on an RTX 3050.
+- **Non-Crash Defect Detection**: judges one screenshot without a stored baseline and reports component overlap, text truncation, missing components or unbound (`null`) data, with a region and, when a layout is available, the Android `resource-id`.
+- **Local REST Service**: FastAPI on port 8003 (`/health/live`, `/health/ready`, `/api/oracle/trigger`, `/api/oracle/evaluate_device`). Screens never leave the machine.
+- **Evidence and demo steps**: [`vision_oracle/docs/C3_FINAL_EVIDENCE_AND_PP2_RUNBOOK.md`](vision_oracle/docs/C3_FINAL_EVIDENCE_AND_PP2_RUNBOOK.md)
 
 ### 4. Component 4: Self-Healing Telemetry & Regression Synthesizer (`C4`)
 - **Crash Telemetry Ingestion**: Ingests real-world crash logs (Sentry, Firebase Crashlytics) and reproduces failures deterministically as executable Appium Python scripts.
