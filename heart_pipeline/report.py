@@ -25,14 +25,14 @@ def _e(value):
 def _failure_row(number, failure):
     cause, test = failure["attribution"], failure.get("c4") or {}
     explained = cause["attribution_basis"] != "none"
-    outcome = ", ".join(_e(x) for x in (test.get("status"), test.get("execution"), test.get("healing")) if x)
+    words = {True: ["the test makes the app crash again"], False: ["the test passes: the app did not crash again"]}.get(
+        test.get("reproduced"), [test.get("status"), test.get("execution")])
+    outcome = ", ".join(_e(x) for x in (*words, test.get("healing")) if x)
     return (number, f'<span class="bad">{_e(failure["type"])}</span><br>{_e(failure["message"])[:300]}',
             f"{_e(failure['source'])}<br>action {failure['action']}, seen {failure['times']}x",
             f"{_e(cause['primary_trigger'])}<br>rule score {cause['confidence']:.2f}" if explained
             else _e(cause["root_cause_explanation"]),
-            outcome + (f"<br>{_e(test['reason'])}" if test.get("reason") else "")
-            + {True: "<br>the test makes the app crash again", False: "<br>the app survived the test"}.get(
-                test.get("reproduced"), ""))
+            outcome + (f"<br>{_e(test['reason'])}" if test.get("reason") else ""))
 
 
 def write_html(run, records, events, path):
@@ -62,8 +62,8 @@ def write_html(run, records, events, path):
     lines = [(e["epoch_ms"], "C1", _e(e["action"]), _e(", ".join(f"{k}={v}" for k, v in e["parameters"].items()))[:200])
              for e in events if e["category"] not in ("APP_TELEMETRY", "SCHEDULER")]
     lines += [(r.started_epoch_ms, "C2", f"{r.gesture} {_e(r.target_element_id)}",
-               f"stress {r.stress_s:.2f}, {_e(r.signal)}" + (", missed" if not r.sent_hit else "")
-               + "".join(f' <span class="bad">{_e(f["kind"])}</span>' for f in r.faults))
+               ", ".join([f"stress {r.stress_s:.2f}", _e(r.signal), *([] if r.sent_hit or r.signal == "missed" else ["missed"]),
+                          *(f'<span class="bad">{_e(f["detail"])}</span>' for f in r.faults)]))
               for r in records if r.started_epoch_ms]
     parts.append("<h2>Timeline</h2>" + _table(("Seconds", "By", "Event", "Detail"), [
         (f"{(at - first) / 1000:.1f}", *rest) for at, *rest in sorted(lines)]) + "</html>")

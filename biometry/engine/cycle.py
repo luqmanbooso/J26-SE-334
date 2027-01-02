@@ -27,6 +27,12 @@ class PageCycle:
         self.targets = []
         self._next = 0
 
+    @staticmethod
+    def _asks_for_the_app(page):
+        """Android's permission dialog has its own package, but it stands on the app's page and
+        waits for an answer. Starting the app again does not close it."""
+        return page.split("/")[0].endswith((".permissioncontroller", ".packageinstaller"))
+
     def read_again(self):
         """The same page shows other buttons, after a scroll. The count goes on, or
         the first ones would be tapped again after every scroll."""
@@ -36,7 +42,7 @@ class PageCycle:
         """The next target, always one of the page in front. None if it has none.
         changed: the page may show other buttons than when it was read."""
         page = self.page_in_front()
-        if page and page.split("/")[0] != self.package:
+        if page and page.split("/")[0] != self.package and not self._asks_for_the_app(page):
             self.return_to_app()
             page = self.page_in_front()
         new_page = page and page != self.page

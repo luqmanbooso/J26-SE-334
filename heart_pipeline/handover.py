@@ -95,7 +95,7 @@ def explain(failures, events):
         failure["times_without_fault"] = without
         if without and attribution["attribution_basis"] != "none":
             attribution.update(
-                root_cause_explanation=f"Not caused by the environment: it also happened {without} time(s) with no "
+                root_cause_explanation=f"It does not need the environment: it also happened {without} time(s) with no "
                                        f"perturbation in effect. By type alone C1 would have named "
                                        f"{attribution['primary_trigger']}.",
                 primary_trigger=engine.UNCLASSIFIED, confidence=0.35, attribution_basis="none",

@@ -57,6 +57,18 @@ def _reproduced(execution):
     return False if execution.status.value == "passed" else None
 
 
+def _portable(value, out_dir):
+    """Paths inside the run's folder, as seen from it: the folder can be moved or shared."""
+    if isinstance(value, dict):
+        return {k: _portable(v, out_dir) for k, v in value.items()}
+    if isinstance(value, str) and value:
+        try:
+            return Path(value).resolve().relative_to(out_dir.resolve()).as_posix()
+        except (ValueError, OSError):
+            return value
+    return value
+
+
 def _write_tests(failures, out_dir, llm, no_llm_reason, target, execute, healer, log):
     """One C4 pipeline run per failure. A failure of C4 is recorded and costs only that test."""
     for number, failure in enumerate(failures, start=1):
@@ -99,6 +111,7 @@ def finish(*, orchestrator, timeline, package, out_dir, verdicts=(), started_epo
            model="qwen3:8b", ollama_url="http://127.0.0.1:11434", llm=None, execute=False, healer=None,
            cut_short=None, log=print):
     """Write a run's folder and return its summary (also `heart_run.json` and `heart_run.html`).
+    Paths in it are relative to the folder.
 
     `verdicts` is one (action number, `verdict_v2`) pair per screen that C3 was asked about.
     `cut_short` says why the run ended early, so that it is not taken for a clean one."""
@@ -149,7 +162,8 @@ def finish(*, orchestrator, timeline, package, out_dir, verdicts=(), started_epo
                "actions": len(records), "taps": len(taps), "misses": sum(not r.sent_hit for r in taps),
                "peak_stress": round(max((r.stress_s for r in records), default=0.0), 3)},
         "c3": {"screens": len(decisions), **{d: decisions.count(d) for d in sorted(set(decisions))}},
-        "failures": [{k: v for k, v in f.items() if k not in ("for_c1", "key")} for f in failures],
+        "failures": [{k: _portable(v, out_dir) if k in ("trace_file", "c4") else v
+                      for k, v in f.items() if k not in ("for_c1", "key")} for f in failures],
     }
     (out_dir / "heart_run.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
     write_html(summary, records, events, out_dir / "heart_run.html")

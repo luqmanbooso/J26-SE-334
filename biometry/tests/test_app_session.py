@@ -205,3 +205,10 @@ def test_a_page_that_stays_empty_is_not_waited_for(bridge):
     bridge.press_back = lambda: pressed.append(1)
     bridge.screen = '<hierarchy><node bounds="[0,0][1080,200]" text="Loading"/></hierarchy>'
     assert session_on(bridge).next_target() is None and pressed == [1]
+
+
+def test_a_permission_dialog_is_answered_without_restarting_the_app(bridge):
+    session, launched = session_on(bridge), bridge.launched
+    bridge.page = "com.google.android.permissioncontroller/com.android.permissioncontroller.GrantPermissionsActivity"
+    bridge.screen = '<hierarchy><node bounds="[100,900][900,1000]" clickable="true" text="Deny"/></hierarchy>'
+    assert session.next_target().element_id == "Deny" and bridge.launched == launched

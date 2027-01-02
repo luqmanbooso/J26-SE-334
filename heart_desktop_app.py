@@ -4785,6 +4785,7 @@ class HeartSimpleApp(ctk.CTk):
                     except Exception as _oracle_err:
                         # Never substitute a simulated defect for a failed model run.
                         oracle_status = "error"
+                        verdicts.append((session.actions, {"decision": "error"}))
                         oracle_expl = f"C3 vision oracle failed: {_oracle_err}"
                         self._append_log(f"[PIPELINE ORACLE NOTE] C3 inference failed; step recorded as inconclusive ({_oracle_err}).")
 

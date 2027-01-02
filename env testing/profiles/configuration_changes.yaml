@@ -9,4 +9,4 @@ dnsFailure: false
 thermalState: "None"
 networkProfile: "WiFi"
 interruptionType: "Rotation, Dark Mode, Font Size"
-interruptionFreq: 10
+interruptionFreq: 4

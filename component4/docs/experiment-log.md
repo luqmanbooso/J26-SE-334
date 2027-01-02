@@ -287,3 +287,12 @@ Problems:
   Follow-up: a larger sample with longer tests (`--max-steps`, `--per-app`) and an emulator at
   each report's Android version.
 - Problem: five of the six apps that reached a pair needed workarounds above; results depend on them.
+
+---
+
+## Note: what a "pass" meant before 2027-01-02
+
+Until this date a generated test passed if its steps could be executed, even when the app crashed on the
+last one. Tests now read the device log and fail on a crash (`app_crash`). The replay and healing passes
+above were recorded before that change: they mean that the steps ran, not that the app survived. They
+have not been repeated. Live runs with the new check are in `results/integration/` at the repository root.

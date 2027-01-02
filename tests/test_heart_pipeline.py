@@ -61,6 +61,11 @@ def run_with(orchestrator, session, tmp_path, monkeypatch, logged=(), **kw):
                                 out_dir=tmp_path / "run", started_epoch_ms=0, log=lambda m: None, **kw)
 
 
+def read(tmp_path, name):
+    assert not name.startswith(str(tmp_path))      # relative, so the run's folder can be moved
+    return (tmp_path / "run" / name).read_text(encoding="utf-8")
+
+
 def after_last(session):
     last = session.controller.timeline.records[-1]
     return max(last.started_epoch_ms, last.completed_epoch_ms) + 1
@@ -81,10 +86,10 @@ def test_a_crash_becomes_a_test_that_names_its_cause(orchestrator, session, tmp_
     assert failure["attribution"]["primary_trigger"] == "LATENCY_INJECTED"
     assert failure["attribution"]["trigger_event_id"] in failure["perturbation_event_ids"]
     assert failure["c4"]["status"] == "dry_run" and failure["c4"]["steps"] == 2
-    script = open(failure["c4"]["script_file"], encoding="utf-8").read()
+    script = read(tmp_path, failure["c4"]["script_file"])
     compile(script, "synthesized_test.py", "exec")
     assert "Offers" in script and "Cart" in script
-    journey = json.loads(open(failure["c4"]["journey_file"], encoding="utf-8").read())
+    journey = json.loads(read(tmp_path, failure["c4"]["journey_file"]))
     [hint] = journey["seed"]["perturbation_hints"]
     assert (hint["basis"], hint["stressor"], hint["step_index"]) == ("c1_attribution", "LATENCY_INJECTED", 1)
     assert hint["params"]["latency_ms"] == 1850
@@ -96,7 +101,7 @@ def test_the_journey_of_a_run_can_be_walked_again_with_the_same_fault(orchestrat
     tap(session), tap(session)
     at = after_last(session)
     run = run_with(orchestrator, session, tmp_path, monkeypatch, [crash(at)], llm=RecordedSteps())
-    journey = json.loads(open(run["failures"][0]["c4"]["journey_file"], encoding="utf-8").read())
+    journey = json.loads(read(tmp_path, run["failures"][0]["c4"]["journey_file"]))
     again = PerturbationOrchestrator(log_path=str(tmp_path / "again.json"), force_simulation=True)
     fresh = practice(BUTTONS, APP, sleep=lambda s: None)
     lines, in_effect, tap_it = [], [], fresh.tap
@@ -115,7 +120,7 @@ def test_without_a_model_the_journey_is_still_written(orchestrator, session, tmp
     at = after_last(session)
     [failure] = run_with(orchestrator, session, tmp_path, monkeypatch, [crash(at)])["failures"]
     assert failure["c4"]["status"] == "journey_only" and "Ollama" in failure["c4"]["reason"]
-    assert json.loads(open(failure["c4"]["journey_file"], encoding="utf-8").read())["steps"]
+    assert json.loads(read(tmp_path, failure["c4"]["journey_file"]))["steps"]
 
 
 def test_a_visual_defect_reaches_c4_with_its_own_verdict_and_the_swipes(orchestrator, session, tmp_path, monkeypatch):
@@ -141,7 +146,7 @@ def test_a_visual_defect_reaches_c4_with_its_own_verdict_and_the_swipes(orchestr
     [failure] = run["failures"]
     assert failure["times"] == 2 and failure["action"] == 3
     assert failure["attribution"]["primary_trigger"] == "FONT_SCALE_CHANGED"
-    trace = json.loads(open(failure["trace_file"], encoding="utf-8").read())
+    trace = json.loads(read(tmp_path, failure["trace_file"]))
     assert [s["action"] for s in trace["steps"]] == ["tap", "swipe", "tap"]
     assert failure["c4"]["c3_status"] == "used" and "text_truncation" in llm.prompts[0]
     assert run["c3"] == {"screens": 3, "defect_detected": 2, "no_defect_detected": 1}
@@ -154,7 +159,7 @@ def test_a_failure_nothing_can_explain_gets_no_hint(orchestrator, session, tmp_p
                          [crash(at)], llm=RecordedSteps())["failures"]
     # A socket timeout, and no network fault in the log: C4's own rules would still guess "network".
     assert failure["attribution"]["attribution_basis"] == "none"
-    journey = json.loads(open(failure["c4"]["journey_file"], encoding="utf-8").read())
+    journey = json.loads(read(tmp_path, failure["c4"]["journey_file"]))
     assert journey["seed"]["perturbation_hints"] == []
 
 
