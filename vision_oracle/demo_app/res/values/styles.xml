@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Row"><item name="android:layout_width">match_parent</item><item name="android:layout_height">88dp</item>
+    <item name="android:layout_marginBottom">12dp</item><item name="android:textSize">18sp</item><item name="android:textAllCaps">false</item></style>
+  <style name="Label"><item name="android:layout_width">wrap_content</item><item name="android:layout_height">wrap_content</item>
+    <item name="android:textSize">14sp</item><item name="android:textColor">#757575</item><item name="android:layout_marginTop">20dp</item></style>
+  <style name="Value"><item name="android:layout_width">match_parent</item><item name="android:layout_height">wrap_content</item>
+    <item name="android:textSize">22sp</item><item name="android:textColor">#212121</item></style>
+</resources>

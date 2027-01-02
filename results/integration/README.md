@@ -5,6 +5,8 @@ rendering), on a laptop with an RTX 3050 (4 GB). Local paths were removed from t
 else was changed. Open `heart_run.html` in a folder for a readable report.
 
 **C3 judged no screen in any of these runs.** Its base model and adapter were not on this machine.
+The C3 lead ran C1, C2 and C3 together on a phone the same day; see "Live C1 to C4 on a phone" in
+`vision_oracle/docs/C3_FINAL_EVIDENCE_AND_PP2_RUNBOOK.md`.
 
 | Folder | What ran | Result |
 |---|---|---|

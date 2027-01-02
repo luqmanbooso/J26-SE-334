@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:keepScreenOn="true" android:orientation="vertical" android:padding="24dp">
+  <TextView android:id="@+id/event_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+      android:textSize="28sp" android:textColor="#212121"/>
+  <TextView style="@style/Label" android:text="Date"/>
+  <TextView style="@style/Value" android:id="@+id/event_date"/>
+  <TextView style="@style/Label" android:text="Venue"/>
+  <TextView style="@style/Value" android:id="@+id/event_venue"/>
+  <TextView style="@style/Label" android:text="Price"/>
+  <TextView style="@style/Value" android:id="@+id/event_price"/>
+  <Button style="@style/Row" android:id="@+id/back_to_events" android:text="Back to events" android:layout_marginTop="40dp"/>
+</LinearLayout>

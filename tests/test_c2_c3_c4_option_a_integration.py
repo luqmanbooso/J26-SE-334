@@ -42,6 +42,7 @@ for candidate in (
         sys.path.insert(0, str(candidate))
 
 from bridge.oracle_client import OracleNotifier  # noqa: E402
+from common.perturbation import perturbation_id  # noqa: E402
 from engine.controller import ActionRecord  # noqa: E402
 from c4.c3_interface.inbox_client import InboxC3Client  # noqa: E402
 from c4.config import TargetAppConfig  # noqa: E402
@@ -187,12 +188,16 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
                 return _Wrap()
 
             session_id = "e2e_apk_shop_01"
+            faults = []
+            fault = perturbation_id({"category": "NETWORK_PACKET_LOSS", "action": "PACKET_LOSS_SIMULATED",
+                                     "parameters": {"loss_pct": 100}, "epoch_ms": 1_767_139_200_000})
             notifier = OracleNotifier(
                 "http://127.0.0.1:8003",
                 session_id=session_id,
                 settle_ms=0,
                 device_serial="emulator-5554",
                 app_package="com.demo.shop",
+                active_faults=lambda: faults,
             )
 
             actions = [
@@ -208,6 +213,8 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
                 patch("bridge.oracle_client.urllib.request.urlopen", side_effect=_post_via_testclient),
             ):
                 for act in actions:
+                    if act is actions[-1]:
+                        faults.append(fault)  # C1 breaks the network before the last tap
                     assert notifier(act) is True
 
             assert notifier.sent == 3 and notifier.failed == 0
@@ -249,7 +256,12 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
             assert trace_file.is_file()
 
             # C2's observation reaches C4's trace unchanged
-            steps = json.loads(trace_file.read_text(encoding="utf-8"))["steps"]
+            trace = json.loads(trace_file.read_text(encoding="utf-8"))
+            steps = trace["steps"]
+            # C1's fault is named only on the tap it was active for
+            assert [s.get("perturbation_event_ids") for s in steps] == [None, None, [fault]]
+            assert trace["failure"]["perturbation_event_ids"] == [fault]
+            assert fault in trace["failure"]["message"]
             assert steps[1]["final_point"] == {"x": 540.0, "y": 900.0}  # where the swipe ended
             assert steps[2]["hit"] is True
             assert steps[2]["repeat_taps"] == 2
@@ -260,6 +272,7 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
             # --- Component 4 Real Ingestion + Sessionization + C3 Inbox Matching + Appium Synthesis ---
             report = TelemetryIngestionService().parse_file_report(trace_file, EventSource.TRACE)
             assert len(report.quarantined) == 0
+            assert any(e.attributes.get("perturbation_event_ids") == [fault] for e in report.events)
             journeys = SessionizationService(SessionizationConfig(max_actions=30)).process(report.events)
             assert len(journeys) == 1
             journey = journeys[0]
@@ -308,7 +321,7 @@ def test_trace_keeps_observation_keys_of_older_captures():
     capture = SimpleNamespace(
         capture_id="cap_1", session_id="s", action_id="s-0001", image_sha256="0" * 64,
         artifact_path="x.png", app_package="com.demo.shop", device_serial="emulator-5554",
-        observation=legacy, action_completed_epoch_ms=1_767_139_200_000,
+        observation=legacy, perturbation_event_ids=None, action_completed_epoch_ms=1_767_139_200_000,
         target_element_id="com.demo.shop:id/row", stress_level=0.5,
         capture_completed_epoch_ms=1_767_139_201_000,
     )

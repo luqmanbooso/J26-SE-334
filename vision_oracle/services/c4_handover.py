@@ -249,6 +249,11 @@ def build_c4_trace_payload(
             "perturbation_event_ids": list(getattr(failing_capture, "perturbation_event_ids", None) or []),
         },
     }
+    if payload["failure"]["perturbation_event_ids"]:
+        # C4 keeps only the message in its journey and its prompt
+        payload["failure"]["message"] += (
+            " Active C1 fault: " + "; ".join(payload["failure"]["perturbation_event_ids"])
+        )
     if app_pkg:
         payload["app_package"] = app_pkg
     if device_serial:

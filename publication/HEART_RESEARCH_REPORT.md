@@ -12,9 +12,11 @@ Four components do this. They now run as one pipeline.
 - **C1, C2 and C4 work together on a live device.** One command found a real crash in a released app,
   worked out that the injected faults were not needed for it, wrote a test for it, and that test made the
   app crash again.
-- **C3 has not yet run live in the full chain.** Its weights were not on the integration machine. Its hand-overs
-  are covered by automated tests with stand-in verdicts only.
-- **The full chain has not yet found a crash caused by the environment.** C1 alone reproduces such crashes
+- **C1, C2 and C3 work together on a live phone.** In the C3 lead's run, C3 flagged all 3 screens that C1's
+  network fault broke and none of 15 clean ones, and C4 built a journey from it. The bug was planted.
+- **All four have not yet run live in one go up to an executed test.** C3's weights were not on the machine
+  that ran C4's tests, and the C3 lead's machine has no language model for C4.
+- **The chain has not yet found a real crash caused by the environment.** C1 alone reproduces such crashes
   (15 of 15 runs on three known bugs).
 - **We do not claim that HEART finds more defects than other tools.** No experiment here tests that.
 
@@ -83,7 +85,9 @@ Current adapter (v4), 425 test screens, scored once. Numbers come from the C3 le
 
 ## Results of the whole chain
 
-Evidence and the runs left out: [`results/integration/`](../results/integration/README.md).
+### C1, C2 and C4 on an emulator
+
+Evidence and the runs left out: [`results/integration/`](../results/integration/README.md). C3 was absent.
 
 | Run | Result |
 |---|---|
@@ -92,6 +96,20 @@ Evidence and the runs left out: [`results/integration/`](../results/integration/
 | A control test that should pass, 10 executions | 3 of 10 before a timing fault in C4 was fixed, 10 of 10 after |
 | Saved journey walked again | The crash came back at the recorded step |
 | Three apps with known rotation or dark-mode crashes | 7 complete runs, none of those crashes met; one run cut short, one not started |
+
+### C1, C2 and C3 on a phone
+
+Run by the C3 lead on a OnePlus 3T (Android 9), 2 January 2027, with the demo app in `vision_oracle/demo_app`.
+Its bug is planted: a failed request shows "null". Source: C3's runbook, section "Live C1 to C4 on a phone".
+
+| Part | Broken screens caught | False alarms on clean screens |
+|---|---|---|
+| No fault | none to catch | 0 of 6 |
+| C1 drops the network | 3 of 3 | 0 of 3 |
+| Fault removed | none to catch | 0 of 6 |
+
+C4 built a 10-step journey that names the fault. No test was generated from it. The three broken screens are
+the same page, so this checks the connection and not C3's accuracy. This run was not repeated for this report.
 
 ### Faults that only the live runs showed
 
@@ -106,7 +124,8 @@ Each of these passed the component's own tests and is now fixed.
 
 ## Limits
 
-- The full chain found one crash in one app, on one emulator. This shows that it works, not how well.
+- The chain found one real crash in one app on one emulator, and one planted bug on one phone. This shows that
+  it works, not how well.
 - With configuration changes the emulator's system process hung repeatedly. Two batches of 12 runs were
   discarded for this reason. Slowing the changes to 4 per minute made it rarer, not impossible.
 - C4's earlier replay "passes" were recorded before a crash could fail a test. They mean that the steps ran.
@@ -116,8 +135,8 @@ Each of these passed the component's own tests and is now fixed.
 
 ## What to do next
 
-1. Run the chain with C3 on a machine that has its weights.
-2. Run it on a physical phone, where configuration changes should not hang the system.
+1. Run `python -m heart_pipeline --execute` on a machine with both C3's weights and `qwen3:8b`.
+2. Run it on a phone with apps whose bugs were not planted.
 3. Repeat the C1 and C2 study with an app that uses the network, with C2's scale set to the device's idle speed.
 4. C3 and C4 leads confirm their numbers in `reported_results.json`.
 
