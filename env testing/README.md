@@ -16,7 +16,7 @@ The **Context-Aware Environmental Perturbation Engine** systematically orchestra
 3. **Environment-to-Failure Attribution Engine:** Correlates high-precision timestamped perturbation event logs with crash, ANR, and non-crash GUI defects to output root-cause attribution reports.
 4. **Dual Hardware/Virtual Bridge:** Seamlessly drives physical Android devices/emulators via ADB, or falls back to a simulation mode that logs the commands without measuring anything (for offline tests).
 5. **Overhead & Latency Targets:** injection latency < 100 ms and host overhead < 15%. The latency target is met by some stressors only; see the measured values in section 2b.
-6. **Defect Exposure (open question):** the proposal's target is a >30% increase in detected defects. No result supports it. RQ3 ran on all 18 apps: stressed runs showed more ANRs on a slow emulator, but replay confirmed none as environment-dependent. In a separate replay of four documented Themis crashes, C1 triggered three in 5 of 5 runs (0 of 5 without it), but attribution (engine v2) named the right event in only 5 of those 15 crashes. A revised engine (v3, the current one) gave the same answers as v2 on 4 unseen crashes, 2 of them right, so no improvement is shown.
+6. **Defect Exposure (open question):** the proposal's target is a >30% increase in detected defects. No result supports it. RQ3 ran on all 18 apps: stressed runs showed more ANRs on a slow emulator, but replay confirmed none as environment-dependent. In a separate replay of four documented Themis crashes, C1 triggered three in 5 of 5 runs (0 of 5 without it), but attribution (engine v2) named the right event in only 5 of those 15 crashes. On unseen crashes, v3 and v2 were both right on 2 of 4 (Themis), and v4 (the current engine) was right on 5 of 6 against 2 of 6 for v2 (F-Droid archive; exact McNemar p = 0.25), so an improvement is suggested but not established. v3 and v4 gave the same answers there.
 
 ---
 
@@ -88,7 +88,7 @@ env testing/
 | **Context Fuzzing** | Portrait/Landscape/Reverse rotation, system dark mode, locale / RTL (device-wide Android 16+, per-app Android 13+), font scaling, brightness, GPS location shifts (recorded while an app requests location) | `settings put user_rotation`, `cmd uimode night`, `cmd locale set-device-locale` / `set-app-locales`, `settings put font_scale`, `geo fix` |
 | **Dynamic Scheduler** | Arms a profile's step-tagged actions (`step: MID_TRANSACTION`) so they fire only when the test reaches that step (`trigger_step`); `IMMEDIATE` actions run at once; escalates stress on FPS drop | `arm_profile` / `trigger_step`, `POST /api/scheduler/arm` + `/api/scheduler/trigger_step` |
 | **App Response Monitor** | Background sampling of the app under test every ≥2 s: frames, jank %, p50/p95 frame time per window (counter/histogram deltas, no resets), process alive, new ANR/fatal logcat lines; each sample lands in the perturbation timeline and failures feed attribution | `start_app_monitor`, `POST /api/telemetry/monitor/start`, `GET /api/telemetry/monitor`, `POST /api/attribution/from_monitor` |
-| **Failure Attribution** | Blames stressors injected in the 3.5 s before a failure, else stressors still switched on at failure time (reduced confidence); for state failures, leaving, resuming or rotating the app stays a suspect for longer (v3). Known bug: a resume logged just before a reclaimed app's process starts is wrongly discarded; a type-only match for failures stamped before the session never counts as attributed; reports `attribution_basis` | `EnvironmentAttributionEngine` |
+| **Failure Attribution** | Blames stressors injected in the 3.5 s before a failure, else stressors still switched on at failure time (reduced confidence); for state failures, leaving, resuming or rotating the app stays a suspect for longer (v3), including a resume logged just before a reclaimed app's process starts (v4; fixed on a known crash, not yet confirmed on an unseen one). Known gap: crash types missing from the family table, such as `SecurityException`, are left unclassified; a type-only match for failures stamped before the session never counts as attributed; reports `attribution_basis` | `EnvironmentAttributionEngine` |
 
 ---
 
@@ -106,12 +106,16 @@ by `publication/C1_SCSE2027/build_paper.js` straight from the JSON files, so the
 
 RQ4 found two defects in the first attribution design (case-sensitive message matching; "last matching event
 wins" ranking); `results/attribution_benchmark_v1_engine_*` keeps the scores from before the fix and
-`*_v2_engine_*` the scores after it (seed 7 = development, seed 2027 = held out). `*_v3_engine_*` is the current engine.
+`*_v2_engine_*` the scores after it (seed 7 = development, seed 2027 = held out). `*_v3_engine_*` and `*_v4_engine_*` score the later revisions; v4 is the current engine.
 
 v3 was tested on crashes it was not developed on: `evaluation/unseen_crash_experiment.py` explores 48 old Themis
 releases and establishes each crash's cause by replay, and `evaluation/score_unseen.py` scores v2 and v3 on the same
 records (`results/unseen_crash_scores.json`). Round 1 is complete; round 2 was stopped after 42 of 48 releases because
 the host ran low on memory, and it found no new crash.
+
+v4 was tested the same way on 100 old releases drawn at random from the F-Droid archive (`evaluation/fetch_fdroid_apps.py`,
+`results/unseen_fdroid_apps.json`): run both scripts with `--fdroid` (`results/unseen_crash_scores_fdroid.json`). It found
+9 distinct crashes, 6 with an established cause. None of the 6 was caused by leaving the app, so the v4 rule was not exercised.
 
 > **Note on the older regime table.** `experiment_perturbation_impact.py` without a device runs a *simulated
 > model* (`evaluation_mode: SIMULATED_MODEL`); its numbers are illustrations, not measurements, and are not used

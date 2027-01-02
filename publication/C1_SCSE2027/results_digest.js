@@ -82,6 +82,14 @@ module.exports = function (J) {
     scored: us.scored, v2: us.methods.v2.all.correct, v3: us.methods.v3.all.correct, ci: us.methods.v3.all.ci95_pct,
     syn: J("attribution_benchmark_v3_engine_seed2027.json").methods.C1_full_engine.accuracy_overall_pct };
 
+  // ---------------- second unseen set: old F-Droid releases (v2, v3 and v4 scored on identical records)
+  const fs6 = J("unseen_crash_scores_fdroid.json"), fm = fs6.methods, fe = fs6.rows.filter((r) => r.causes.length);
+  if (fs6.apps_tested !== 100 || fs6.distinct_crashes !== 9 || fs6.scored !== 6 || fe.length !== 3 || fm.v4.all.correct !== 5 || fm.v2.all.correct !== 2
+      || fs6.rows.some((r) => r.v3 !== r.v4 || (r.v2_ok && !r.v4_ok) || r.causes.includes("leave"))) throw new Error("F-Droid unseen-crash results changed: revise the text");
+  R.fdroid = { apps: fs6.apps_tested, sessions: J("unseen_crash_experiment_fdroid.json").sessions_per_app, crashes: fs6.distinct_crashes, scored: fs6.scored,
+    v4: fm.v4.all.correct, v2: fm.v2.all.correct, last: fm.last_event.all.correct, ci: fm.v4.all.ci95_pct, ev: fe.length, ev4: fm.v4.caused_by_event.correct,
+    p: 2 * Math.pow(0.5, fm.v4.all.correct - fm.v2.all.correct) };   // exact McNemar: every discordant crash favours v4
+
   R.api_endpoints = 64;
   R.abstract = "";   // filled by paper_eval.js once all numbers are known
   return R;
