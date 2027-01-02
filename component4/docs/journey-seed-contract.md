@@ -18,13 +18,16 @@ C1 and C2. The complete JSON schema is available with
   Each target has its original step index, action, label, locator, and screen.
 - `seed.failing_step_index` is the last actionable step before the failure.
 - `seed.perturbation_hints` contains optional `{stressor, step_index, reason,
-  basis}` suggestions. C4-generated hints use `heuristic`; imported hints retain
+  basis, params}` suggestions. `params` holds the values C1 logged, such as
+  `{"latency_ms": 1850}`, and is empty for heuristic hints. C4-generated hints use `heuristic`; imported hints retain
   their supplied basis.
 
 When C4 imports and re-exports a journey document, it preserves the imported
 seed targets, failure-step context, and perturbation hints (including their
-`basis`, such as `c1_attribution`). Seeds created directly from telemetry use
-C4's configured heuristic hint rules.
+`basis`, such as `c1_attribution`). A trace can carry C1's hints as
+`failure.perturbation_hints`; they replace the heuristic ones, and an empty
+list means C1 looked and found no cause. Seeds created from other telemetry
+use C4's configured heuristic hint rules.
 
 ## Example
 
@@ -58,7 +61,8 @@ C4's configured heuristic hint rules.
         "stressor": "network",
         "step_index": 0,
         "reason": "The failure type suggests a network-related timeout or connection failure.",
-        "basis": "heuristic"
+        "basis": "heuristic",
+        "params": {}
       }
     ]
   }
@@ -67,8 +71,13 @@ C4's configured heuristic hint rules.
 
 ## Consumers
 
-C2 should tap `seed.targets` in order, resolving each label in the live
-hierarchy. If a label is missing, it should fall back to its normal target
-choice. C1 may apply the named stressor profile in
-`seed.perturbation_hints` at the supplied step index. Hints are suggestions
-only and are heuristic; absence of a hint means C4 found no matching rule.
+`heart_pipeline/loop.py` (`walk_journey`) walks a journey on a device:
+
+- C2 performs the `steps` in order and finds each target by its locator in the
+  live hierarchy (`AppSession.find`). If it is missing, C2 falls back to its
+  normal target choice. Text input is left out and logged.
+- C1 arms every hint it can repeat on its step (`orchestrator.arm_journey`) and
+  reports the ones it cannot.
+
+A hint is a suggestion, also when C1 measured it: it names a perturbation that
+was in effect and can cause such a failure, not a proven cause.

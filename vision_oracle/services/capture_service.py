@@ -29,6 +29,7 @@ from PIL import Image
 from common.adb import AdbDevice, NoDeviceError
 from vision_oracle.contracts.v2 import CaptureBundle, JobState
 from vision_oracle.persistence.repository import OracleRepository, get_repository
+from vision_oracle.services.liveness import check_frozen
 
 logger = logging.getLogger("vision_oracle.capture_service")
 
@@ -155,6 +156,7 @@ class CaptureService:
         capture_id = f"cap_{uuid.uuid4().hex[:12]}"
         warnings: List[str] = []
         hierarchy_dump_ms: Optional[float] = None
+        freeze_check: Optional[Dict[str, Any]] = None
 
         # 2. Acquire screenshot bytes
         fresh_post_capture_dump = True
@@ -172,10 +174,18 @@ class CaptureService:
             image_bytes = device.screencap(as_pil=False)
             t_cap_end_mono = time.monotonic()
 
+            # Before the slower layout read, or a short freeze would be over.
+            if app_package:
+                with Image.open(io.BytesIO(image_bytes)) as shown:
+                    freeze_check = check_frozen(device, app_package, shown)
+
             fg_pkg = extract_foreground_package(device)
             # Option A (IF-C2-to-C3): always request a fresh post-action hierarchy dump
             # (max_age_s=0.0) synchronously before replying to C2's 10s barrier.
             try:
+                if freeze_check and freeze_check["frozen"]:
+                    # The read would wait for the freeze to end and describe the screen after it.
+                    raise RuntimeError("the app is not answering")
                 t_hier_start = time.monotonic()
                 raw_hierarchy = device.dump_hierarchy(max_age_s=0.0)
                 t_hier_end = time.monotonic()
@@ -253,6 +263,7 @@ class CaptureService:
             action_completed_epoch_ms=action_completed_epoch_ms,
             observation=observation,
             perturbation_event_ids=perturbation_event_ids,
+            freeze_check=freeze_check,
             warnings=warnings,
         )
         self._repo.save_capture(bundle)

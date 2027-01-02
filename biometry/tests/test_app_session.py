@@ -42,6 +42,9 @@ class Bridge:
         import xml.etree.ElementTree as ET
         return ET.fromstring(self.screen)
 
+    def press_back(self):
+        pass
+
     def launch_package(self, package):
         self.launched += 1
         self.page = f"{package}/{package}.Main"
@@ -153,3 +156,59 @@ def test_practice_sends_nothing_and_never_reports_a_reaction():
     assert {r.target_element_id for r in records} == {"one", "two"}
     assert {(r.provocation, r.signal, r.cognitive_state) for r in records} == {(None, "no phone", "calm")}
     assert "practice" in session.controller.timeline.conditions
+
+
+def test_a_closed_dialog_is_not_tapped_again(bridge):
+    """The dialog and the page behind it have one activity, so only reading the screen tells."""
+    page, bridge.screen = bridge.screen, '<hierarchy><node bounds="[700,1000][900,1100]" clickable="true" text="OK"/></hierarchy>'
+    session = session_on(bridge)
+    ok = session.next_target()
+    assert ok.element_id == "OK"
+    session.tap(ok)
+    bridge.screen = page
+    assert {session.next_target().element_id for _ in range(2)} == {"Offers", "Share"}
+
+
+def test_after_leaving_the_app_the_other_apps_buttons_are_not_taken(bridge, monkeypatch):
+    monkeypatch.setattr(app_session, "wait_until_usable", lambda *a: True)
+    session, shop = session_on(bridge), bridge.screen
+    session.tap(session.next_target())
+    bridge.page = "com.browser/com.browser.Main"
+    bridge.screen = '<hierarchy><node bounds="[0,0][900,900]" clickable="true" text="Search"/></hierarchy>'
+    back = bridge.launch_package
+
+    def launch(package):
+        back(package)
+        bridge.screen = shop
+    bridge.launch_package = launch
+    assert session.next_target().element_id == "Share"
+
+
+def test_a_page_with_nothing_to_tap_is_left_with_back_and_c4_is_told(bridge, tmp_path):
+    page = bridge.screen
+
+    def back():
+        bridge.screen = page
+    bridge.press_back = back
+    session = session_on(bridge)
+    session.tap(session.next_target())
+    bridge.screen = '<hierarchy><node bounds="[500,0][1080,200]" text="Read me"/></hierarchy>'
+    session.tap(session.next_target())
+    session.save(tmp_path / "run")
+    steps = json.loads((tmp_path / "run_trace.json").read_text())["steps"]
+    assert [s["action"] for s in steps] == ["tap", "back", "tap"]
+    assert "x" not in steps[1] and steps[2]["content_desc"] == "Share"
+
+
+def test_a_page_that_stays_empty_is_not_waited_for(bridge):
+    pressed = []
+    bridge.press_back = lambda: pressed.append(1)
+    bridge.screen = '<hierarchy><node bounds="[0,0][1080,200]" text="Loading"/></hierarchy>'
+    assert session_on(bridge).next_target() is None and pressed == [1]
+
+
+def test_a_permission_dialog_is_answered_without_restarting_the_app(bridge):
+    session, launched = session_on(bridge), bridge.launched
+    bridge.page = "com.google.android.permissioncontroller/com.android.permissioncontroller.GrantPermissionsActivity"
+    bridge.screen = '<hierarchy><node bounds="[100,900][900,1000]" clickable="true" text="Deny"/></hierarchy>'
+    assert session.next_target().element_id == "Deny" and bridge.launched == launched

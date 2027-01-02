@@ -52,7 +52,7 @@ class ActionRecord:
     urgency: float = None
     distraction: float = None
     touch_ms: float = None    # how long the finger was asked to stay down
-    gesture: str = "tap"      # tap | swipe | none; for a swipe x, y is where it began
+    gesture: str = "tap"      # tap | swipe | back | none; for a swipe x, y is where it began
     started_epoch_ms: int = None    # when the finger was due to go down, wall clock
     completed_epoch_ms: int = None  # when the last touch of the action was over
     end_x: float = None       # where the swipe ended (None for a tap)
@@ -248,6 +248,26 @@ class AdaptiveFeedbackController:
             **self._react(before),
         )
         return self._finish(record, (ex, ey))
+
+    def back(self, press):
+        """Press the system's Back key with `press()`. It has no point to aim at, but the app
+        can react to it, and a test that leaves it out stands on another page afterwards."""
+        if self._started is None:
+            self._started = self.clock()
+        mind = self._mind()
+        before = self.probe.read_signature()
+        started_ms = self._epoch_ms()
+        press()
+        completed_ms = self._epoch_ms()
+        note_action = getattr(self.probe, "note_action", None)
+        if note_action is not None:
+            note_action(landed=True, input_s=None)
+        record = ActionRecord(
+            target_element_id="", x=None, y=None, hit_flag=True, error_px=0.0, delay_s=0.0,
+            gesture="back", started_epoch_ms=started_ms, completed_epoch_ms=completed_ms,
+            **mind, **self._react(before))
+        self.timeline.append(record)
+        return record
 
     def inconclusive(self, reason):
         """Log that an action could not be performed or judged, for example

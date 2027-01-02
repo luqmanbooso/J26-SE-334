@@ -1,0 +1,27 @@
+{
+  "schema_version": "c1.attribution/1",
+  "analysis_timestamp": "2027-01-02T11:20:06Z",
+  "total_failures_analyzed": 1,
+  "attributed_failures_count": 0,
+  "attributions": [
+    {
+      "failure_id": "com.github.mofosyne.tagdrop#0",
+      "failure_type": "ILLEGALSTATEEXCEPTION",
+      "component_impacted": "com.github.mofosyne.tagdrop",
+      "primary_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+      "confidence": 0.35,
+      "compound_stress_factors": [
+        "SYSTEM_CPU:CPU_LOAD_INJECTED",
+        "SYSTEM_RAM:LMK_MEMORY_PRESSURE",
+        "NETWORK_LATENCY:LATENCY_INJECTED",
+        "NETWORK_PACKET_LOSS:PACKET_LOSS_SIMULATED",
+        "NETWORK_THROTTLE:BANDWIDTH_PROFILE_SET"
+      ],
+      "root_cause_explanation": "Not caused by the environment: it also happened 1 time(s) with no perturbation in effect. By type alone C1 would have named LMK_MEMORY_PRESSURE.",
+      "recommended_mitigation": "Look for the cause in the app's own code.",
+      "attribution_basis": "none",
+      "trigger_event_id": null,
+      "trigger_parameters": {}
+    }
+  ]
+}

@@ -53,11 +53,32 @@
           "enum": [
             "causality_window",
             "active_stressor",
+            "latent_lifecycle",
             "session_fallback",
             "none"
           ],
           "title": "Attribution Basis",
           "type": "string"
+        },
+        "trigger_event_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "event_id of the blamed event.",
+          "title": "Trigger Event Id"
+        },
+        "trigger_parameters": {
+          "additionalProperties": true,
+          "default": {},
+          "description": "Parameters the blamed event was logged with.",
+          "title": "Trigger Parameters",
+          "type": "object"
         }
       },
       "required": [

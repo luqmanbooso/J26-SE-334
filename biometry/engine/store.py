@@ -75,16 +75,20 @@ def save_to_store(timeline, path=SHARED_STORE, app_package=None):
     return run
 
 
-def to_trace(timeline, app_package=None):
+def to_trace(timeline, app_package=None, until=None, failure=None):
     """The run in C4's neutral trace format (`--source trace`).
 
     Only actions that were performed become steps. The first crash or ANR seen
     becomes the failure; a run without one has steps and no failure. A tap is
     given with the attribute C4 can find its target by. Maps made before that
     was recorded have only a label, which is taken for the text on the button.
+
+    C1 and C3 find failures of their own. `failure` is then the one to report,
+    and `until` the number of actions that led to it.
     """
-    steps, failure = [], None
-    for a, r in zip(timeline.records, timeline.to_dict()["records"]):
+    given = failure is not None
+    steps = []
+    for a, r in list(zip(timeline.records, timeline.to_dict()["records"]))[:until]:
         if r["gesture"] == "none" or r["completed_epoch_ms"] is None:
             continue
         step = {"timestamp": _iso(r["completed_epoch_ms"]), "action": r["gesture"],
@@ -94,12 +98,14 @@ def to_trace(timeline, app_package=None):
                 "signal": r["signal"]}
         if r["gesture"] == "swipe":
             step.update(end_x=a.sent_end[0], end_y=a.sent_end[1])
+        elif r["gesture"] == "back":
+            del step["x"], step["y"]
         elif r["locator"] is None:
             step["text"] = r["target_element_id"]
         else:
             step.update(r["locator"])
         steps.append(step)
-        if r["faults"]:
+        if r["faults"] and not given:
             fault = r["faults"][0]
             failure = {"type": fault["kind"], "message": fault["detail"],
                        "timestamp": step["timestamp"]}

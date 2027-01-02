@@ -25,6 +25,7 @@ hiddenimports = [
     'ctypes.wintypes',
     'core.avd_manager',
     'core.chaos_proxy',
+    'heart_pipeline.finish',    # imported inside the E2E pipeline only
     'yaml',
     'psutil',
     'requests',

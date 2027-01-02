@@ -24,6 +24,7 @@ from c4.healing.service import HealingOutcome, HealingService
 from c4.ingestion.loader import TelemetryIngestionService
 from c4.schemas import EventSource, FailureJourney, journey_to_document
 from c4.journeys.export import load_hint_rules
+from c4.sessionization.config import TRACE_CONFIG
 from c4.sessionization.service import SessionizationService
 from c4.synthesis.service import SynthesisResult, SynthesisService
 
@@ -72,7 +73,7 @@ class Pipeline:
     ) -> None:
         self.target = target
         self.ingestion = ingestion or TelemetryIngestionService()
-        self.sessionization = sessionization or SessionizationService()
+        self.sessionization = sessionization
         if use_c3 and c3_client is None:
             c3_client = C3LiveClient()
         self.synthesis = synthesis or SynthesisService(
@@ -99,7 +100,10 @@ class Pipeline:
     ) -> list[PipelineRecord]:
         """Run all journeys from a provider telemetry file."""
         events = self.ingestion.parse_file(telemetry_path, source)
-        journeys = self.sessionization.process(events)
+        sessionization = self.sessionization or SessionizationService(
+            TRACE_CONFIG if EventSource(source) is EventSource.TRACE else None
+        )
+        journeys = sessionization.process(events)
         return self.run_journeys(
             journeys,
             runs_dir,

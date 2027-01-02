@@ -46,7 +46,7 @@ def _phone_needed():
 
 class AppSession:
     def __init__(self, controller, cycle, package, read_screen=None, disturbed=False,
-                 settle_s=0.7, sleep=time.sleep):
+                 settle_s=0.7, sleep=time.sleep, press_back=None):
         self.controller = controller
         self.package = package
         self.disturbed = disturbed          # a message can pop up under a tap
@@ -54,6 +54,8 @@ class AppSession:
         self._read_screen = read_screen     # None: there is no phone
         self._settle_s = settle_s
         self._sleep = sleep
+        self._tapped = False
+        self._press_back = press_back
 
     @property
     def live(self):
@@ -85,14 +87,46 @@ class AppSession:
             return self._cycle.read_targets()
 
     def next_target(self):
-        """The next button of the page in front; None if the page has none."""
+        """The next button of the page in front. A page without one, such as an open menu
+        whose entries cannot be told apart from text, is left with Back first. None if
+        there is no button after that either."""
         with _phone_needed():
             self._sleep(self._settle_s)     # the last tap may only be opening a page
-            return self._cycle.next()
+            if self._tapped:
+                # It can also have closed a dialog, or changed the page without opening another
+                # one. The activity does not show that, so the buttons are read again.
+                self._tapped = False
+                target = self._cycle.next(changed=True)
+            else:
+                target = self._cycle.next()
+            if target is None and self._press_back is not None:
+                self.back()
+                self._sleep(self._settle_s)
+                target = self._cycle.next(changed=True)
+            return target
+
+    def find(self, locator):
+        """The button a recorded locator names, or None if this page does not show it.
+        For walking a journey of C4 again: risky buttons stay out here too."""
+        with _phone_needed():
+            self._sleep(self._settle_s)
+            shown = [b for b in self._cycle.read_targets() if locator and any(
+                locator.get(key) == value for key, value in (
+                    ("text", b.text), ("content_desc", b.desc), ("resource_id", b.resource_id)) if value)]
+            return shown[0] if shown else None
 
     def tap(self, target):
+        self._tapped = True
         with _phone_needed():
             return self.controller.act(target.as_target())
+
+    def back(self):
+        """Press the Back key. None if there is no phone."""
+        if self._press_back is None:
+            return None
+        self._tapped = True
+        with _phone_needed():
+            return self.controller.back(self._press_back)
 
     def scroll(self):
         """Swipe down the page's list. None if nothing on the page scrolls."""
@@ -143,7 +177,7 @@ def on_phone(package, serial=None, profile="default", seed=2026, strength="exagg
         controller = _controller(profile, seed, strength, scale, probe, AdbDispatcher(bridge),
                                  run_id, probe_conditions(probe, baseline))
     return AppSession(controller, cycle, package, bridge.dump_ui_hierarchy,
-                      disturbed=disturbed, **session)
+                      disturbed=disturbed, press_back=bridge.press_back, **session)
 
 
 def practice(buttons, package="", profile="default", seed=2026, strength="exaggerated",

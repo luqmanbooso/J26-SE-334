@@ -36,12 +36,42 @@ def new_session_id(name):
     return "{}-{}".format(name, datetime.now().strftime("%Y%m%d-%H%M%S-%f"))
 
 
+def observation(record):
+    """FR9's gesture type and final point, and what else C3 and C4 need of an
+    action. It goes in C3's open-ended field, so C3's format does not change."""
+    return {
+        "schema_version": SCHEMA_VERSION,
+        "gesture_type": record.gesture,
+        "final_point": dict(zip("xy", record.sent_end)),
+        "hit": record.sent_hit,
+        "repeat_taps": record.rage_taps,
+        "cognitive_state": record.cognitive_state,
+        "app_signal": record.signal,
+        "response_ms": record.response_ms,
+        "locator": record.locator,
+    }
+
+
+def faults_from_c1(base_url, timeout_s=1.0):
+    """For OracleNotifier: asks C1's server which perturbations were in effect.
+    An absent C1 gives none; it never stops a run."""
+    url = base_url.rstrip("/") + "/api/perturbation/in_effect"
+
+    def ask(epoch_ms):
+        try:
+            with urllib.request.urlopen(f"{url}?at_epoch_ms={int(epoch_ms)}", timeout=timeout_s) as resp:
+                return json.loads(resp.read().decode("utf-8"))["event_ids"]
+        except Exception:
+            return []
+    return ask
+
+
 class OracleNotifier:
     """Posts one C2TriggerPayload per completed action to C3's oracle."""
 
     def __init__(self, base_url, session_id="live_session", settle_ms=200.0,
                  timeout_s=10.0, sleep=time.sleep, device_serial=None,
-                 app_package=None):
+                 app_package=None, faults_in_effect=None, active_faults=None):
         self.url = base_url.rstrip("/") + "/api/oracle/trigger"
         self.session_id = session_id
         self.settle_ms = settle_ms
@@ -49,6 +79,9 @@ class OracleNotifier:
         self.sleep = sleep
         self.device_serial = device_serial
         self.app_package = app_package
+        # Two ways to name C1's faults: by the time of the action, or those in force when it is sent.
+        self.faults_in_effect = faults_in_effect    # (epoch_ms) -> ids, or None without C1
+        self.active_faults = active_faults          # () -> ids
         self.sent = 0
         self.failed = 0
         self._action_seq = 0
@@ -68,19 +101,12 @@ class OracleNotifier:
             "app_package": self.app_package,
             "action_started_epoch_ms": record.started_epoch_ms,
             "action_completed_epoch_ms": record.completed_epoch_ms,
-            # FR9's gesture type and final point go in C3's open-ended field, so
-            # C3's format does not have to change.
-            "observation": {
-                "schema_version": SCHEMA_VERSION,
-                "gesture_type": record.gesture,
-                "final_point": dict(zip("xy", record.sent_end)),
-                "hit": record.sent_hit,
-                "repeat_taps": record.rage_taps,
-                "cognitive_state": record.cognitive_state,
-                "app_signal": record.signal,
-                "response_ms": record.response_ms,
-            },
+            "observation": observation(record),
         }
+        if self.faults_in_effect is not None:
+            payload["perturbation_event_ids"] = self.faults_in_effect(record.started_epoch_ms)
+        elif self.active_faults is not None:
+            payload["perturbation_event_ids"] = list(self.active_faults())
         req = urllib.request.Request(
             self.url, data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST")

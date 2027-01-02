@@ -53,6 +53,9 @@ class InterruptionStressor(BaseStressor):
         ("trim", ("lmk", "memory", "trim")),
         ("battery", ("battery",)),
         ("airplane", ("airplane", "offline", "connectivity")),
+        ("rotate", ("rotat", "orientation")),
+        ("dark", ("dark mode", "dark theme")),
+        ("font", ("font",)),
     )
 
     @classmethod
@@ -72,7 +75,8 @@ class InterruptionStressor(BaseStressor):
     def _foreground_package(self) -> Optional[str]:
         if self.adb.is_simulated:
             return None
-        out = self.adb.run_shell("dumpsys activity activities | grep -m1 topResumedActivity")
+        # topResumedActivity since Android 12, mResumedActivity before
+        out = self.adb.run_shell("dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity'")
         m = re.search(r"u\d+ ([\w.]+)/", out or "")
         return m.group(1) if m else None
 
@@ -108,7 +112,7 @@ class InterruptionStressor(BaseStressor):
             kinds = self.schedule_kinds(kinds) or [kinds.strip().lower()]
         kinds = [str(k).strip().lower() for k in kinds if str(k).strip()]
         known = {k for k, _ in self._KIND_KEYWORDS}
-        bad = [k for k in kinds if k not in known or (k in ("trim", "battery", "airplane") and k not in self.pulse_handlers)]
+        bad = [k for k in kinds if k not in known or (k not in ("call", "sms", "background") and k not in self.pulse_handlers)]
         per_minute = float(per_minute)
         if not kinds or bad or per_minute <= 0 or pattern not in ("uniform", "poisson"):
             self.logger.record("INTERRUPTION_SCHEDULE", "INTERRUPTION_SCHEDULE_START", {
@@ -252,20 +256,19 @@ class InterruptionStressor(BaseStressor):
 
     @injection
     def dismiss_call(self, phone_number: Optional[str] = None) -> None:
-        """Declines or terminates call using GSM cancel and KEYCODE_ENDCALL or home intent."""
+        """Declines or terminates the call. `gsm cancel` does both; KEYCODE_ENDCALL after it finds no
+        call any more, and then turns the screen off under the test."""
         target = phone_number or self.active_call_number or "15555215554"
         clean_number = "".join(filter(str.isdigit, str(target)))
         is_emu = not self.adb.is_simulated and ADBClient.is_emulator_serial(self.adb.device_id)
         if is_emu:
             resp = self.adb.run_emulator_cmd(f"gsm cancel {clean_number}")
-            self.adb.run_shell("input keyevent 6")
         elif not self.adb.is_simulated:
             self.adb.run_shell("am force-stop com.google.android.dialer")
             self.adb.run_shell('cmd notification post -t "Call Ended" call_tag "Call disconnected"')
             resp = "PHYSICAL_DEVICE_DISMISSED"
         else:
             resp = self._send_console_cmd(f"gsm cancel {clean_number}")
-            self.adb.run_shell("input keyevent 6")
 
         self.active_call_number = None
         self.logger.record("INTERRUPTION_CALL", "CALL_TERMINATED", {

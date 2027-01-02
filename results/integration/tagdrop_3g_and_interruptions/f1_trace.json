@@ -1,0 +1,49 @@
+{
+  "trace_id": "heart_20270102_164825-f1",
+  "steps": [
+    {
+      "timestamp": "2027-01-02T11:18:35.384+00:00",
+      "action": "tap",
+      "name": "More options",
+      "x": 1029.61,
+      "y": 141.2,
+      "stress_s": 0.05,
+      "cognitive_state": "calm",
+      "signal": "jank",
+      "content_desc": "More options"
+    },
+    {
+      "timestamp": "2027-01-02T11:18:39.088+00:00",
+      "action": "back",
+      "name": "back",
+      "stress_s": 0.05,
+      "cognitive_state": "calm",
+      "signal": "jank"
+    },
+    {
+      "timestamp": "2027-01-02T11:18:43.555+00:00",
+      "action": "tap",
+      "name": "READ BARCODE",
+      "x": 522.31,
+      "y": 474.62,
+      "stress_s": 0.15000000000000002,
+      "cognitive_state": "impatient",
+      "signal": "crash",
+      "text": "READ BARCODE"
+    }
+  ],
+  "app_package": "com.github.mofosyne.tagdrop",
+  "failure": {
+    "type": "java.lang.IllegalStateException",
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "timestamp": 1798888723555,
+    "perturbation_event_ids": [
+      "c1-1798888710096-1",
+      "c1-1798888710214-2",
+      "c1-1798888710297-4",
+      "c1-1798888710806-5",
+      "c1-1798888711162-6"
+    ],
+    "perturbation_hints": []
+  }
+}

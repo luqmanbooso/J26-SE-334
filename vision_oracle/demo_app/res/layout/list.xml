@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent"
+    android:layout_height="match_parent" android:keepScreenOn="true" android:orientation="vertical" android:padding="16dp">
+  <TextView style="@style/Label" android:text="This week in Colombo" android:layout_marginBottom="12dp"/>
+  <Button style="@style/Row" android:id="@+id/event_jazz" android:text="Jazz Evening"/>
+  <Button style="@style/Row" android:id="@+id/event_food" android:text="Street Food Festival"/>
+  <Button style="@style/Row" android:id="@+id/event_books" android:text="Book Fair"/>
+  <Button style="@style/Row" android:id="@+id/event_run" android:text="City Night Run"/>
+</LinearLayout>

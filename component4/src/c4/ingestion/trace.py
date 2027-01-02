@@ -20,6 +20,15 @@ def _app_fields(payload: Mapping[str, Any]) -> dict[str, Any]:
     return {key: str(payload[key]) for key in ("app_package", "app_apk") if payload.get(key)}
 
 
+def _environment(failure: Mapping[str, Any]) -> dict[str, Any]:
+    """What HEART's C1 recorded about the failure: its cause, as hints, and the events in effect."""
+    return {
+        key: failure[key]
+        for key in ("perturbation_hints", "perturbation_event_ids")
+        if isinstance(failure.get(key), list)
+    }
+
+
 class TraceAdapter:
     """Parse one ``{trace_id, steps, failure}`` record into normalized events.
 
@@ -55,7 +64,8 @@ class TraceAdapter:
         failure = payload.get("failure")
         if isinstance(failure, Mapping):
             try:
-                events.append(self._failure(failure, trace_id, context, events, _app_fields(payload)))
+                events.append(self._failure(failure, trace_id, context, events,
+                                            {**_app_fields(payload), **_environment(failure)}))
             except (TypeError, ValueError, OverflowError, OSError) as error:
                 quarantined.append(QuarantinedRecord(record_index=-1, reason=str(error), raw=dict(failure)))
         return make_report(events, quarantined)

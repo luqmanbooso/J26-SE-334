@@ -185,6 +185,8 @@ class CaptureBundle(BaseModel):
     action_completed_epoch_ms: Optional[int] = Field(default=None)
     observation: Optional[Dict[str, Any]] = Field(default=None)
     perturbation_event_ids: Optional[List[str]] = Field(default=None)
+    freeze_check: Optional[Dict[str, Any]] = Field(
+        default=None, description="C3's own check that the app still answered after the action")
     warnings: List[str] = Field(default_factory=list)
 
 

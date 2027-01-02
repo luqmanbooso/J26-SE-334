@@ -223,3 +223,16 @@ def test_rest_schedule_routes():
         assert client.post("/api/stressor/interruption/schedule", json={"kinds": ["teleport"]}).status_code == 422
     finally:
         server.orchestrator.interruption.stop_interruption_schedule()
+
+
+def test_configuration_changes_are_made_and_undone(orch, monkeypatch):
+    import orchestrator
+    monkeypatch.setattr(orchestrator.time, "sleep", lambda s: None)
+    kinds = InterruptionStressor.schedule_kinds("Rotation, Dark Mode, Font Size")
+    assert kinds == ["rotate", "dark", "font"]
+    for kind in kinds:
+        orch.interruption._pulse(kind, 1.0, None)
+    made = [(e["action"], *e["parameters"].values()) for e in orch.logger.events]
+    assert [m[0] for m in made] == ["ORIENTATION_CHANGED"] * 2 + ["DARK_MODE_TOGGLED"] * 2 + ["FONT_SCALE_CHANGED"] * 2
+    # Undone, so nothing is still in effect once the causality window has passed.
+    assert orch.event_ids_in_effect(int(orch.logger.events[-1]["epoch_ms"]) + 60_000) == []

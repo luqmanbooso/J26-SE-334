@@ -79,6 +79,7 @@ class OracleRepository:
                 "action_completed_epoch_ms": bundle.action_completed_epoch_ms,
                 "observation": bundle.observation,
                 "perturbation_event_ids": bundle.perturbation_event_ids,
+                "freeze_check": bundle.freeze_check,
             }
             has_action_meta = any(v is not None for v in action_meta.values())
             action_metadata_json = json.dumps(action_meta) if has_action_meta else None
@@ -149,6 +150,7 @@ class OracleRepository:
             action_completed_epoch_ms=action_meta.get("action_completed_epoch_ms"),
             observation=action_meta.get("observation"),
             perturbation_event_ids=action_meta.get("perturbation_event_ids"),
+            freeze_check=action_meta.get("freeze_check"),
             warnings=warnings,
         )
 

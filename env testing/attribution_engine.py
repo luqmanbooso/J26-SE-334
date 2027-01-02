@@ -286,6 +286,7 @@ class EnvironmentAttributionEngine:
                     if f not in factors]
 
         primary_trigger, confidence, basis = self.UNCLASSIFIED, 0.35, "none"
+        trigger_event_id, trigger_params = None, {}
         explanation = "No recorded stressor that can cause this kind of failure was in effect when it occurred."
         cls_info = self.classify_failure(failure)
         if cls_info:
@@ -312,6 +313,7 @@ class EnvironmentAttributionEngine:
                 outside_window = id(best) not in window_ids
                 fam_rank = 0 if latest_first else families.index(str(best.get("category", "")).upper().split("_")[0])
                 primary_trigger = best.get("action", self.UNCLASSIFIED)
+                trigger_event_id, trigger_params = best.get("event_id"), dict(best.get("parameters") or {})
                 confidence = base_conf * (self.SECONDARY_FAMILY_DISCOUNT ** fam_rank)
                 params = best.get("parameters", {})
                 explanation = {
@@ -341,7 +343,19 @@ class EnvironmentAttributionEngine:
             "root_cause_explanation": explanation,
             "recommended_mitigation": self._get_recommendation(primary_trigger),
             "attribution_basis": basis,
+            "trigger_event_id": trigger_event_id,
+            "trigger_parameters": trigger_params,
         }
+
+    def events_in_effect(self, events: List[Dict[str, Any]], at_epoch_ms: int,
+                         time_window_sec: float = 3.5) -> List[Dict[str, Any]]:
+        """The stressors an action at `at_epoch_ms` met: those still switched on, and one-off events
+        (an SMS, a memory trim) of the causality window before it. Oldest first."""
+        since = at_epoch_ms - time_window_sec * 1000
+        found = {id(e): e for e in self._active_stressor_events(events, at_epoch_ms) if self._is_injection(e)}
+        found.update((id(e), e) for e in events if since <= e.get("epoch_ms", 0) <= at_epoch_ms
+                     and str(e.get("action", "")).upper() in self.MOMENTARY_ACTIONS and self._is_injection(e))
+        return sorted(found.values(), key=lambda e: e.get("epoch_ms", 0))
 
     def _get_recommendation(self, trigger: str) -> str:
         if "BANDWIDTH" in trigger or "LATENCY" in trigger:
@@ -377,6 +391,15 @@ class EnvironmentAttributionEngine:
             json.dump(report, f, indent=2)
         print(f"[+] Failure attribution report saved to: {output_path}")
 
+    @classmethod
+    def journey_hints(cls, attributions: List[Dict[str, Any]], step_index: int = 0) -> List[Dict[str, Any]]:
+        """C4 perturbation hints for the failures C1 could explain. Unexplained ones give none."""
+        return [{"stressor": a["primary_trigger"], "step_index": step_index,
+                 "reason": f"[{a['failure_id']}] {a['failure_type']} (conf={a['confidence']:.2f}, "
+                           f"{a['attribution_basis']}): {a['root_cause_explanation']}",
+                 "basis": "c1_attribution", "params": a.get("trigger_parameters") or {}}
+                for a in attributions if a["primary_trigger"] != cls.UNCLASSIFIED]
+
     def export_c4_seed(
         self,
         report: Dict[str, Any],
@@ -407,9 +430,13 @@ class EnvironmentAttributionEngine:
                 "step_index": 0,
                 "reason": f"[{fid}] {ftype} (conf={conf:.2f}{factor_note}): {mitigation}",
                 "basis": "c1_attribution",
+                "params": a.get("trigger_parameters") or {},
             })
 
         comp = str(top.get("component_impacted") or package_name)
+        # C1 sees the failure, not the user's steps. The only step it can offer is the component the
+        # caller named; a package name is no button, so then there is nothing to reproduce.
+        named = comp != package_name
         seed_doc: Dict[str, Any] = {
             "schema_version": "c4.journey/1",
             "journey_id": jid,
@@ -418,8 +445,8 @@ class EnvironmentAttributionEngine:
             "app_version": "1.0",
             "failing_screen": comp,
             "exception_type": exc_type,
-            "reproducible": True,
-            "not_reproducible_reason": None,
+            "reproducible": named,
+            "not_reproducible_reason": None if named else "C1 recorded no user action before this failure",
             "truncated": False,
             "action_count": 1,
             "steps": [

@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang=en><meta charset=utf-8><meta name=viewport content='width=device-width'><title>HEART run heart_20270102_172218</title><style>
+body{font:15px/1.5 "Segoe UI",system-ui,sans-serif;max-width:1000px;margin:32px auto;padding:0 20px;color:#1c2333;background:#fff}
+h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}p{margin:6px 0}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid #dfe3ec;vertical-align:top}th{color:#5a6378;font-weight:600}
+.bad{color:#b42318;font-weight:600}.note{background:#fff6e5;border:1px solid #f0d49a;padding:8px 12px;border-radius:6px}
+code{font:13px Consolas,monospace}
+</style>
+<h1>HEART run of com.github.mofosyne.tagdrop</h1><p>heart_20270102_172218, finished 2027-01-02T11:52:30Z</p>
+<p class="note">C3 looked at no screen in this run, so nothing is said about how the app looked.</p>
+<div class="wrap"><table><tr><th>Component</th><th>What it did</th></tr><tr><td>C1 environment</td><td>11 logged events. Profiles: none</td></tr><tr><td>C2 touch</td><td>3 actions as persona default, 0 of 2 taps missed, peak stress 0.15 (exaggerated effect of stress on touch)</td></tr><tr><td>C3 screen</td><td>0 screens</td></tr><tr><td>C4 tests</td><td>0 scripts for 1 distinct failures</td></tr></table></div>
+<h2>Failures</h2>
+<div class="wrap"><table><tr><th>#</th><th>Failure</th><th>Seen by</th><th>Cause named by C1</th><th>Test by C4</th></tr><tr><td>1</td><td><span class="bad">java.lang.IllegalStateException</span><br>java.lang.IllegalStateException: Could not execute method for android:onClick</td><td>c1_device_log<br>action 3, seen 1x</td><td>No recorded stressor that can cause this kind of failure was in effect when it occurred.</td><td>journey_only<br>Ollama has no model none (ollama pull none)</td></tr></table></div>
+<h2>Timeline</h2><div class="wrap"><table><tr><th>Seconds</th><th>By</th><th>Event</th><th>Detail</th></tr><tr><td>0.0</td><td>C1</td><td>JOURNEY_ARMED</td><td>journey_id=heart_20270102_171846-f1:heart_20270102_171846-f1:error, armed=[]</td></tr><tr><td>3.0</td><td>C2</td><td>tap More options</td><td>stress 0.05, jank</td></tr><tr><td>4.2</td><td>C2</td><td>back </td><td>stress 0.05, jank</td></tr><tr><td>8.5</td><td>C2</td><td>tap READ BARCODE</td><td>stress 0.15, crash <span class="bad">crash</span></td></tr><tr><td>10.1</td><td>C1</td><td>SYSTEM_RESET_NOMINAL</td><td></td></tr><tr><td>10.2</td><td>C1</td><td>STATE_TRANSITION</td><td>mode=normal</td></tr><tr><td>10.2</td><td>C1</td><td>NETWORK_RESET_NOMINAL</td><td></td></tr><tr><td>10.2</td><td>C1</td><td>SYSTEM_DOZE_TRANSITION</td><td>force_idle=False</td></tr><tr><td>10.3</td><td>C1</td><td>INTERRUPTIONS_CLEARED</td><td></td></tr><tr><td>10.8</td><td>C1</td><td>CONTEXT_RESET_DEFAULTS</td><td></td></tr><tr><td>10.8</td><td>C1</td><td>ENVIRONMENT_FULL_RESET</td><td></td></tr></table></div></html>

@@ -13,6 +13,7 @@ from attribution_engine import EnvironmentAttributionEngine
 from core.adb_client import ADBClient
 from core.event_logger import EventLogger
 from core.profile_parser import ProfileParser
+from orchestrator import PerturbationOrchestrator
 from stressors.context_stressor import ContextStressor
 from stressors.system_stressor import SystemStressor
 
@@ -287,3 +288,31 @@ def test_ram_topup_stops_after_clear(monkeypatch, tmp_path):
     launched = sum(c.count("heart_ram_holder.sh 64") for c in adb.cmds)
     time.sleep(0.6)
     assert sum(c.count("heart_ram_holder.sh 64") for c in adb.cmds) == launched
+
+
+def test_ending_a_call_does_not_press_the_end_key(tmp_path):
+    """Found in a live run: with the call already cancelled, that key turned the screen off."""
+    orch = PerturbationOrchestrator(log_path=str(tmp_path / "log.json"), force_simulation=True)
+    sent = []
+    orch.adb.run_shell = lambda cmd, *a, **k: sent.append(cmd) or ""
+    orch.interruption.trigger_incoming_call()
+    orch.interruption.dismiss_call()
+    assert not [c for c in sent if "keyevent 6" in c or "ENDCALL" in c]
+
+
+def test_memory_pressure_of_a_profile_is_aimed_at_the_app_in_front(tmp_path):
+    orch = PerturbationOrchestrator(log_path=str(tmp_path / "log.json"), force_simulation=True)
+    orch.interruption._foreground_package = lambda: "com.app.under.test"
+    orch.apply_profile({"name": "p", "ramStress": 70})
+    [event] = [e for e in orch.logger.events if e["category"] == "SYSTEM_RAM" and e["parameters"].get("trim_level")]
+    assert event["parameters"]["target_package"] == "com.app.under.test"
+
+
+@pytest.mark.parametrize("line", ["    mResumedActivity: ActivityRecord{2504ea1 u0 com.app/.Main t628}",      # Android 11
+                                  "    topResumedActivity=ActivityRecord{83 u0 com.app/.Main t9}"])
+def test_the_app_in_front_is_found_on_old_and_new_android(line):
+    from stressors.interruption_stressor import InterruptionStressor
+    stressor = InterruptionStressor.__new__(InterruptionStressor)
+    stressor.adb = type("Adb", (), {"is_simulated": False, "run_shell": lambda self, cmd: line if all(
+        n in cmd for n in ("mResumedActivity", "topResumedActivity")) else ""})()
+    assert stressor._foreground_package() == "com.app"

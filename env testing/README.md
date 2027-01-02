@@ -38,7 +38,8 @@ env testing/
 │   ├── 3g_network_drop.yaml            # 3G high-latency & packet loss scenario
 │   ├── high_cpu_stress.yaml            # CPU starvation profile (up to 92%)
 │   ├── thermal_throttling_battery_drain.yaml # Critical thermal state & 3% battery drop
-│   ├── aggressive_multitasking_backgrounding.yaml # OS interruptions & call bursts
+│   ├── aggressive_multitasking_backgrounding.yaml # Calls, SMS and leaving the app
+│   ├── configuration_changes.yaml      # Rotation, dark theme and font size, no load
 │   └── compound_multi_factor_chaos.yaml # Compound multi-vector chaos scenario
 ├── stressors/
 │   ├── system_stressor.py              # CPU load held at 10-98%, real RAM allocation + trim signal, disk I/O, battery & thermal

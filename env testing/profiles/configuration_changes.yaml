@@ -1,0 +1,12 @@
+name: "Configuration Changes"
+description: "Rotates the screen, switches to the dark theme and enlarges the font for a few seconds each, without any load. Each change makes Android recreate the activity, which is where state is lost."
+targetModule: "Forms, dialogs and background work"
+cpuStress: 0
+ramStress: 0
+latency: 0
+packetLoss: 0
+dnsFailure: false
+thermalState: "None"
+networkProfile: "WiFi"
+interruptionType: "Rotation, Dark Mode, Font Size"
+interruptionFreq: 4

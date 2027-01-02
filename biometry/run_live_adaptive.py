@@ -19,7 +19,7 @@ import time
 from bridge.adb_bridge import ADBBridge
 from bridge.checked_device import PhoneGone
 from bridge.freezer import AppFreezer, parse_actions
-from bridge.oracle_client import OracleNotifier, new_session_id
+from bridge.oracle_client import OracleNotifier, faults_from_c1, new_session_id
 from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
                            frame_probe, probe_conditions, screen_scale, wait_until_usable,
                            warn_if_disturbed)
@@ -64,9 +64,12 @@ def main():
                          "only job is to produce a plan for replay_live.py; the persona is then "
                          "chosen at replay, not here.")
     ap.add_argument("--oracle-url", default=None,
-                    help="C3 oracle base URL (e.g. http://127.0.0.1:8000); "
+                    help="C3 oracle base URL (e.g. http://127.0.0.1:8003); "
                          "when set, every completed action triggers a capture "
                          "(IF-C2-to-C3)")
+    ap.add_argument("--c1-url", default=None,
+                    help="C1 server base URL (e.g. http://127.0.0.1:8001); with --oracle-url, "
+                         "each trigger then names the perturbations in effect")
     ap.add_argument("--sequential", action="store_true",
                     help="quick mode without a map: tap the buttons of the page "
                          "in front in turn instead of exploring")
@@ -203,7 +206,8 @@ def main():
         notify = OracleNotifier(args.oracle_url,
                                 session_id=new_session_id(f"live-{args.profile}-{args.seed}"),
                                 device_serial=bridge.device_id,
-                                app_package=package)
+                                app_package=package,
+                                faults_in_effect=faults_from_c1(args.c1_url) if args.c1_url else None)
         print(f"[live] triggering C3 oracle at {notify.url}")
 
     probe = frame_probe(bridge.device, package, args.baseline)

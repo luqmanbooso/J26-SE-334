@@ -39,7 +39,8 @@ C1 and C2 create the conditions and input that expose failures, C3 judges what
 is on screen, and C4 turns real failures into regression tests and keeps them
 working as the UI changes. C4 uses production telemetry and C3 verdicts; the
 explicit `--no-c3` mode is reserved for offline tests and ablation runs. C4
-exports a journey seed for C1 and C2 as an export contract (the dotted arrow).
+exports a journey seed for C1 and C2 (the dotted arrow), which
+`python -m heart_pipeline --journey` walks again on a device.
 
 ## How C4 works
 
@@ -52,7 +53,7 @@ flowchart TD
   V["C3 verdict (optional evidence)"] --> D
   D --> E["Execution: run on device through Appium, save run artifacts"]
   E -->|"pass"| F["Done; the screens are saved as a baseline for later healing"]
-  E -->|"other failure"| K["Recorded, no healing"]
+  E -->|"the app crashed, or another failure"| K["Recorded, no healing"]
   E -->|"fail: locator not found"| CF["C3 reads the failure screen (pipeline)"]
   CF --> W{"Missing component or frozen screen?"}
   W -->|"yes"| X["Refuse, script unchanged"]
@@ -78,6 +79,15 @@ re-indexed. This keeps each request short on slow hardware and lets journeys
 exceed the 30-step response limit. The attempts in a result carry a `part`
 label such as `part 2 of 3`.
 
+## What a generated test checks
+
+The test performs the steps and then reads the device log for a crash or ANR of
+the app since it began. It fails with `app_crash` while the bug is there and
+passes once it is fixed. A click that crashes the app returns normally, so
+without this check the test would pass with the bug. A button that is missing
+because the app has crashed is also `app_crash`, and is not healed. Defects that
+are only visible need C3: the test itself does not look at the screen.
+
 ## Quick start
 
 All commands run from the `component4/` folder.
@@ -100,8 +110,7 @@ python -m c4 journeys --schema
 ```
 
 The command writes one deterministic `JourneyDocument` per failure plus
-`journeys_index.json`. Seeds are an export contract for C1 and C2; C4 does
-not claim that either component consumes them. See
+`journeys_index.json`. C1 and C2 consume them through `heart_pipeline`. See
 [the contract](docs/journey-seed-contract.md).
 
 To synthesize from exported journeys instead of telemetry, pass exactly one

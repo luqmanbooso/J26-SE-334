@@ -1,0 +1,255 @@
+{
+ "app": "com.github.mofosyne.tagdrop 4 (F-Droid), Android 11 emulator, Appium 2.19.0, uiautomator2 4.2.9, Appium-Python-Client 3.2.1",
+ "generated_test": {
+  "what": "qwen3:8b's test of the live crash: More options, Back, READ BARCODE",
+  "runs": [
+   {
+    "started_at": "2027-01-02T11:46:29.231231Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 9.1
+   },
+   {
+    "started_at": "2027-01-02T11:46:38.307660Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 14.3
+   },
+   {
+    "started_at": "2027-01-02T11:46:52.604370Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 9.4
+   },
+   {
+    "started_at": "2027-01-02T11:47:02.027290Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 9.7
+   },
+   {
+    "started_at": "2027-01-02T11:47:11.744181Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 9.3
+   },
+   {
+    "started_at": "2027-01-02T11:47:21.064071Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 9.7
+   },
+   {
+    "started_at": "2027-01-02T11:47:30.761959Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 10.7
+   },
+   {
+    "started_at": "2027-01-02T11:47:41.455299Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 10.0
+   },
+   {
+    "started_at": "2027-01-02T11:47:51.484820Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 11.4
+   },
+   {
+    "started_at": "2027-01-02T11:48:02.886154Z",
+    "status": "failed",
+    "kind": "app_crash",
+    "step": 2,
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "seconds": 9.5
+   }
+  ]
+ },
+ "control": {
+  "what": "the same test with CLEAR, which does not crash, as its last tap",
+  "before_back_waited": [
+   {
+    "started_at": "2027-01-02T11:41:38.534609Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 17.7
+   },
+   {
+    "started_at": "2027-01-02T11:41:56.193959Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 16.8
+   },
+   {
+    "started_at": "2027-01-02T11:42:13.018013Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 16.7
+   },
+   {
+    "started_at": "2027-01-02T11:42:29.743587Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 17.0
+   },
+   {
+    "started_at": "2027-01-02T11:42:46.764259Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.3
+   },
+   {
+    "started_at": "2027-01-02T11:42:58.086336Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.3
+   },
+   {
+    "started_at": "2027-01-02T11:43:09.377399Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 17.7
+   },
+   {
+    "started_at": "2027-01-02T11:43:27.040866Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.4
+   },
+   {
+    "started_at": "2027-01-02T11:43:38.486593Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 17.4
+   },
+   {
+    "started_at": "2027-01-02T11:43:55.890734Z",
+    "status": "failed",
+    "kind": "locator_not_found",
+    "step": 2,
+    "message": "Message: An element could not be located on the page using the given search parameters.; For documentation on this error, please visit: https://www.selenium.dev",
+    "seconds": 17.3
+   }
+  ],
+  "after": [
+   {
+    "started_at": "2027-01-02T11:44:14.448172Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.6
+   },
+   {
+    "started_at": "2027-01-02T11:44:26.029872Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.6
+   },
+   {
+    "started_at": "2027-01-02T11:44:37.604485Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.9
+   },
+   {
+    "started_at": "2027-01-02T11:44:49.500655Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.8
+   },
+   {
+    "started_at": "2027-01-02T11:45:01.345650Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.9
+   },
+   {
+    "started_at": "2027-01-02T11:45:13.205620Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.4
+   },
+   {
+    "started_at": "2027-01-02T11:45:24.654247Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 13.0
+   },
+   {
+    "started_at": "2027-01-02T11:45:37.674041Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 12.8
+   },
+   {
+    "started_at": "2027-01-02T11:45:50.426303Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.8
+   },
+   {
+    "started_at": "2027-01-02T11:46:02.180616Z",
+    "status": "passed",
+    "kind": null,
+    "step": null,
+    "message": null,
+    "seconds": 11.9
+   }
+  ]
+ }
+}

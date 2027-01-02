@@ -39,6 +39,19 @@
       "title": "Schema Version",
       "type": "string"
     },
+    "event_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Names this event in C3's captures and C4's traces. Absent before 2 Jan 2027.",
+      "title": "Event Id"
+    },
     "epoch_ms": {
       "description": "Host clock, milliseconds since the Unix epoch.",
       "title": "Epoch Ms",

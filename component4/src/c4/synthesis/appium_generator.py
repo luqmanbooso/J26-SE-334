@@ -8,6 +8,63 @@ from c4.schemas import SynthStep
 from c4.synthesis.locators import to_appium_locator
 
 
+# Part of every script. A click that crashes the app returns as if all were well, and Android opens
+# the app's previous screen again, so only the device log tells.
+_CRASH_CHECK = '''\
+class AppCrashed(AssertionError):
+    """The app crashed or stopped responding during the test."""
+
+def _device_time(driver) -> str:
+    return driver.get_device_time("MM-DD HH:mm:ss")
+
+def _device_log(driver) -> list:
+    # Not driver.get_log(): Selenium dropped it, and Appium's client has its own only since 4.
+    driver.command_executor.add_command("heartDeviceLog", "POST", "/session/$sessionId/se/log")
+    return driver.execute("heartDeviceLog", {"type": "logcat"})["value"]
+
+def _crash_since(driver, since: str) -> str | None:
+    package = CAPABILITIES.get("appPackage")
+    if not package:
+        return None
+    fatal = None
+    for entry in _device_log(driver):
+        line = str(entry.get("message", ""))
+        if line[:14] < since:
+            continue                    # from before this test
+        if f"ANR in {package}" in line:
+            return line[:300]
+        if "FATAL EXCEPTION" in line:
+            fatal = ""
+        elif fatal == "" and "Process: " in line:
+            fatal = line if line.split("Process: ")[1].split(",")[0].split(":")[0] == package else None
+        elif fatal:
+            return line.split("AndroidRuntime:")[-1].strip()[:300]
+    return fatal or None
+
+def _settle(driver, timeout_s: float = 5.0) -> None:
+    # A tap waits for its element. Back has nothing to wait for, and is lost on a menu that is
+    # still opening.
+    until = time.monotonic() + timeout_s
+    before = None
+    while time.monotonic() < until:
+        now = driver.page_source
+        if now == before:
+            return
+        before = now
+        time.sleep(0.5)
+
+def _check_app(driver, since: str, wait_s: float = 0.0) -> None:
+    until = time.monotonic() + wait_s
+    while True:
+        crash = _crash_since(driver, since)
+        if crash:
+            raise AppCrashed(crash)
+        if time.monotonic() >= until:
+            return
+        time.sleep(0.5)
+'''
+
+
 class AppiumScriptGenerator:
     """Render validated synthesis steps into explicit Appium statements."""
 
@@ -31,6 +88,7 @@ class AppiumScriptGenerator:
             "",
             "import json",
             "import os",
+            "import time",
             "from pathlib import Path",
             "",
             "from appium import webdriver",
@@ -40,6 +98,8 @@ class AppiumScriptGenerator:
             f"APPIUM_URL = {appium_url!r}",
             f"CAPABILITIES = {caps!r}",
             f"STEP_ACTIONS = {tuple(step.action for step in step_list)!r}",
+            "",
+            *_CRASH_CHECK.splitlines(),
             "",
             "def _record_failure(driver, index: int, action: str, exc: Exception) -> None:",
             '    run_dir = Path(os.environ.get("C4_RUN_DIR", "."))',
@@ -88,10 +148,22 @@ class AppiumScriptGenerator:
                 "    driver = webdriver.Remote(APPIUM_URL, options=options)",
                 "    driver.implicitly_wait(10)",
                 "    try:",
+                "        since = _device_time(driver)",
                 "        for index, step in enumerate(STEPS):",
                 "            try:",
                 "                step(driver)",
+                "                if index == len(STEPS) - 1:",
+                "                    _check_app(driver, since, wait_s=3.0)",
+                "            except AppCrashed as exc:",
+                "                _record_failure(driver, index, STEP_ACTIONS[index], exc)",
+                "                raise",
                 "            except Exception as exc:",
+                "                # A button can be missing because the app is gone, not because its locator broke.",
+                "                try:",
+                "                    _check_app(driver, since)",
+                "                except AppCrashed as crash:",
+                "                    _record_failure(driver, index, STEP_ACTIONS[index], crash)",
+                "                    raise crash from None",
                 "                _record_failure(driver, index, STEP_ACTIONS[index], exc)",
                 "                raise",
                 "    finally:",
@@ -116,7 +188,7 @@ def _render_step(step: SynthStep) -> list[str]:
             statement += ".click()"
         return [f"    {statement}"]
     if step.action == "back":
-        return ["    driver.back()"]
+        return ["    _settle(driver)", "    driver.back()"]
     if step.action == "scroll":
         return [
             '    driver.execute_script("mobile: scrollGesture", {',

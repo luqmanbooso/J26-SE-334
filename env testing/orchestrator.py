@@ -51,6 +51,9 @@ class PerturbationOrchestrator:
         self.context = ContextStressor(self.adb, self.logger)
         self.interruption.pulse_handlers.update({
             "trim": self._pulse_trim, "battery": self._pulse_low_battery, "airplane": self._pulse_airplane,
+            "rotate": lambda hold: self._pulse_context(hold, self.context.set_orientation, "landscape", "portrait"),
+            "dark": lambda hold: self._pulse_context(hold, self.context.set_dark_mode, True, False),
+            "font": lambda hold: self._pulse_context(hold, self.context.set_font_scale, 1.3, 1.0),
         })
         self.attribution_engine = EnvironmentAttributionEngine(perturbation_log_path=log_path)
         self.profiles_dir = os.path.join(os.path.dirname(__file__), "profiles")
@@ -72,6 +75,13 @@ class PerturbationOrchestrator:
         time.sleep(min(1.0, hold_sec))
         self.system.set_battery(level=4, unplugged=True)
 
+    @staticmethod
+    def _pulse_context(hold_sec: float, change: Any, to: Any, back: Any) -> None:
+        """A configuration change for hold_sec, then back. Android recreates the activity each time."""
+        change(to)
+        time.sleep(hold_sec)
+        change(back)
+
     def _pulse_airplane(self, hold_sec: float) -> None:
         """Connectivity drop for hold_sec, then back to the network mode that was active before."""
         previous = self.network.current_state.get("mode", "normal")
@@ -90,7 +100,8 @@ class PerturbationOrchestrator:
         if "cpuStress" in validated:
             self.system.set_cpu_load(int(validated["cpuStress"]))
         if "ramStress" in validated:
-            self.system.set_ram_pressure(int(validated["ramStress"]))
+            # The trim signal has to reach the app under test, which is the one in front.
+            self.system.set_ram_pressure(int(validated["ramStress"]), self.interruption._foreground_package())
         if int(validated.get("diskIo", 0) or 0) > 0:
             self.system.inject_disk_io_bottleneck(max(10, int(validated["diskIo"]) // 2))
         if "thermalState" in validated and validated["thermalState"] != "None":
@@ -569,6 +580,64 @@ class PerturbationOrchestrator:
         """Crashes and ANRs of an app from the device log, stamped with the time they happened,
         ready for correlate_failures(). Empty when there were none or no device is attached."""
         return to_attribution_input(read_app_failures(self.adb, package_name, since_epoch_ms), package_name)
+
+    def event_ids_in_effect(self, at_epoch_ms: Optional[int] = None) -> List[str]:
+        """Ids of the perturbations in effect at a moment (now by default). C2 and C3 attach them to
+        an action and its screenshot, so a finding can be traced to what C1 was doing."""
+        at = int(time.time() * 1000) if at_epoch_ms is None else int(at_epoch_ms)
+        return [e["event_id"] for e in self.attribution_engine.events_in_effect(list(self.logger.events), at)
+                if e.get("event_id")]
+
+    # What a hint of a c4.journey/1 seed can name -> (timeline action, its defaults, {its parameter: the
+    # logged one}). C4's own rules name a family, C1's attribution the action it logged.
+    _HINT_ACTIONS = {
+        "NETWORK": ("latency", {"latency_ms": 1500}, {}),
+        "MEMORY": ("ram", {"pressure_pct": 85}, {}),
+        "CPU": ("cpu", {"target_pct": 90}, {}),
+        "BATTERY_THERMAL": ("thermal", {"state": "Critical"}, {}),
+        "LATENCY_INJECTED": ("latency", {}, {"latency_ms": "latency_ms"}),
+        "PACKET_LOSS_SIMULATED": ("packet_loss", {}, {"loss_pct": "loss_pct", "seed": "seed"}),
+        "DNS_RESOLUTION_FAILURE": ("dns_fail", {"enabled": True}, {}),
+        "BANDWIDTH_PROFILE_SET": ("bandwidth", {}, {"profile": "profile"}),
+        "STATE_TRANSITION": ("network_mode", {}, {"mode": "mode"}),
+        "CPU_LOAD_INJECTED": ("cpu", {}, {"target_pct": "target_cpu_pct"}),
+        "LMK_MEMORY_PRESSURE": ("ram", {}, {"pressure_pct": "ram_pct"}),
+        "DISK_IO_BOTTLENECK": ("disk_io", {}, {"duration_mb": "bytes_mb"}),
+        "BATTERY_PRESSURE": ("battery", {}, {"level": "level", "unplugged": "unplugged"}),
+        "THERMAL_THROTTLE_PROFILE": ("thermal", {}, {"state": "state"}),
+        "INCOMING_CALL_RINGING": ("call", {}, {"phone_number": "number"}),
+        "APP_BACKGROUNDED": ("background", {"duration_sec": 3.0}, {}),
+        "APP_RESUMED": ("background", {"duration_sec": 3.0}, {}),       # coming back needs leaving first
+        "ORIENTATION_CHANGED": ("orientation", {}, {"mode": "mode"}),
+        "DARK_MODE_TOGGLED": ("dark_mode", {}, {"enabled": "dark_mode"}),
+        "FONT_SCALE_CHANGED": ("font_scale", {}, {"scale": "font_scale"}),
+    }
+
+    def arm_journey(self, journey: Dict[str, Any], package_name: Optional[str] = None) -> Dict[str, Any]:
+        """Arms the perturbation hints of a c4.journey/1 document on its steps.
+
+        The test fires each one with trigger_step("STEP_<index>"). A hint C1 cannot repeat (unknown
+        name, or a logged action without the parameters it was logged with) is returned under
+        "ignored", never guessed."""
+        registry = self.get_action_registry()
+        armed, ignored = [], []
+        for hint in (journey.get("seed") or {}).get("perturbation_hints") or []:
+            stressor = str(hint.get("stressor") or "")
+            logged = hint.get("params") or {}
+            action, defaults, names = self._HINT_ACTIONS.get(stressor.upper(), (None, {}, {}))
+            params = {**defaults, **{ours: logged[theirs] for ours, theirs in names.items() if theirs in logged}}
+            if action is None or (names and not params):
+                ignored.append(stressor)
+                continue
+            if action == "background":
+                params["package_name"] = package_name
+            step = f"STEP_{int(hint.get('step_index') or 0)}"
+            self.scheduler.register_step_hook(step, registry[action], params, name=action)
+            armed.append({"step": step, "action": action, "params": params, "hint": stressor,
+                          "basis": hint.get("basis", "heuristic")})
+        self.logger.record("ORCHESTRATOR", "JOURNEY_ARMED", {
+            "journey_id": journey.get("journey_id"), "armed": armed, **({"ignored": ignored} if ignored else {})})
+        return {"armed": armed, "ignored": ignored}
 
     def correlate_failures(self, failures: List[Dict[str, Any]]) -> Dict[str, Any]:
         """Generates failure attribution report from recorded perturbation event stream."""
