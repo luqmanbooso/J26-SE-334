@@ -1,0 +1,73 @@
+{
+  "schema_version": "heart.run/1",
+  "run_id": "heart_20270102_164825",
+  "finished": "2027-01-02T11:20:06Z",
+  "package": "com.github.mofosyne.tagdrop",
+  "live": true,
+  "c1": {
+    "events": 39,
+    "profiles": [
+      "3G Network Drop",
+      "Aggressive OS Interruptions"
+    ]
+  },
+  "c2": {
+    "persona": "default",
+    "strength": "exaggerated",
+    "actions": 14,
+    "taps": 12,
+    "misses": 6,
+    "peak_stress": 0.728
+  },
+  "c3": {
+    "screens": 0
+  },
+  "failures": [
+    {
+      "source": "c1_device_log",
+      "type": "java.lang.IllegalStateException",
+      "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+      "epoch_ms": 1798888723130,
+      "action": 3,
+      "times": 3,
+      "seen_at_ms": [
+        1798888723130,
+        1798888758562,
+        1798888786128
+      ],
+      "times_without_fault": 1,
+      "attribution": {
+        "failure_id": "com.github.mofosyne.tagdrop#0",
+        "failure_type": "ILLEGALSTATEEXCEPTION",
+        "component_impacted": "com.github.mofosyne.tagdrop",
+        "primary_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+        "confidence": 0.35,
+        "compound_stress_factors": [
+          "SYSTEM_CPU:CPU_LOAD_INJECTED",
+          "SYSTEM_RAM:LMK_MEMORY_PRESSURE",
+          "NETWORK_LATENCY:LATENCY_INJECTED",
+          "NETWORK_PACKET_LOSS:PACKET_LOSS_SIMULATED",
+          "NETWORK_THROTTLE:BANDWIDTH_PROFILE_SET"
+        ],
+        "root_cause_explanation": "Not caused by the environment: it also happened 1 time(s) with no perturbation in effect. By type alone C1 would have named LMK_MEMORY_PRESSURE.",
+        "recommended_mitigation": "Look for the cause in the app's own code.",
+        "attribution_basis": "none",
+        "trigger_event_id": null,
+        "trigger_parameters": {}
+      },
+      "perturbation_event_ids": [
+        "c1-1798888710096-1",
+        "c1-1798888710214-2",
+        "c1-1798888710297-4",
+        "c1-1798888710806-5",
+        "c1-1798888711162-6"
+      ],
+      "trace_file": "f1_trace.json",
+      "c4": {
+        "status": "journey_only",
+        "reason": "Ollama has no model qwen3:8b (ollama pull qwen3:8b)",
+        "journey_file": "c4\\f1\\test.json"
+      }
+    }
+  ]
+}

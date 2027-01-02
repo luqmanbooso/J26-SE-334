@@ -1,0 +1,57 @@
+{
+  "schema_version": "heart.run/1",
+  "run_id": "heart_20270102_172218",
+  "finished": "2027-01-02T11:52:30Z",
+  "package": "com.github.mofosyne.tagdrop",
+  "live": true,
+  "cut_short": null,
+  "c1": {
+    "events": 11,
+    "profiles": []
+  },
+  "c2": {
+    "persona": "default",
+    "strength": "exaggerated",
+    "actions": 3,
+    "taps": 2,
+    "misses": 0,
+    "peak_stress": 0.15
+  },
+  "c3": {
+    "screens": 0
+  },
+  "failures": [
+    {
+      "source": "c1_device_log",
+      "type": "java.lang.IllegalStateException",
+      "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+      "epoch_ms": 1798890748588,
+      "action": 3,
+      "times": 1,
+      "seen_at_ms": [
+        1798890748588
+      ],
+      "times_without_fault": 1,
+      "attribution": {
+        "failure_id": "com.github.mofosyne.tagdrop#0",
+        "failure_type": "ILLEGALSTATEEXCEPTION",
+        "component_impacted": "com.github.mofosyne.tagdrop",
+        "primary_trigger": "UNCLASSIFIED_ENVIRONMENTAL_VARIATION",
+        "confidence": 0.35,
+        "compound_stress_factors": [],
+        "root_cause_explanation": "No recorded stressor that can cause this kind of failure was in effect when it occurred.",
+        "recommended_mitigation": "Audit error boundaries and add fallback UI indicators during environmental fluctuations.",
+        "attribution_basis": "none",
+        "trigger_event_id": null,
+        "trigger_parameters": {}
+      },
+      "perturbation_event_ids": [],
+      "trace_file": "f1_trace.json",
+      "c4": {
+        "status": "journey_only",
+        "reason": "Ollama has no model none (ollama pull none)",
+        "journey_file": "c4\\f1\\test.json"
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "heart.run/1",
+  "run_id": "heart_20270102_173602",
+  "finished": "2027-01-02T12:11:27Z",
+  "package": "eu.pretix.pretixdroid",
+  "live": true,
+  "cut_short": null,
+  "c1": {
+    "events": 57,
+    "profiles": [
+      "Configuration Changes"
+    ]
+  },
+  "c2": {
+    "persona": "default",
+    "strength": "exaggerated",
+    "actions": 21,
+    "taps": 20,
+    "misses": 10,
+    "peak_stress": 0.889
+  },
+  "c3": {
+    "screens": 0
+  },
+  "failures": []
+}

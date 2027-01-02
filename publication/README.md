@@ -13,6 +13,9 @@
 
 ## Package Contents
 
+> Current versions: the paper in [`HEART_SCSE2027/`](HEART_SCSE2027/README.md) and the integrated
+> [research report](HEART_RESEARCH_REPORT.md). The files listed below are older drafts.
+
 | File / Folder | Purpose |
 | :--- | :--- |
 | [`HEART_IEEE_SCSE2027_Publication.docx`](file:///d:/J26-SE-334/publication/HEART_IEEE_SCSE2027_Publication.docx) | **Official IEEE 2-Column Word Manuscript** (.docx format). |

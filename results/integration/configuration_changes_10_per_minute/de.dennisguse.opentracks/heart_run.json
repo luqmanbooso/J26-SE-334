@@ -1,0 +1,25 @@
+{
+  "schema_version": "heart.run/1",
+  "run_id": "heart_20270102_165654",
+  "finished": "2027-01-02T11:29:23Z",
+  "package": "de.dennisguse.opentracks",
+  "live": true,
+  "c1": {
+    "events": 63,
+    "profiles": [
+      "Configuration Changes"
+    ]
+  },
+  "c2": {
+    "persona": "default",
+    "strength": "exaggerated",
+    "actions": 12,
+    "taps": 12,
+    "misses": 6,
+    "peak_stress": 0.355
+  },
+  "c3": {
+    "screens": 0
+  },
+  "failures": []
+}

@@ -1,0 +1,26 @@
+{
+  "schema_version": "heart.run/1",
+  "run_id": "heart_20270102_174730",
+  "finished": "2027-01-02T12:20:04Z",
+  "package": "itkach.aard2",
+  "live": true,
+  "cut_short": null,
+  "c1": {
+    "events": 42,
+    "profiles": [
+      "Configuration Changes"
+    ]
+  },
+  "c2": {
+    "persona": "default",
+    "strength": "exaggerated",
+    "actions": 20,
+    "taps": 20,
+    "misses": 3,
+    "peak_stress": 0.403
+  },
+  "c3": {
+    "screens": 0
+  },
+  "failures": []
+}

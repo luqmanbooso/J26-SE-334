@@ -2,6 +2,7 @@
 //   C1: env testing/results/*.json          (measured in this repository)
 //   C2: biometry/results/exp-0{3,5}/summary.json
 //   C1+C2: env testing/results/joint_c1_c2_experiment.json (live joint sessions)
+//   All four: results/integration/ (one live run of the whole chain)
 //   C3, C4: reported_results.json (transcribed from the leads' notebook and log; see its _note)
 const fs = require("fs");
 const path = require("path");
@@ -77,6 +78,21 @@ module.exports = function (J, REPO) {
 
   // ---------------- C1 + C2 joint sessions (optional until the run finishes)
   try { R.joint = J("joint_c1_c2_experiment.json"); } catch (e) { R.joint = null; }
+
+  // ---------------- all components in one run (results/integration, written by heart_pipeline)
+  const dir = path.join(REPO, "results", "integration");
+  const all = read("results", "integration", "tagdrop_all_stages", "heart_run.json"), af = all.failures[0];
+  const gt = read("results", "integration", "generated_test_runs.json");
+  const count = (rows, k) => rows.filter((r) => (r.kind || r.status) === k).length;
+  const cfg = fs.readdirSync(path.join(dir, "configuration_changes")).map((d) => read("results", "integration", "configuration_changes", d, "heart_run.json"));
+  if (all.failures.length !== 1 || !af.times_without_fault || af.attribution.attribution_basis !== "none" || af.c4.reproduced !== true || all.c3.screens !== 0)
+    throw new Error("the integrated run changed: revise its text");
+  R.chain = { taps: all.c2.taps, seen: af.times, without: af.times_without_fault,
+    test: [count(gt.generated_test.runs, "app_crash"), gt.generated_test.runs.length],
+    before: [count(gt.control.before_back_waited, "passed"), gt.control.before_back_waited.length],
+    after: [count(gt.control.after, "passed"), gt.control.after.length],
+    cfgRuns: cfg.length, cfgCut: cfg.filter((r) => r.cut_short).length, cfgTaps: cfg.reduce((n, r) => n + r.c2.taps, 0),
+    cfgFailures: cfg.flatMap((r) => r.failures.map((f) => ({ pkg: r.package, ...f }))), cfgApps: new Set(cfg.map((r) => r.package)).size };
 
   // ---------------- C3 / C4 (transcribed)
   const rep = JSON.parse(fs.readFileSync(path.join(__dirname, "reported_results.json"), "utf8"));

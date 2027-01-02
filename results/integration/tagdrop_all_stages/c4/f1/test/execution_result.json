@@ -1,0 +1,41 @@
+{
+  "attempts": [
+    {
+      "attempt": 1,
+      "elapsed_seconds": 13.970830900001602,
+      "error_message": "Script exited with code 1",
+      "error_type": "ProcessError",
+      "exit_code": 1,
+      "failure": {
+        "action": "tap",
+        "exception_type": "AppCrashed",
+        "kind": "app_crash",
+        "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+        "page_source_path": "c4/f1/test/page_source.xml",
+        "screenshot_path": "c4/f1/test/screenshot.png",
+        "step_index": 2
+      },
+      "started_at": "2027-01-02T12:38:11.482034Z",
+      "status": "failed",
+      "stderr": "Traceback (most recent call last):\n  File \"c4/f1/test/synthesized_test.py\", line 144, in <module>\n    run_test()\n    ~~~~~~~~^^\n  File \"c4/f1/test/synthesized_test.py\", line 127, in run_test\n    _check_app(driver, since, wait_s=3.0)\n    ~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"c4/f1/test/synthesized_test.py\", line 65, in _check_app\n    raise AppCrashed(crash)\nAppCrashed: java.lang.IllegalStateException: Could not execute method for android:onClick\n",
+      "stdout": ""
+    }
+  ],
+  "elapsed_seconds": 13.975452599999699,
+  "error_message": "Script exited with code 1",
+  "error_type": "ProcessError",
+  "failure": {
+    "action": "tap",
+    "exception_type": "AppCrashed",
+    "kind": "app_crash",
+    "message": "java.lang.IllegalStateException: Could not execute method for android:onClick",
+    "page_source_path": "c4/f1/test/page_source.xml",
+    "screenshot_path": "c4/f1/test/screenshot.png",
+    "step_index": 2
+  },
+  "journey_id": "heart_20270102_180546-f1:heart_20270102_180546-f1:error",
+  "run_id": "test",
+  "script_path": "c4/f1/test/synthesized_test.py",
+  "started_at": "2027-01-02T12:38:11.478632Z",
+  "status": "failed"
+}

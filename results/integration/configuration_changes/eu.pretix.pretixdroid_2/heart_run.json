@@ -1,0 +1,26 @@
+{
+  "schema_version": "heart.run/1",
+  "run_id": "heart_20270102_175005",
+  "finished": "2027-01-02T12:23:13Z",
+  "package": "eu.pretix.pretixdroid",
+  "live": true,
+  "cut_short": "no <hierarchy> element in the device dump from 'emulator-5554' (device disconnected or offline)",
+  "c1": {
+    "events": 32,
+    "profiles": [
+      "Configuration Changes"
+    ]
+  },
+  "c2": {
+    "persona": "default",
+    "strength": "exaggerated",
+    "actions": 2,
+    "taps": 2,
+    "misses": 0,
+    "peak_stress": 0.05
+  },
+  "c3": {
+    "screens": 0
+  },
+  "failures": []
+}
