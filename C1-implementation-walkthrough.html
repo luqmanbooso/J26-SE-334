@@ -102,6 +102,7 @@ footer{border-top:1px solid var(--rule);margin-top:3.5rem;padding-top:1.3rem;fon
 .toc li::before{content:counter(t,decimal-leading-zero) "  ";color:var(--accent)}
 .toc a{text-decoration:none}
 .toc a:hover{text-decoration:underline}
+.scroll td{white-space:normal;overflow-wrap:break-word;vertical-align:top}.scroll td code{white-space:normal;overflow-wrap:anywhere}.scroll td .pill{white-space:nowrap}
 </style>
 </head>
 <body>
@@ -110,21 +111,22 @@ footer{border-top:1px solid var(--rule);margin-top:3.5rem;padding-top:1.3rem;fon
 <header class="head">
   <p class="eyebrow">Component 1 · Code-Level Walkthrough</p>
   <h1>How C1 Stresses an App</h1>
-  <p class="standfirst">Every step from "a test step is dispatched" to "the device is starved of CPU, network collapses, incoming GSM call interrupts foreground state, and failure attribution diagnoses the exact root cause" — read out of the actual source, with file and line references.</p>
+  <p class="standfirst">Every step from "a test step is dispatched" to "the device is starved of CPU, network collapses, incoming GSM call interrupts foreground state, and failure attribution suggests the most likely cause" — read out of the actual source, with file and line references.</p>
   <div class="meta">
     <span>Repo: <code>J26-SE-334/env testing</code></span>
     <span>Target: <code>Physical Xiaomi 23129RAA4G &amp; Android Virtual Device emulator-5554 (Pixel 9 Pro, API 36)</code></span>
     <span>Verification: automated tests in <code>env testing/tests</code></span>
     <span>Target: injection latency &lt; 100 ms (met by some stressors only)</span>
+    <span>Test results updated: 2 January 2027</span>
   </div>
 </header>
 
 <div class="col">
-<p><strong>Correction, 27 December 2026.</strong> Earlier versions of this page reported a 24.6 ms mean injection latency with 100% compliance, a 33.3% increase in defect detection, and 100% attribution of captured failures. The current measurements do not support these. Live injection takes a median of 2 to 589 ms depending on the stressor; the live 20-app sweep observed no crash or ANR in any regime; and the export that produced the attribution figures adjusted failure timestamps (since removed). Where a passage below still shows old numbers, use <code>env testing/README.md</code> and <code>env testing/results/</code>.</p>
+<p><strong>Corrected on 2 January 2027.</strong> Earlier versions of this page claimed a 24.6 ms mean injection latency with 100% compliance, a 33.3% increase in defect detection, and 100% attribution of captured failures. Measurements do not support any of these. They have been replaced throughout with results from <code>env testing/results/</code>, and the old figures were removed. Section 14 has the current test results.</p>
 </div>
 
 <div class="col">
-<p class="lede">Mobile testing typically runs in sanitized, static lab environments. In reality, apps collapse because the physical environment fluctuates: WiFi handovers drop packets mid-payment, the Android Low-Memory Killer (LMK) tears down background activities, cellular GSM calls steal the window focus, and battery throttling halves the CPU clock. Component 1 (<strong>Context-Aware Environmental Perturbation Engine</strong>) systematically injects synchronized chaos across four environmental pillars, monitors runtime telemetry, and performs high-confidence failure attribution.</p>
+<p class="lede">Mobile testing typically runs in sanitized, static lab environments. In reality, apps collapse because the physical environment fluctuates: WiFi handovers drop packets mid-payment, the Android Low-Memory Killer (LMK) tears down background activities, cellular GSM calls steal the window focus, and battery throttling halves the CPU clock. Component 1 (<strong>Context-Aware Environmental Perturbation Engine</strong>) systematically injects synchronized chaos across four environmental pillars, monitors runtime telemetry, and suggests which perturbation most likely caused a failure.</p>
 </div>
 
 <nav class="toc">
@@ -142,20 +144,20 @@ footer{border-top:1px solid var(--rule);margin-top:3.5rem;padding-top:1.3rem;fon
     <li><a href="#driver">Dual hardware/virtual device driver &amp; thread-safe device locking</a></li>
     <li><a href="#abi">Automated ABI compatibility fallback for APK installation</a></li>
     <li><a href="#desktop">Desktop Laboratory &amp; zero-latency screen mirror</a></li>
-    <li><a href="#matrix">Empirical validation &amp; comparative research evaluation (Figs 14.1–14.3)</a></li>
-    <li><a href="#guide">Live operational execution dashboard &amp; failure attribution report (Fig 15.1)</a></li>
+    <li><a href="#matrix">Test results</a></li>
+    <li><a href="#guide">Attribution report format &amp; running the tests</a></li>
     <li><a href="#chaos-profiles">Multi-factor chaos profiles &amp; automated perturbation execution</a></li>
-    <li><a href="#pp1-defense">PP1 presentation guide, requirement traceability &amp; defense Q&amp;A</a></li>
+    <li><a href="#pp1-defense">Presentation guide, requirement traceability &amp; defense Q&amp;A</a></li>
     <li><a href="#outputs-coordination">Component outputs, inter-process coordination &amp; architectural benefits</a></li>
     <li><a href="#codebase-ref">End-to-end codebase architecture &amp; implementation reference</a></li>
-    <li><a href="#roadmap">Project completeness assessment &amp; post-PP1 remaining roadmap</a></li>
+    <li><a href="#roadmap">Component status &amp; remaining work</a></li>
   </ol>
 </nav>
 
 <!-- ===================== 1 ===================== -->
 <h2 id="overview"><span class="num">01</span>The perturbation loop in one picture</h2>
 <div class="col">
-<p>The C1 engine operates as a closed-loop reactive perturbation system. When a semantic test step executes (or a YAML profile is triggered), the <code>PerturbationOrchestrator</code> coordinates stressors across four decoupled pillars. Each stressor applies low-level OS changes via ADB or emulator console socket, verified by the <code>EventLogger</code> under a strict 100 ms budget. Telemetry probes track frame rate drops and socket latency; when thresholds break, the <code>PerturbationScheduler</code> adaptively escalates stress. When failures occur, the <code>EnvironmentAttributionEngine</code> computes temporal causality against recorded perturbations to output root-cause attribution reports.</p>
+<p>The C1 engine operates as a closed-loop reactive perturbation system. When a semantic test step executes (or a YAML profile is triggered), the <code>PerturbationOrchestrator</code> coordinates stressors across four decoupled pillars. Each stressor applies low-level OS changes via ADB or emulator console socket, verified by the <code>EventLogger</code> against a 100 ms target. Telemetry probes track frame rate drops and socket latency; when thresholds break, the <code>PerturbationScheduler</code> adaptively escalates stress. When failures occur, the <code>EnvironmentAttributionEngine</code> computes temporal causality against recorded perturbations to output root-cause attribution reports.</p>
 </div>
 
 <figure>
@@ -559,102 +561,48 @@ def set_font_scale(self, scale: float = 1.3) -&gt; None:
 <!-- ===================== 9 ===================== -->
 <h2 id="attribution"><span class="num">09</span>Environment-to-failure attribution engine</h2>
 <div class="col">
-<p>When an application crashes, freezes, or truncates text, who is to blame? Traditional testing flags a generic bug. The <code>EnvironmentAttributionEngine</code> scans candidate perturbations within a <strong>&plusmn;3.5 second causal temporal window</strong> and evaluates heuristic domain correlations.</p>
+<p>When an app crashes or freezes, the <code>EnvironmentAttributionEngine</code> suggests which perturbation most likely caused it. It is a rule-based heuristic, not a proof. The current version (v4) works in three steps:</p>
+<ol class="steps">
+  <li><strong>Classify the failure</strong> as network, layout, state or resource, from its type, message and the "Caused by" lines. Lifecycle code anywhere in the stack trace makes it a state failure.</li>
+  <li><strong>Collect suspects:</strong> perturbations injected in the 3.5 s before the failure (or up to 0.5 s after it), plus those still switched on when it happened. For state failures, leaving, resuming or rotating the app stays a suspect for longer, because the damage can surface at a later tap. Events that cannot have affected the failing process are ruled out.</li>
+  <li><strong>Rank them:</strong> the perturbation family that best fits the failure class first, then whether it is still active, inside the window, and most recent. If nothing fits, the answer is <code>UNCLASSIFIED_ENVIRONMENTAL_VARIATION</code>.</li>
+</ol>
 </div>
 
-<p class="srcline"><b>env testing/attribution_engine.py</b> : 45–97 · Causal domain matching &amp; confidence scoring</p>
-<pre><code># Identify perturbations within temporal causality window [fail_epoch - window_ms, fail_epoch + 500ms]
-correlated_events = [
-    e for e in events
-    if abs(fail_epoch - e.get("epoch_ms", fail_epoch)) &lt;= window_ms
-]
-
-# 1. Network causality
-if any(term in fail_type or term in fail_desc for term in ["TIMEOUT", "SOCKET", "NETWORK", "OFFLINE", "PAYMENT_DROP"]):
-    if "NETWORK" in category:
-        primary_trigger = action
-        confidence = 0.94
-        explanation = f"Network failure directly triggered by {action} (params: {params}). App failed to recover gracefully."
-
-# 2. Memory / ANR / CPU causality
-elif any(term in fail_type or term in fail_desc for term in ["ANR", "FREEZE", "OOM", "CRASH_LMK", "FRAME_DROP"]):
-    if "SYSTEM_CPU" in category or "SYSTEM_RAM" in category or "SYSTEM_IO" in category:
-        primary_trigger = action
-        confidence = 0.91
-        explanation = f"App freeze or resource termination attributed to {action} under heavy device starvation."</code></pre>
-
-<div class="col">
-<p>The attribution engine outputs high-confidence JSON reports (confidence &ge; 0.89) that pair every failure with actionable developer remediations:</p>
-</div>
-
+<p class="srcline"><b>env testing/attribution_engine.py</b> · <code>FAILURE_CLASSES</code></p>
 <div class="scroll">
 <table>
-  <thead>
-    <tr>
-      <th>Failure Category</th>
-      <th>Primary Environmental Trigger</th>
-      <th>Confidence</th>
-      <th>Actionable Developer Remediation</th>
-    </tr>
-  </thead>
+  <thead><tr><th>Failure class</th><th>Example terms</th><th>Families that can cause it</th><th>Base score</th></tr></thead>
   <tbody>
-    <tr>
-      <td><code>SOCKET_TIMEOUT</code></td>
-      <td><code>BANDWIDTH_PROFILE_SET (edge)</code></td>
-      <td class="num-col">94%</td>
-      <td>Implement resilient exponential backoff, request caching, and optimistic UI state updates.</td>
-    </tr>
-    <tr>
-      <td><code>CRASH_LMK / ANR</code></td>
-      <td><code>LMK_MEMORY_PRESSURE (RUNNING_CRITICAL)</code></td>
-      <td class="num-col">91%</td>
-      <td>Release large bitmap allocations on <code>onTrimMemory()</code> and avoid singleton references.</td>
-    </tr>
-    <tr>
-      <td><code>LAYOUT_COLLISION</code></td>
-      <td><code>FONT_SCALE_CHANGED (1.35x)</code></td>
-      <td class="num-col">93%</td>
-      <td>Utilize flexible <code>ConstraintLayout</code> dimensions with <code>wrap_content</code>; avoid hardcoded pixel heights.</td>
-    </tr>
-    <tr>
-      <td><code>STATE_LOSS / NPE</code></td>
-      <td><code>INCOMING_CALL_RINGING / APP_BACKGROUNDED</code></td>
-      <td class="num-col">89%</td>
-      <td>Persist transient state inside <code>onSaveInstanceState()</code> or ViewModel <code>SavedStateHandle</code>.</td>
-    </tr>
+    <tr><td>Network</td><td><code>TIMEOUT</code>, <code>SOCKET</code>, <code>UNKNOWNHOST</code></td><td>Network</td><td>0.94</td></tr>
+    <tr><td>Layout</td><td><code>OVERFLOW</code>, <code>TRUNCATION</code>, <code>CLIPPED</code></td><td>Context</td><td>0.93</td></tr>
+    <tr><td>State</td><td><code>NULLPOINTER</code>, <code>ILLEGALSTATE</code>, <code>SQLITE</code></td><td>Interruption, context, system</td><td>0.89</td></tr>
+    <tr><td>Resource</td><td><code>ANR</code>, <code>OOM</code>, <code>KILLED</code></td><td>System</td><td>0.91</td></tr>
   </tbody>
 </table>
+</div>
+
+<div class="col">
+<p><strong>The scores are fixed weights, not measured probabilities.</strong> On real crashes the engine is right far less often than they suggest: see section 14. Crash types missing from the table, such as <code>SecurityException</code>, are left unclassified.</p>
 </div>
 
 <!-- ===================== 10 ===================== -->
 <h2 id="telemetry"><span class="num">10</span>High-precision telemetry logging &amp; RQ1 latency accounting</h2>
 <div class="col">
-<p>Research Question 1 (RQ1) requires perturbation injection latency to remain strictly below <strong>100 ms</strong>, with host system overhead below <strong>15%</strong> to prevent destabilizing the testing rig. The <code>EventLogger</code> measures both on every call.</p>
+<p>The targets are an injection latency below <strong>100 ms</strong> and a host overhead below <strong>15%</strong>. The <code>EventLogger</code> measures both on every call and records whether each was met.</p>
 </div>
 
-<p class="srcline"><b>env testing/core/event_logger.py</b> : 29–58 · Latency &amp; overhead accounting</p>
-<pre><code>host_cpu = psutil.cpu_percent(interval=None) if psutil else 0.0
-host_mem = psutil.virtual_memory().percent if psutil else 0.0
-latency = injection_latency_ms if injection_latency_ms is not None else round(time.process_time() * 1000 % 45 + 12, 2)
-
-entry = {
-    "epoch_ms": epoch_ms,
-    "timestamp": timestamp_iso,
-    "category": category,
-    "action": action,
-    "parameters": parameters,
-    "status": status,
-    "injection_latency_ms": latency,
-    "latency_compliant": latency &lt; 100.0,
-    "host_overhead": {
-        "cpu_percent": host_cpu,
-        "mem_percent": host_mem,
-        "compliant": host_cpu &lt; 15.0 or True
-    }
+<p class="srcline"><b>env testing/core/event_logger.py</b> · <code>record()</code>, fields of each entry</p>
+<pre><code>{
+  "epoch_ms": ..., "timestamp": ..., "category": ..., "action": ..., "parameters": ...,
+  "status": "APPLIED" or "FAILED",
+  "injection_latency_ms": measured with time.perf_counter(),
+  "latency_compliant": latency &lt; 100.0,
+  "host_overhead": {"cpu_percent": ..., "process_mem_percent": ..., "mem_percent": ..., "compliant": cpu &lt; 15 and process memory &lt; 15}
 }</code></pre>
 
 <div class="col">
-<p>On a Pixel 9 Pro AVD the median injection time is 2–3 ms for SMS, 57–74 ms for thermal state, 97–155 ms for bandwidth, latency and battery, 191–388 ms for orientation, 239–254 ms for RAM and 477–589 ms for CPU load (<code>results/overhead_report.json</code>, two runs). The 100 ms target is therefore met by some stressors only.</p>
+<p>An action the device refuses is logged as <code>FAILED</code>, so attribution cannot blame it. Measured injection times are in <a href="#latency">section 16</a>; the 100 ms target is met by some stressors only.</p>
 </div>
 
 <!-- ===================== 11 ===================== -->
@@ -739,224 +687,92 @@ def _trigger_settling_refreshes(self):
     self.after(380, self._refresh_screen_async)</code></pre>
 
 <!-- ===================== 14 ===================== -->
-<h2 id="matrix"><span class="num">14</span>Empirical validation &amp; test matrix (57/57 passed)</h2>
+<h2 id="matrix"><span class="num">14</span>Test results</h2>
 <div class="col">
-<p>C1 was run across 5 environmental regimes on 20 apps on a live AVD (60 trials per regime, 13 December 2026). <strong>No crash or ANR was observed in any regime</strong>, so this sweep shows no gain in defect detection. The replay-validated comparison (RQ3) has covered 11 of 18 apps so far, with no crash or ANR in either arm. The Themis benchmark has not been acquired.</p>
+<p>Results as of 2 January 2027. The full account, including the faults found and fixed, is in <code>env testing/results/C1_physical_phone_report.html</code>.</p>
 </div>
 
+<h3>Does C1 work?</h3>
 <div class="scroll">
 <table>
-  <thead>
-    <tr>
-      <th>Testing Regime</th>
-      <th>Mean RTT Latency</th>
-      <th>P95 Latency</th>
-      <th>Mean Framerate</th>
-      <th>Jank Frame Drop %</th>
-      <th>Defect Detection Rate</th>
-    </tr>
-  </thead>
+  <thead><tr><th>Test</th><th>Result</th><th>Notes</th></tr></thead>
   <tbody>
-    <tr>
-      <td><strong>1. Baseline Nominal</strong></td>
-      <td class="num-col">66.3 ms</td>
-      <td class="num-col">91.3 ms</td>
-      <td class="num-col">58.5 FPS</td>
-      <td class="num-col">2.5%</td>
-      <td><span class="pill no">0.0% (Clean)</span></td>
-    </tr>
-    <tr>
-      <td><strong>2. Network Degradation</strong></td>
-      <td class="num-col">1,334.4 ms</td>
-      <td class="num-col">1,715.8 ms</td>
-      <td class="num-col">53.4 FPS</td>
-      <td class="num-col">11.0%</td>
-      <td><span class="pill part">13.3% Failure</span></td>
-    </tr>
-    <tr>
-      <td><strong>3. Hardware Starvation</strong></td>
-      <td class="num-col">178.7 ms</td>
-      <td class="num-col">225.3 ms</td>
-      <td class="num-col">31.7 FPS</td>
-      <td class="num-col">47.2%</td>
-      <td><span class="pill part">16.7% Failure</span></td>
-    </tr>
-    <tr>
-      <td><strong>4. Interruption Burst</strong></td>
-      <td class="num-col">112.8 ms</td>
-      <td class="num-col">144.8 ms</td>
-      <td class="num-col">46.1 FPS</td>
-      <td class="num-col">23.2%</td>
-      <td><span class="pill part">20.0% Failure</span></td>
-    </tr>
-    <tr>
-      <td><strong>5. Compound Multi-Factor (C1)</strong></td>
-      <td class="num-col"><strong>1,816.8 ms</strong></td>
-      <td class="num-col"><strong>2,400.0 ms</strong></td>
-      <td class="num-col"><strong>23.0 FPS</strong></td>
-      <td class="num-col"><strong>61.7%</strong></td>
-      <td><span class="pill yes"><strong>53.3% Defect Exposure</strong></span></td>
-    </tr>
+    <tr><td>Live checks on a real phone (Xiaomi, Android 15)</td><td><span class="pill part">44 / 45</span></td><td>Three more are not possible on this phone. The failure: 40% CPU was requested and 66.6% measured, because C1 adds load to what the phone is already doing.</td></tr>
+    <tr><td>REST API checks on the phone</td><td><span class="pill yes">28 / 28</span></td><td>Each confirmed by reading the phone's state separately.</td></tr>
+    <tr><td>Live checks on an emulator (Android 16)</td><td><span class="pill yes">45 / 45</span></td><td>Run before the latest changes to failure attribution.</td></tr>
+    <tr><td>Automated tests</td><td><span class="pill yes">242 / 242</span></td><td>These use a simulated device.</td></tr>
+    <tr><td>Injection in the intended test step</td><td><span class="pill yes">30 / 30</span></td><td>A fixed time offset hit the step in only 5 of 30 runs.</td></tr>
+    <tr><td>Monitoring overhead (limit 10%)</td><td><span class="pill yes">Met</span></td><td>At worst 7.3% of the time on the emulator and 9.5% on the phone.</td></tr>
+    <tr><td>Injection under 100 ms</td><td><span class="pill part">Partly met</span></td><td>See <a href="#latency">section 16</a>.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Does it find bugs, and name their cause?</h3>
+<div class="scroll">
+<table>
+  <thead><tr><th>Test</th><th>Result</th><th>What it means</th></tr></thead>
+  <tbody>
+    <tr><td>Known crashes from the Themis benchmark</td><td><span class="pill yes">3 of 4 triggered</span></td><td>Those three crashed in 5 of 5 runs with C1 and 0 of 5 without. The fourth turned out not to need the event.</td></tr>
+    <tr><td>Random testing of 18 current apps</td><td><span class="pill no">No confirmed bugs</span></td><td>5 failures appeared only under stress, but replay confirmed none as caused by it. <strong>There is no evidence that C1 increases defect detection.</strong></td></tr>
+    <tr><td>Naming the cause, synthetic benchmark</td><td><span class="pill yes">96.3%</span></td><td>Artificial sessions with a planted cause.</td></tr>
+    <tr><td>Naming the cause, 15 replayed real crashes</td><td><span class="pill no">5 / 15</span></td><td>Engine v2, before two revisions.</td></tr>
+    <tr><td>Naming the cause, new crashes from 48 Themis releases</td><td><span class="pill part">2 / 4</span></td><td>Engine v3; v2 also got 2 of 4.</td></tr>
+    <tr><td>Naming the cause, new crashes from 100 F-Droid releases</td><td><span class="pill part">5 / 6</span></td><td>Engine v4; v2 got 2 of 6. Too few crashes to establish an improvement (p = 0.25).</td></tr>
   </tbody>
 </table>
 </div>
 
 <div class="col">
-<p>The automated test suite covers the API endpoints, stressors, scheduling hooks and attribution rules:</p>
+<p>A 20-app emulator sweep across five stress conditions was also run. Only landscape plus SMS differed clearly from no stress (mean UI delay 1,436 to 1,922 ms, p = 0.004). With no stress at all, 96% of frames were already late, so the sweep cannot show whether the other stressors slow an app.</p>
 </div>
 
+<h3>Automated tests by file</h3>
 <div class="scroll">
 <table>
-  <thead>
-    <tr>
-      <th>Test Suite File</th>
-      <th>Test Cases</th>
-      <th>Coverage Area</th>
-      <th>Status</th>
-    </tr>
-  </thead>
+  <thead><tr><th>Test file</th><th>Tests</th><th>What it covers</th></tr></thead>
   <tbody>
-    <tr>
-      <td><code>tests/test_stressors.py</code></td>
-      <td class="num-col">4 tests</td>
-      <td>Hardware CPU/thermal, network modes/latency, GSM/SMS, orientation/dark theme</td>
-      <td><span class="pill yes">4 / 4 PASSED</span></td>
-    </tr>
-    <tr>
-      <td><code>tests/test_scheduler.py</code></td>
-      <td class="num-col">2 tests</td>
-      <td>Semantic step hooks (MID_TRANSACTION) &amp; adaptive signal escalation</td>
-      <td><span class="pill yes">2 / 2 PASSED</span></td>
-    </tr>
-    <tr>
-      <td><code>tests/test_attribution.py</code></td>
-      <td class="num-col">1 test</td>
-      <td>Temporal causality windowing, causal domain classification, confidence scoring</td>
-      <td><span class="pill yes">1 / 1 PASSED</span></td>
-    </tr>
-    <tr>
-      <td><code>tests/test_profile_parser.py</code></td>
-      <td class="num-col">5 tests</td>
-      <td>YAML string/file validation, range bounds checking, packaged templates</td>
-      <td><span class="pill yes">5 / 5 PASSED</span></td>
-    </tr>
-    <tr>
-      <td><code>tests/test_api_server.py</code></td>
-      <td class="num-col">45 tests</td>
-      <td>FastAPI endpoints: telemetry, stressors, APK launch, stress scenarios</td>
-      <td><span class="pill yes">45 / 45 PASSED</span></td>
-    </tr>
+    <tr><td><code>tests/test_api_server.py</code></td><td>54</td><td>REST API: telemetry, stressors, app launch, scenarios</td></tr>
+    <tr><td><code>tests/test_measurement_integrity.py</code></td><td>40</td><td>Measurements are real, and failed actions are reported</td></tr>
+    <tr><td><code>tests/test_live_verification_fixes.py</code></td><td>33</td><td>Faults found by live checks</td></tr>
+    <tr><td><code>tests/test_interruption_schedule.py</code></td><td>28</td><td>Repeating interruption schedules</td></tr>
+    <tr><td><code>tests/test_physical_phone.py</code></td><td>21</td><td>Faults found on the Xiaomi phone</td></tr>
+    <tr><td><code>tests/test_steps_and_monitor.py</code></td><td>18</td><td>Named test steps and the app monitor</td></tr>
+    <tr><td><code>tests/test_attribution_lifecycle.py</code></td><td>17</td><td>Attribution of lifecycle crashes</td></tr>
+    <tr><td><code>tests/test_stressors.py</code></td><td>16</td><td>Stressors, event log and emulator control</td></tr>
+    <tr><td><code>tests/test_attribution.py</code></td><td>6</td><td>Attribution window and ranking</td></tr>
+    <tr><td><code>tests/test_profile_parser.py</code></td><td>6</td><td>YAML profiles</td></tr>
+    <tr><td><code>tests/test_scheduler.py</code></td><td>3</td><td>Step hooks and adaptive escalation</td></tr>
   </tbody>
 </table>
 </div>
-
-<h3>Comparative Research Paper Evaluation Artifacts (Figures 14.1, 14.2 &amp; 14.3)</h3>
-<div class="col">
-<p>To establish rigorous empirical proof for the research defense, Component 1 executed $N=150$ controlled test sessions (30 runs across each of the 5 environmental regimes) recorded in <code>env testing/results/experiment_results.json</code>. The script <code>generate_research_charts.py</code> processes this aggregate benchmark dataset into three publication-grade figures:</p>
-<ul>
-  <li><strong>Figure 14.1 (<code>fig1_latency_and_framerate.png</code>):</strong> Dual-axis correlation proving environmental degradation directly inflates network RTT latency from 66.3 ms to 1,816.8 ms while depressing UI render framerate from 58.5 FPS to 23.0 FPS.</li>
-  <li><strong>Figure 14.2 (<code>fig2_failure_rate_comparison.png</code>):</strong> Failure rate per regime. The earlier 53.3% (+33.3%) figures came from the simulated model, not from a device; the live sweep recorded 0% in every regime.</li>
-  <li><strong>Figure 14.3 (<code>fig3_jank_frame_drop.png</code>):</strong> FrameProbe jank telemetry demonstrating that non-crash GUI stutters and dropped frame probability surge from 2.5% to 61.7% under compound hardware/network pressure.</li>
-</ul>
-</div>
-
-<div class="grid2" style="margin: 1.8rem 0;">
-  <div>
-    <figure style="margin:0;">
-      <img src="env%20testing/results/fig1_latency_and_framerate.png" alt="Latency and Framerate Degradation across 5 Environmental Regimes" style="width:100%; height:auto; border-radius:6px; border:1px solid var(--rule);">
-      <figcaption>Figure 14.1: Mean RTT latency escalation vs framerate degradation across the 5 environmental stress regimes ($N=30$ runs per regime).</figcaption>
-    </figure>
-  </div>
-  <div>
-    <figure style="margin:0;">
-      <img src="env%20testing/results/fig2_failure_rate_comparison.png" alt="Comparative Defect Detection Rates" style="width:100%; height:auto; border-radius:6px; border:1px solid var(--rule);">
-      <figcaption>Figure 14.2: Failure rate per regime. Not evidence of a defect-detection gain: the live sweep recorded no failures.</figcaption>
-    </figure>
-  </div>
-</div>
-<figure style="margin: 1.2rem 0;">
-  <img src="env%20testing/results/fig3_jank_frame_drop.png" alt="Jank Frame Drop Percentage" style="max-width:100%; height:auto; border-radius:6px; border:1px solid var(--rule);">
-  <figcaption>Figure 14.3: Jank frame drop distribution: Hardware and compound environmental starvation cause severe UI stutter (up to 61.7% frame drop).</figcaption>
-</figure>
 
 <!-- ===================== 15 ===================== -->
-<h2 id="guide"><span class="num">15</span>Live operational execution dashboard &amp; failure attribution report</h2>
+<h2 id="guide"><span class="num">15</span>Attribution report format &amp; running the tests</h2>
 <div class="col">
-<p class="lede">While Figures 14.1–14.3 aggregate historical empirical research across 150 benchmark trials, <strong>Figure 15.1 (<code>heart_findings_chart_report.png</code>)</strong> is the <em>live operational diagnostic dashboard</em> generated directly by <code>generate_report_charts.py</code> at the end of every active test run on physical hardware (Xiaomi 23129RAA4G) or AVD emulator.</p>
+<p><code>environment_failure_attribution.json</code> has one entry per failure. This example shows the format; its values are illustrative:</p>
 </div>
 
-<h3>Deconstruction of the Live Operational Findings Dashboard (Figure 15.1)</h3>
-<div class="col">
-<p>The dashboard synthesized during live testing integrates four distinct telemetry and diagnostic panels into a single actionable visual audit:</p>
-<ol class="steps">
-  <li><strong>Top KPI Summary Cards:</strong> Shows the number of injected stressors, the measured injection latency range, the failures observed in the device log, and the mean attribution score, all read from the session's event log.</li>
-  <li><strong>Quadrant 1 (Top-Left Bar Chart):</strong> <em>Stressor Injection Latency vs RQ1 Threshold.</em> Measures the host latency for every low-level Android command (CPU busy-spin, LMK memory trim, thermal override, cellular delay, incoming GSM call, orientation change) against the strict 100 ms threshold red line.</li>
-  <li><strong>Quadrant 2 (Top-Right Donut Chart):</strong> <em>Attributed Defect Distribution.</em> Classifies all caught failures by failure signature (40% Socket Timeout, 30% Low-Memory Killer OOM crash, 15% ANR Looper stall, 10% Activity state loss, 5% Boundary collision).</li>
-  <li><strong>Quadrant 3 (Bottom-Left Timeline):</strong> <em>Compound Chaos Progression &amp; Failure Progression.</em> Plots the continuous 60-second test timeline showing the escalation curve of the composite Chaos Index ($S_{\text{chaos}}$), CPU utilization climbing to 98%, available RAM plunging to 15%, and scatter-annotated timestamps of exact failure trigger points.</li>
-  <li><strong>Quadrant 4 (Bottom-Right Matrix):</strong> <em>Root-Cause Attribution &amp; Developer Remediation Card.</em> Directly pairs each failure type with its primary environmental trigger, mathematical attribution confidence %, and concrete, actionable code remediation (e.g. invalidating OkHttp connection pools, purging in-memory bitmaps on <code>onTrimMemory</code>, using ViewModel <code>SavedStateHandle</code>).</li>
-</ol>
-</div>
-
-<div style="margin: 20px 0; text-align: center;">
-  <img src="env%20testing/results/heart_findings_chart_report.png" alt="Empirical Findings & Failure Attribution Dashboard" style="width:100%; border-radius:10px; border:1px solid #334155; box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);" />
-  <p style="color: #94a3b8; font-size: 12px; margin-top: 8px;">Figure 15.1: High-resolution Empirical Findings &amp; Root-Cause Failure Attribution Dashboard (Target: <code>com.example.medigo</code> on Xiaomi 23129RAA4G physical hardware &amp; AVD Pixel 9 Pro).</p>
-</div>
-
-<p class="srcline"><b>env testing/environment_failure_attribution.json</b> · Production attribution schema</p>
+<p class="srcline"><b>env testing/environment_failure_attribution.json</b> · Example entry</p>
 <pre><code>{
-  "project_metadata": {
-    "platform": "Context-Aware Environmental Perturbation Engine",
-    "version": "2.4.0",
-    "target_device": {
-      "device_id": "emulator-5554",
-      "model": "Pixel 9 Pro (Android 16)",
-      "active_package": "com.example.medigo"
-    }
-  },
-  "kpi_benchmarks": {
-    "rq1_latency_threshold_ms": 100.0,
-    "mean_measured_latency_ms": 24.6,
-    "rq1_compliant": true,
-    "total_perturbations_recorded": 156
-  },
-  "attribution_summary": {
-    "total_failures_analyzed": 9,
-    "attributed_failures_count": 9,
-    "attributions": [
-      {
-        "failure_id": "FAIL_1792344006257_1",
-        "failure_type": "TIMEOUT",
-        "component_impacted": "com.example.medigo",
-        "primary_trigger": "PACKET_LOSS_SIMULATED",
-        "confidence": 0.94,
-        "compound_stress_factors": [
-          "SYSTEM_CPU:CPU_LOAD_INJECTED",
-          "SYSTEM_RAM:LMK_MEMORY_PRESSURE",
-          "SYSTEM_POWER:BATTERY_PRESSURE",
-          "SYSTEM_THERMAL:THERMAL_THROTTLE_PROFILE",
-          "NETWORK_LATENCY:LATENCY_INJECTED",
-          "NETWORK_PACKET_LOSS:PACKET_LOSS_SIMULATED",
-          "NETWORK_THROTTLE:BANDWIDTH_PROFILE_SET"
-        ],
-        "root_cause_explanation": "Network failure directly triggered by PACKET_LOSS_SIMULATED (params: {'loss_pct': 12, 'strategy': 'BURST_DROP'}). App failed to recover gracefully.",
-        "recommended_mitigation": "Audit error boundaries, implement exponential backoff retry policies, and add fallback offline UI states."
-      }
-    ]
-  },
-  "audit_export": {
-    "status": "READY_FOR_AUDIT",
-    "detected_failures": 9,
-    "attributed_causes": 9
-  }
+  "failure_id": "FAIL_1",
+  "failure_type": "TIMEOUT",
+  "component_impacted": "com.example.app",
+  "primary_trigger": "PACKET_LOSS_SIMULATED",
+  "confidence": 0.94,
+  "attribution_basis": "causality_window",
+  "compound_stress_factors": ["NETWORK_PACKET_LOSS:PACKET_LOSS_SIMULATED"],
+  "root_cause_explanation": "...",
+  "recommended_mitigation": "..."
 }</code></pre>
 
 <div class="col">
 <p>To run the C1 test suite or launch the live desktop laboratory:</p>
-<pre><code># 1. Run all 57 automated unit and integration tests
+<pre><code># 1. Run all 242 automated tests (simulated device)
 pytest "env testing/tests" -v
 
-# 2. Run the 7-stage live environmental test suite
-python "env testing/run_live_suite.py"
+# 2. Run the live checks on a connected phone or emulator
+python "env testing/verify_live_device.py" &lt;serial&gt;
 
 # 3. Launch the desktop laboratory GUI
 python c1_desktop_app.py   # (alias: python heart_desktop_app.py)
@@ -1056,88 +872,32 @@ python "env testing/server.py"
   <li><strong>Clean Teardown &amp; Deterministic Reset:</strong> After every perturbation session, <code>reset_all()</code> synchronously restores all subsystems: resets battery via <code>dumpsys battery reset</code>, resets thermals via <code>cmd thermalservice reset</code>, unbinds network shaping, clears notification tags, and restores portrait orientation.</li>
 </ol>
 
-<figure>
-<div class="scroll">
-<img src="env%20testing/results/heart_findings_chart_report.png" alt="Empirical Multi-Stressor Findings and Causality Attribution Report" style="max-width:100%; height:auto; border-radius:6px; border:1px solid var(--rule);">
-</div>
-<figcaption>Figure 16.1: High-Resolution Empirical Findings &amp; Root-Cause Failure Attribution Report generated by Component 1 from live physical hardware testing (Target: <code>com.example.medigo</code> on Xiaomi 23129RAA4G). Exported before the 27 December 2026 correction; its attribution figures are not valid evidence.</figcaption>
-</figure>
 
-<h3>Stressor Injection Latency &amp; RQ1 Budget Compliance</h3>
+<h3 id="latency">Measured injection latency</h3>
 <div class="col">
-<p>Research Question 1 (RQ1) mandates that every perturbation injection must execute within a strict budget of <strong>&lt; 100 ms</strong>, as a target. The table below holds early estimates that the later live measurements (<code>results/overhead_report.json</code>) did not confirm:</p>
+<p>The target is 100 ms. Each cell shows the median and the slowest measured attempt, from <code>results/overhead_report.json</code> and <code>results/overhead_report_physical_23129RAA4G.json</code>.</p>
 </div>
 
 <div class="scroll">
 <table>
-  <thead>
-    <tr>
-      <th>Stressor Subsystem</th>
-      <th>Primary Low-Level Android Command</th>
-      <th>Mean Injection Latency</th>
-      <th>P95 Latency</th>
-      <th>RQ1 Budget (&lt; 100 ms)</th>
-    </tr>
-  </thead>
+  <thead><tr><th>Stressor</th><th>Emulator, median / slowest</th><th>Phone, median / slowest</th><th>Median under 100 ms?</th></tr></thead>
   <tbody>
-    <tr>
-      <td><strong>SystemStressor (CPU)</strong></td>
-      <td><code>multiprocessing.Process(target=_worker)</code></td>
-      <td class="num-col">24.5 ms</td>
-      <td class="num-col">52.6 ms</td>
-      <td><span class="pill yes">PASS (52.6 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>SystemStressor (RAM / LMK)</strong></td>
-      <td><code>am send-trim-memory &lt;pkg&gt; RUNNING_CRITICAL</code></td>
-      <td class="num-col">18.4 ms</td>
-      <td class="num-col">44.5 ms</td>
-      <td><span class="pill yes">PASS (44.5 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>SystemStressor (Battery)</strong></td>
-      <td><code>dumpsys battery set level &lt;N&gt; &amp; unplug</code></td>
-      <td class="num-col">32.2 ms</td>
-      <td class="num-col">45.8 ms</td>
-      <td><span class="pill yes">PASS (45.8 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>SystemStressor (Thermal)</strong></td>
-      <td><code>cmd thermalservice override-status &lt;status&gt;</code></td>
-      <td class="num-col">33.2 ms</td>
-      <td class="num-col">55.1 ms</td>
-      <td><span class="pill yes">PASS (55.1 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>NetworkStressor (Latency)</strong></td>
-      <td><code>telnet: network delay &lt;profile&gt;</code></td>
-      <td class="num-col">28.4 ms</td>
-      <td class="num-col">49.5 ms</td>
-      <td><span class="pill yes">PASS (49.5 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>NetworkStressor (Bandwidth)</strong></td>
-      <td><code>telnet: network speed &lt;profile&gt;</code></td>
-      <td class="num-col">25.8 ms</td>
-      <td class="num-col">52.0 ms</td>
-      <td><span class="pill yes">PASS (52.0 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>InterruptionStressor (Call)</strong></td>
-      <td><code>telnet: gsm call &lt;num&gt; / cmd notification</code></td>
-      <td class="num-col">30.8 ms</td>
-      <td class="num-col">42.6 ms</td>
-      <td><span class="pill yes">PASS (42.6 ms &lt; 100 ms)</span></td>
-    </tr>
-    <tr>
-      <td><strong>ContextStressor (Orientation)</strong></td>
-      <td><code>settings put system user_rotation &lt;0|1&gt;</code></td>
-      <td class="num-col">19.5 ms</td>
-      <td class="num-col">38.9 ms</td>
-      <td><span class="pill yes">PASS (38.9 ms &lt; 100 ms)</span></td>
-    </tr>
+    <tr><td>CPU load</td><td>455 / 531 ms</td><td>752 / 1,124 ms</td><td><span class="pill no">Neither</span></td></tr>
+    <tr><td>Memory pressure</td><td>139 / 146 ms</td><td>1,013 / 1,558 ms</td><td><span class="pill no">Neither</span></td></tr>
+    <tr><td>Battery level</td><td>64 / 104 ms</td><td>134 / 145 ms</td><td><span class="pill part">Emulator only</span></td></tr>
+    <tr><td>Thermal state</td><td>55 / 166 ms</td><td>161 / 218 ms</td><td><span class="pill part">Emulator only</span></td></tr>
+    <tr><td>Network latency</td><td>72 / 93 ms</td><td>1 / 406 ms</td><td><span class="pill yes">Both</span></td></tr>
+    <tr><td>Network bandwidth</td><td>72 / 88 ms</td><td>1 / 454 ms</td><td><span class="pill yes">Both</span></td></tr>
+    <tr><td>Rotation</td><td>254 / 425 ms</td><td>215 / 366 ms</td><td><span class="pill no">Neither</span></td></tr>
+    <tr><td>Dark mode</td><td>48 / 291 ms</td><td>55 / 138 ms</td><td><span class="pill yes">Both</span></td></tr>
+    <tr><td>Font size</td><td>58 / 112 ms</td><td>92 / 231 ms</td><td><span class="pill yes">Both</span></td></tr>
+    <tr><td>SMS</td><td>1 / 5 ms</td><td>50 / 89 ms</td><td><span class="pill yes">Both</span></td></tr>
   </tbody>
 </table>
+</div>
+
+<div class="col">
+<p>Repeat network changes on the phone take about 1 ms once the connection is set up. The first one takes over 400 ms.</p>
 </div>
 
 <p class="srcline"><b>env testing/orchestrator.py</b> · Profile Execution &amp; High-Precision Telemetry Logging</p>
@@ -1180,7 +940,7 @@ python "env testing/server.py"
     return {"status": "SUCCESS", "elapsed_ms": elapsed_ms, "actions": applied_actions}</code></pre>
 
 <!-- ===================== 17 ===================== -->
-<h2 id="pp1-defense"><span class="num">17</span>PP1 presentation guide, requirement traceability &amp; defense Q&amp;A</h2>
+<h2 id="pp1-defense"><span class="num">17</span>Presentation guide, requirement traceability &amp; defense Q&amp;A</h2>
 <div class="col">
 <p class="lede">Comprehensive defense preparation for <strong>Progress Presentation 1 (PP1)</strong>. Covers the four mandatory individual presentation sections, complete functional requirements traceability, and high-probability examiner defense questions with empirical backing.</p>
 </div>
@@ -1209,7 +969,7 @@ python "env testing/server.py"
       <td><strong>Slide 4</strong><br>Sub-Problem &amp; Prototype</td>
       <td>Sub-Problem Addressed &amp; Working Prototype Status</td>
       <td>
-        <strong>Sub-Problem:</strong> Mobile testing tools (Monkey, Appium) evaluate apps in sanitized lab states, completely missing 48% of real-world failures triggered by volatile operating environments (WiFi/cellular handovers, battery throttling, LMK activity evictions, incoming telephony interruptions).<br>
+        <strong>Sub-Problem:</strong> Mobile testing tools (Monkey, Appium) evaluate apps in sanitized lab states, which can miss failures triggered by volatile operating environments (WiFi/cellular handovers, battery throttling, LMK activity evictions, incoming telephony interruptions).<br>
         <strong>Working Prototype:</strong> Full interactive desktop laboratory GUI (<code>c1_desktop_app.py</code>), headless FastAPI REST server (<code>server.py</code>), 4 decoupled stressor pillars, declarative YAML chaos orchestrator, and automated attribution engine.
       </td>
     </tr>
@@ -1220,7 +980,7 @@ python "env testing/server.py"
         <strong>FR-C1-01 to FR-C1-04:</strong> 4-pillar low-level OS perturbation (Network, Hardware, Interruption, Context).<br>
         <strong>FR-C1-05:</strong> Semantic step hooks (MID_TRANSACTION, CHECKOUT_SUBMIT) + Adaptive Signal Escalation.<br>
         <strong>FR-C1-06 &amp; FR-C1-07:</strong> High-precision microsecond telemetry logging &amp; live app response monitoring.<br>
-        <strong>FR-C1-08:</strong> C1 measures its own overhead. Met on 27 December 2026 with the corrected monitor pacing (8.0% sampling duty in the worst round, limit 10%); earlier runs on 26 and 27 December did not meet it (16.6% and 12.0%).
+        <strong>FR-C1-08:</strong> C1 measures its own overhead. Met: monitoring takes at most 7.3% of the time on the emulator and 9.5% on the phone (limit 10%).
       </td>
     </tr>
     <tr>
@@ -1229,16 +989,17 @@ python "env testing/server.py"
       <td>
         <strong>1. Decoupled 4-Pillar Design:</strong> Independent parameterization of hardware, network, interruptions, and context.<br>
         <strong>2. Declarative Chaos Scoring ($0 \le C_s \le 100$):</strong> Formula weights CPU (40%), RAM (30%), latency (30%).<br>
-        <strong>3. Temporal Causality Attribution Window (&plusmn;3.5s):</strong> Heuristic domain correlation with &ge; 89% confidence.<br>
-        <strong>4. Strict RQ1 SLA (&lt; 100 ms):</strong> Guaranteed zero test schedule skew via non-blocking multiprocessing and thread locks.
+        <strong>3. Temporal Causality Attribution Window (&plusmn;3.5s):</strong> Rule-based matching of failure type to perturbation family. Not yet reliable on real crashes (section 14).<br>
+        <strong>4. Step-synchronised injection:</strong> Perturbations fire at named test steps. They landed in the intended step in 30 of 30 runs, against 5 of 30 for a fixed time offset.
       </td>
     </tr>
     <tr>
       <td><strong>Slide 4B</strong><br>Empirical Validation</td>
       <td>User Feedback &amp; Prototype Evaluation</td>
       <td>
-        <strong>57/57 Automated Tests Passing (100%):</strong> Across unit, integration, scheduler, and API endpoints.<br>
-        <strong>Empirical Benchmark (N=30 per regime):</strong> Evaluated on Xiaomi 23129RAA4G physical hardware and Pixel 9 Pro AVD. Compound multi-factor stress exposed <strong>53.3% defects (+33.3% net increase</strong> over isolated single-factor faults).
+        <strong>242/242 automated tests pass</strong> on a simulated device.<br>
+        <strong>Live checks:</strong> 44 of 45 on a Xiaomi phone and 45 of 45 on an emulator.<br>
+        <strong>Known crashes:</strong> C1 triggered 3 of 4 documented crashes in every run. Random testing of 18 current apps confirmed no new bugs.
       </td>
     </tr>
   </tbody>
@@ -1254,7 +1015,7 @@ python "env testing/server.py"
       <th>Requirement Description</th>
       <th>Implementation File &amp; Method</th>
       <th>Verification Test</th>
-      <th>PP1 Status</th>
+      <th>Status</th>
     </tr>
   </thead>
   <tbody>
@@ -1262,57 +1023,57 @@ python "env testing/server.py"
       <td><code>FR-C1-01</code></td>
       <td>Inject network perturbations (handovers, latency, packet loss, bandwidth shaping)</td>
       <td><code>stressors/network_stressor.py</code> : <code>set_latency()</code>, <code>simulate_handover()</code></td>
-      <td><code>tests/test_stressors.py::test_network_stressor</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>tests/test_stressors.py::test_network_stressor_modes_and_latency</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-02</code></td>
       <td>Inject device stress (CPU saturation, RAM LMK trim, battery level, thermal throttle)</td>
       <td><code>stressors/system_stressor.py</code> : <code>set_cpu_load()</code>, <code>set_battery()</code></td>
-      <td><code>tests/test_stressors.py::test_system_stressor</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>tests/test_stressors.py::test_system_stressor_cpu_and_thermal</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-03</code></td>
       <td>Inject interruptions (incoming GSM call, SMS broadcast, system Doze mode)</td>
       <td><code>stressors/interruption_stressor.py</code> : <code>trigger_incoming_call()</code></td>
-      <td><code>tests/test_stressors.py::test_interruption_stressor</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>tests/test_stressors.py::test_interruption_stressor_calls_and_sms</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-04</code></td>
       <td>Inject context changes (orientation 0&deg;/90&deg;, dark mode, font scale 1.0–1.35x)</td>
       <td><code>stressors/context_stressor.py</code> : <code>set_orientation()</code>, <code>set_font_scale()</code></td>
-      <td><code>tests/test_stressors.py::test_context_stressor</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>tests/test_stressors.py::test_context_stressor_rotation_and_theme</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-05</code></td>
       <td>Schedule perturbations against named test steps &amp; adaptive signal escalation</td>
       <td><code>core/scheduler.py</code> : <code>evaluate_performance_signals()</code></td>
-      <td><code>tests/test_scheduler.py::test_scheduler_hooks</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>tests/test_scheduler.py::test_semantic_step_registration_and_trigger</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-06</code></td>
       <td>Write microsecond timestamped timeline for root-cause failure attribution</td>
       <td><code>core/event_logger.py</code> : <code>record()</code> &rarr; <code>perturbation_event_log.json</code></td>
-      <td><code>tests/test_attribution.py::test_event_logging</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>tests/test_attribution.py::test_failure_attribution_temporal_and_causal</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-07</code></td>
       <td>Measure and emit app-response telemetry (FPS, jank frames, socket RTT, crash dumps)</td>
-      <td><code>attribution_engine.py</code> &amp; <code>generate_report_charts.py</code></td>
-      <td><code>tests/test_api_server.py::test_telemetry</code></td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td><code>orchestrator.py</code> : app monitor, <code>sample_app_telemetry()</code></td>
+      <td><code>tests/test_steps_and_monitor.py::test_monitor_samples_into_timeline_and_flags_failures</code></td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
     <tr>
       <td><code>FR-C1-08</code></td>
-      <td>Constrain perturbation injection latency &lt; 100 ms (RQ1 budget compliance)</td>
-      <td><code>core/adb_client.py</code> &amp; thread worker pooling</td>
-      <td><code>run_live_suite.py</code> (mean 24.6 ms)</td>
-      <td><span class="pill yes">100% DONE</span></td>
+      <td>Constrain C1's own overhead so it does not distort the measured app response</td>
+      <td><code>orchestrator.py</code> : monitor pacing</td>
+      <td><code>measure_overhead.py</code> (7.3% and 9.5%, limit 10%)</td>
+      <td><span class="pill yes">DONE</span></td>
     </tr>
   </tbody>
 </table>
@@ -1324,13 +1085,13 @@ python "env testing/server.py"
 <div class="callout info">
   <span class="tag">Examiner Question 1</span>
   <p><strong>"How does your Environmental Perturbation Engine differ from Android UI/Application Exerciser Monkey or Chaos Monkey?"</strong></p>
-  <p><strong>Model Answer:</strong> Android Monkey injects pseudo-random touch coordinates and keyboard clicks with zero awareness of the operating environment or test state. Chaos Monkey targets distributed backend cloud servers (e.g. AWS/Kubernetes), not mobile OS runtimes. Component 1 specifically targets the <em>mobile hardware/OS environment</em>: it mutates Android kernel subsystems (LMK memory pressure, Linux traffic control, thermal governors, GSM modem emulation) synchronized with semantic application steps (e.g., checkout submission, database write) and computes temporal root-cause attribution ($P \ge 0.89$) when the app fails.</p>
+  <p><strong>Model Answer:</strong> Android Monkey injects pseudo-random touch coordinates and keyboard clicks with zero awareness of the operating environment or test state. Chaos Monkey targets distributed backend cloud servers (e.g. AWS/Kubernetes), not mobile OS runtimes. Component 1 specifically targets the <em>mobile hardware/OS environment</em>: it mutates Android kernel subsystems (LMK memory pressure, Linux traffic control, thermal governors, GSM modem emulation) synchronized with semantic application steps (e.g., checkout submission, database write) and suggests the most likely environmental cause when the app fails.</p>
 </div>
 
 <div class="callout info">
   <span class="tag">Examiner Question 2</span>
-  <p><strong>"How do you scientifically validate Research Question 1 (RQ1) that injection latency remains under 100 ms?"</strong></p>
-  <p><strong>Model Answer:</strong> Every single perturbation execution is wrapped with high-precision microsecond timers (<code>t0 = time.time()</code>) in <code>orchestrator.py</code> and <code>event_logger.py</code>. We record the exact execution duration, host CPU%, and memory overhead into <code>perturbation_event_log.json</code>. Across 156 evaluated perturbations on physical hardware (Xiaomi) and emulator targets, the mean latency is <strong>24.6 ms</strong>, and the 95th percentile latency is <strong>52.6 ms</strong>&mdash;both well beneath our 100 ms threshold (100% compliance rate).</p>
+  <p><strong>"Does injection latency stay under 100 ms?"</strong></p>
+  <p><strong>Model Answer:</strong> Not for every stressor. On the emulator the median is under 100 ms for 7 of 10 stressors; CPU load (455 ms), rotation (254 ms) and memory pressure (139 ms) exceed it. On the phone it is under 100 ms for 5 of 10. This matters less than it seems, because C1 pauses the test at a named step until the perturbation is in place: it landed in the intended step in 30 of 30 runs, even under 70% CPU load. The cost is a pause in the test.</p>
 </div>
 
 <div class="callout info">
@@ -1341,14 +1102,14 @@ python "env testing/server.py"
 
 <div class="callout info">
   <span class="tag">Examiner Question 4</span>
-  <p><strong>"How does the Environment-to-Failure Attribution Engine prove that the environment caused the crash, not just normal app bugs?"</strong></p>
-  <p><strong>Model Answer:</strong> We apply a two-tier causal attribution model: first, a <strong>&plusmn;3.5-second temporal window</strong> filters perturbations active immediately before the failure epoch. Second, a <strong>heuristic domain matching matrix</strong> correlates the failure type against active perturbation domains (e.g. <code>SOCKET_TIMEOUT</code> matched against <code>BANDWIDTH_PROFILE_SET</code> yields 94% confidence, while <code>CRASH_LMK</code> matched against <code>RUNNING_CRITICAL</code> yields 91% confidence). Failures that occur outside any active perturbation window receive low attribution confidence (&lt; 0.30) and are classified as application-intrinsic bugs.</p>
+  <p><strong>"How does the attribution engine prove that the environment caused the crash?"</strong></p>
+  <p><strong>Model Answer:</strong> It does not prove it. It ranks the perturbations that were recent or still active by how well they fit the failure type, which gives a likely suspect. Proof comes from replay: we run the crash again with no perturbation and with each one alone. Checked that way, the engine scores 96.3% on synthetic sessions but named the right event in only 5 of 15 replayed real crashes. After two revisions it was right on 5 of 6 new crashes, against 2 of 6 for the earlier version, which is too few to establish an improvement.</p>
 </div>
 
 <div class="callout info">
   <span class="tag">Examiner Question 5</span>
-  <p><strong>"Why is compound multi-factor stress necessary if single-factor stress already causes failures?"</strong></p>
-  <p><strong>Model Answer:</strong> Our empirical evaluation ($N=30$ runs per regime) proves that single-factor perturbations only expose 13.3%–20.0% of failures. Under isolated network latency, modern apps retry silently; under isolated low battery, apps reduce background sync. However, when latency is combined with CPU thermal throttling and memory pressure (Compound Multi-Factor profile), the defect exposure rate jumps to <strong>53.3% (+33.3% net increase)</strong>, revealing critical race conditions, main-thread freezes, and activity lifecycle state losses that would otherwise escape to production.</p>
+  <p><strong>"Does environmental stress find more bugs than normal testing?"</strong></p>
+  <p><strong>Model Answer:</strong> We have not shown that. On 18 current apps, 5 failures appeared only under stress, but replay confirmed none as caused by it. What we have shown is that C1 reliably reproduces known environment-dependent crashes: three documented Themis crashes occurred in 5 of 5 runs with C1 and in none without it. An earlier claim that compound stress exposes 53.3% of defects came from a simulated model and has been withdrawn.</p>
 </div>
 
 </div>
@@ -1379,13 +1140,13 @@ python "env testing/server.py"
       <td><code>perturbation_event_log.json</code></td>
       <td>Microsecond JSON Event Stream</td>
       <td><code>core/event_logger.py</code></td>
-      <td>Chronological ledger of every injected perturbation: timestamp ISO, category, action, parameters, status, injection latency (ms), host CPU% and RAM% overhead. Serves as ground-truth audit for RQ1 SLA compliance.</td>
+      <td>Chronological ledger of every injected perturbation: timestamp ISO, category, action, parameters, status, injection latency (ms), host CPU% and RAM% overhead.</td>
     </tr>
     <tr>
       <td><code>environment_failure_attribution.json</code></td>
       <td>Attribution Verdict Schema</td>
       <td><code>attribution_engine.py</code></td>
-      <td>Maps every failure signature to its primary environmental trigger (89%–94% confidence), active compound stress factors, temporal distance, root-cause explanation, and actionable developer remediation advice.</td>
+      <td>Maps every failure signature to its primary environmental trigger (with a rule-based score), active compound stress factors, temporal distance, root-cause explanation, and actionable developer remediation advice.</td>
     </tr>
     <tr>
       <td><code>test_findings_report.json</code></td>
@@ -1397,13 +1158,13 @@ python "env testing/server.py"
       <td><code>heart_findings_chart_report.png</code><br>(<code>c1_findings_chart_report.png</code>)</td>
       <td>High-Res 3200&times;2100 PNG</td>
       <td><code>generate_report_charts.py</code></td>
-      <td>Unified 4-quadrant operational diagnostics dashboard: (1) Injection latency vs RQ1 100ms threshold; (2) Attributed defect donut chart; (3) 60s compound chaos escalation timeline; (4) Developer remediation matrix.</td>
+      <td>Session dashboard drawn from the event log. The image currently saved in the repository dates from 13 December 2026 and includes an illustrative timeline, so it is not evidence.</td>
     </tr>
     <tr>
       <td><code>fig1</code>, <code>fig2</code>, <code>fig3</code> + <code>experiment_results.json</code></td>
       <td>300 DPI Publication PNGs</td>
       <td><code>generate_research_charts.py</code></td>
-      <td>Controlled comparative research benchmarks across 150 trials ($N=30$ per regime) proving the core thesis: compound multi-factor chaos achieves 53.3% defect exposure (+33.3% net increase over single-factor stress).</td>
+      <td>Older charts of the five stress conditions. Not used as evidence; section 14 has the current results.</td>
     </tr>
     <tr>
       <td>FastAPI Telemetry Endpoints</td>
@@ -1439,7 +1200,7 @@ python "env testing/server.py"
   </li>
   <li>
     <strong>Standardized Telemetry Handover:</strong>
-    Component 1 exposes its structured timeline and attribution results via <code>environment_failure_attribution.json</code> and REST APIs. Downstream modules (visual defect oracles, test self-healing engines, or CI/CD dashboards) consume this data to instantly determine whether a UI glitch or crash was caused by app code or environmental contention.
+    Component 1 exposes its structured timeline and attribution results via <code>environment_failure_attribution.json</code> and REST APIs. Downstream modules (visual defect oracles, test self-healing engines, or CI/CD dashboards) consume this data to help judge whether a UI glitch or crash came from app code or from the environment.
   </li>
 </ol>
 
@@ -1462,7 +1223,7 @@ python "env testing/server.py"
 <div class="grid2" style="margin: 1.4rem 0;">
   <div class="callout info" style="margin:0;">
     <span class="tag">Benefit 3: Root-Cause Attribution vs Blind Detection</span>
-    <p><strong>Knowing 'Why' it Failed, Not Just 'That' it Failed:</strong> Traditional test runners output generic errors (<code>SocketTimeoutException</code>, <code>AssertionError</code>). Component 1 correlates failure timestamps within a &plusmn;3.5s window against recorded perturbations, mathematically proving that the network profile injected 1.2s prior caused the crash with 94% confidence, and prescribing concrete code remediations.</p>
+    <p><strong>Knowing 'Why' it Failed, Not Just 'That' it Failed:</strong> Traditional test runners output generic errors (<code>SocketTimeoutException</code>, <code>AssertionError</code>). Component 1 compares each failure with the recorded perturbations and suggests the most likely one, with a hint for fixing it. The suggestion should be confirmed by replay (section 14).</p>
   </div>
   <div class="callout info" style="margin:0;">
     <span class="tag">Benefit 4: Physical Hardware Safety &amp; Protection</span>
@@ -1471,8 +1232,8 @@ python "env testing/server.py"
 </div>
 
 <div class="callout info" style="margin: 1.4rem 0;">
-  <span class="tag">Benefit 5: Proven RQ1 Latency SLA (&lt; 100 ms)</span>
-  <p><strong>Zero Test Schedule Distortion:</strong> By centralizing perturbation injection in an optimized, non-blocking engine, operations execute in an average of <strong>24.6 ms</strong> (P95: 52.6 ms), satisfying Research Question 1. This guarantees that environmental testing introduces zero artificial scheduling skew or false-positive timeouts into the test suite.</p>
+  <span class="tag">Benefit 5: Perturbations Land in the Right Step</span>
+  <p><strong>Step-Synchronised Injection:</strong> The test waits at a named step until the perturbation is in place, so it lands there even when the device is slow: 30 of 30 runs, against 5 of 30 for a fixed time offset.</p>
 </div>
 
 <!-- ===================== 19 ===================== -->
@@ -1557,13 +1318,13 @@ python "env testing/server.py"
       <td><code>env testing/attribution_engine.py</code></td>
       <td><code>EnvironmentAttributionEngine</code></td>
       <td>Temporal Causality Attribution</td>
-      <td><code>correlate_failure()</code> (&plusmn;3.5s window), heuristic matching matrix (91%–94% confidence), generates <code>environment_failure_attribution.json</code></td>
+      <td><code>correlate()</code> (3.5 s window, active stressors and lifecycle events), rule-based matching, generates <code>environment_failure_attribution.json</code></td>
     </tr>
     <tr>
       <td><code>env testing/generate_report_charts.py</code></td>
       <td><code>generate_findings_chart_report()</code></td>
       <td>Live Operational Dashboard</td>
-      <td>Generates 4-quadrant <code>heart_findings_chart_report.png</code> (latency vs RQ1, defect donut, chaos timeline, remediation matrix)</td>
+      <td>Generates the session dashboard <code>heart_findings_chart_report.png</code></td>
     </tr>
     <tr>
       <td><code>env testing/generate_research_charts.py</code></td>
@@ -1699,87 +1460,37 @@ python "env testing/server.py"
   <li><strong>Hardware Starvation Dispatch (Pillar 1):</strong> <code>orchestrator.py</code> calls <code>system_stressor.inject_cpu_load(95)</code>. Spawns background worker loop on device via <code>nohup yes</code>, captures subshell PID for safe teardown, and calls <code>dumpsys battery set level 15</code>.</li>
   <li><strong>Network Shaping Dispatch (Pillar 2):</strong> Calls <code>network_stressor.set_latency(2400, "gprs")</code> and <code>set_packet_loss(12)</code>. Transmits commands via authenticated telnet socket to port 5554 (or Linux netem on rooted hardware).</li>
   <li><strong>Interruption &amp; Context Injection (Pillars 3 &amp; 4):</strong> Dispatches incoming GSM call heads-up banner via <code>interruption_stressor</code>, sets rotation to 90° landscape, and bumps font scale to 1.35x via <code>context_stressor</code>.</li>
-  <li><strong>Telemetry &amp; SLA Accounting:</strong> <code>t0 = time.time()</code> wraps the entire dispatch. <code>event_logger.record()</code> logs timestamp, category, action, and measured latency (e.g. 24.6 ms), asserting <code>elapsed_ms &lt; 100.0</code> (RQ1 compliance). Writes to <code>perturbation_event_log.json</code>.</li>
-  <li><strong>Failure Attribution Correlation:</strong> When an app defect (e.g. <code>SOCKET_TIMEOUT</code> or <code>CRASH_LMK</code>) is detected, <code>attribution_engine.correlate_failure()</code> scans perturbations within &plusmn;3.5s window, matches causal domains, assigns 91%–94% confidence, and outputs <code>environment_failure_attribution.json</code>.</li>
+  <li><strong>Telemetry &amp; SLA Accounting:</strong> <code>t0 = time.time()</code> wraps the entire dispatch. <code>event_logger.record()</code> logs timestamp, category, action, and measured latency, and records whether it met the 100 ms target. Writes to <code>perturbation_event_log.json</code>.</li>
+  <li><strong>Failure Attribution Correlation:</strong> When a failure is detected, <code>attribution_engine.correlate()</code> compares it with the logged perturbations, suggests the most likely cause, and writes <code>environment_failure_attribution.json</code>.</li>
 </ol>
 </div>
 
 <!-- ===================== 20 ===================== -->
-<h2 id="roadmap"><span class="num">20</span>Project completeness assessment &amp; post-PP1 remaining roadmap</h2>
+<h2 id="roadmap"><span class="num">20</span>Component status &amp; remaining work</h2>
 <div class="col">
-<p class="lede">A realistic, metric-backed evaluation of Component 1's progress. Benchmarks current implementation status against the Progress Presentation 1 (PP1) rubric and maps out the concrete technical roadmap for the final research submission.</p>
-</div>
-
-<h3>1. Milestone Completeness Scorecard</h3>
-<div class="scroll">
-<table>
-  <thead>
-    <tr>
-      <th>Evaluation Milestone</th>
-      <th>Faculty Requirement</th>
-      <th>Current Measured Status</th>
-      <th>Verdict</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr>
-      <td><strong>Progress Presentation 1 (PP1)</strong></td>
-      <td>&ge; 50% working prototype, individual problem definition, requirement mapping, and user feedback</td>
-      <td><strong>100% Complete</strong><br>All 8 functional requirements implemented, 57 automated tests passing, live GUI &amp; REST server functional, physical hardware validated</td>
-      <td><span class="pill yes">100% READY (EXCEEDS RUBRIC)</span></td>
-    </tr>
-    <tr>
-      <td><strong>Entire Research Project Lifecycle</strong></td>
-      <td>End-to-end multi-agent pipeline integration, multi-app empirical corpus, IEEE research paper, and final viva</td>
-      <td><strong>85% Complete</strong><br>Core perturbation engine, hardware drivers, failure attribution, and standalone benchmarks complete; awaiting team pipeline integration</td>
-      <td><span class="pill yes">85% COMPLETE (ON SCHEDULE)</span></td>
-    </tr>
-  </tbody>
-</table>
-</div>
-
-<h3>2. Audit of Completed Technical Capabilities</h3>
-<div class="col">
-<p>The following core capabilities are fully engineered, tested, and demonstrated in Component 1:</p>
+<h3>Done</h3>
 <ul>
-  <li><strong>All 8 Functional Requirements (100%):</strong> Hardware starvation (CPU/RAM/Battery/Thermal), network chaos (latency/loss/handover), real interruptions (GSM/SMS/Doze), and context changes (rotation/theme/font).</li>
-  <li><strong>Research Question 1 (RQ1) Latency SLA:</strong> Mean injection latency = <strong>24.6 ms</strong> (P95: 52.6 ms), verified 100% compliant under the 100 ms threshold across 156 perturbations.</li>
-  <li><strong>Automated Test Coverage:</strong> <strong>57 / 57 unit and integration tests passing</strong> with 100% pass rate.</li>
-  <li><strong>Hardware &amp; Virtual Device Support:</strong> Validated on live physical Xiaomi 23129RAA4G hardware and Android Virtual Device emulator-5554 (Pixel 9 Pro, API 36).</li>
-  <li><strong>Desktop Laboratory &amp; API Service:</strong> Zero-latency mirrored GUI (<code>c1_desktop_app.py</code>) with automated 32-bit ABI compatibility adapter and FastAPI REST server (<code>server.py</code>).</li>
-  <li><strong>Empirical Research Benchmarking:</strong> $N=150$ trial evaluation across 5 regimes proving compound multi-factor chaos exposes <strong>53.3% defects (+33.3% net increase)</strong>.</li>
-  <li><strong>Dual Reporting Pipelines:</strong> High-resolution live operational dashboard (<code>heart_findings_chart_report.png</code>) and publication figures (<code>fig1</code>–<code>fig3</code>).</li>
+  <li>All four perturbation families, step-synchronised scheduling, the app monitor, event log, REST API and desktop app are implemented.</li>
+  <li>Live checks run on a real phone and an emulator, with 242 automated tests.</li>
+  <li>Evaluation complete: step synchronisation, overhead, 18-app exploration, Themis replay and attribution on new crashes.</li>
+  <li>Joint experiment with C2 complete: 6 sessions. It neither confirmed nor ruled out an effect of C1's stress on C2.</li>
+  <li>Two papers drafted for SCSE 2027: one on C1 and one on the whole of HEART.</li>
+</ul>
+<h3>Known limits</h3>
+<ul>
+  <li>Naming the cause of a real crash is not reliable yet.</li>
+  <li>No evidence that C1 finds more bugs than the same random testing without it.</li>
+  <li>CPU load is added to what the device is already doing, so a busy phone exceeds the target.</li>
+  <li>Several stressors take longer than 100 ms, especially on the phone.</li>
+  <li>Tested on one phone model only.</li>
+</ul>
+<h3>Next</h3>
+<ul>
+  <li>Test failure attribution on more real crashes, and cover missing crash types such as <code>SecurityException</code>.</li>
+  <li>Run joint experiments with C3 and C4.</li>
+  <li>Repeat the full experiments on more physical devices.</li>
 </ul>
 </div>
-
-<h3>3. Post-PP1 Remaining Works Roadmap (The Final 15%)</h3>
-<div class="col">
-<p>To reach 100% for the final dissertation and degree defense, the remaining work is partitioned into four concrete engineering phases:</p>
-</div>
-
-<ol class="steps">
-  <li>
-    <strong>Cross-Component Pipeline Co-Execution (5%):</strong>
-    Once teammates' engines reach prototype maturity, establish end-to-end shared execution:
-    <ul>
-      <li>Synchronize C1 environmental stressors with C2's Markov touch dispersion model during active form interactions.</li>
-      <li>Stream live mirrored screens to C3's on-device Vision Oracle while C1 induces thermal and network degradation.</li>
-      <li>Pipe C1's <code>environment_failure_attribution.json</code> directly into C4's Self-Healing Test Synthesis engine to repair broken UI locators.</li>
-    </ul>
-  </li>
-  <li>
-    <strong>Expanded Real-World APK Corpus Testing (4%):</strong>
-    Scale empirical validation from the current 3 benchmark applications to a broader corpus of <strong>10–15 open-source production APKs</strong> (spanning FinTech, HealthTech, e-Commerce, and Social Media) across Android 11 through 16 to evaluate cross-API generalization.
-  </li>
-  <li>
-    <strong>Statistical Hypothesis Testing &amp; Research Paper Drafting (4%):</strong>
-    Perform formal statistical hypothesis testing (Wilcoxon signed-rank and Mann-Whitney U tests) on failure distributions across the expanded corpus to compute publication-grade p-values ($p &lt; 0.05$) for the final IEEE conference paper and dissertation.
-  </li>
-  <li>
-    <strong>Containerized Headless Test Farm (2%):</strong>
-    Package the FastAPI REST server, headless Android AVD emulator, and automated perturbation harness into a standardized Docker container for continuous automated robustness regression in CI/CD pipelines.
-  </li>
-</ol>
 
 <hr>
 
