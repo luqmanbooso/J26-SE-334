@@ -118,9 +118,63 @@
       "min_s": 0.05
     }
   ],
+  "D_real_layouts": {
+    "screens": 500,
+    "controls": 3245,
+    "px_per_mm": 22.047,
+    "personas": {
+      "default": {
+        "taps": 25960,
+        "miss_rate": 0.1612,
+        "miss_rate_by_size_mm": {
+          "0-4": 0.4582,
+          "4-6": 0.2521,
+          "6-8": 0.1297,
+          "8-10": 0.0827,
+          "10-15": 0.0244,
+          "15+": 0.0015
+        },
+        "miss_rate_at_6_74_mm": 0.2078,
+        "taps_at_6_74_mm": 1920,
+        "misses_landing_on_another_control": 0.2173
+      },
+      "in-motion": {
+        "taps": 25960,
+        "miss_rate": 0.2103,
+        "miss_rate_by_size_mm": {
+          "0-4": 0.5271,
+          "4-6": 0.3272,
+          "6-8": 0.1789,
+          "8-10": 0.1199,
+          "10-15": 0.0437,
+          "15+": 0.003
+        },
+        "miss_rate_at_6_74_mm": 0.2729,
+        "taps_at_6_74_mm": 1920,
+        "misses_landing_on_another_control": 0.2222
+      },
+      "tremor": {
+        "taps": 25960,
+        "miss_rate": 0.3069,
+        "miss_rate_by_size_mm": {
+          "0-4": 0.6322,
+          "4-6": 0.4522,
+          "6-8": 0.2808,
+          "8-10": 0.2135,
+          "10-15": 0.0989,
+          "15+": 0.0074
+        },
+        "miss_rate_at_6_74_mm": 0.4094,
+        "taps_at_6_74_mm": 1920,
+        "misses_landing_on_another_control": 0.2376
+      }
+    }
+  },
   "verdicts": {
     "A_spread_vs_width": true,
     "B_ellipse_orientation": true,
-    "C_delay_right_skewed": true
+    "C_delay_right_skewed": true,
+    "D_smaller_real_controls_are_missed_more": true,
+    "D_misses_at_6_74_mm_within_published_range": true
   }
 }

@@ -97,3 +97,42 @@ def test_degenerate_gesture_is_rejected():
         sigma_absolute_mm=0.0, rng=np.random.default_rng(0))
     with pytest.raises(ValueError):
         g.synthesize(5, 5, 5, 5, 0.0)
+
+
+# --- overshoot ----------------------------------------------------------------
+
+def _furthest(r):
+    """How far along the press-to-release chord the path ever gets."""
+    (sx, sy), (ex, ey) = r["path"][0][:2], r["path"][-1][:2]
+    length = math.hypot(ex - sx, ey - sy)
+    return max(((x - sx) * (ex - sx) + (y - sy) * (ey - sy)) / length ** 2
+               for x, y, _ in r["path"])
+
+
+def test_a_swipe_runs_past_its_end_and_comes_back():
+    full = [r for r in swipes(0.5) if not r["released_early"]]
+    assert np.mean([r["overshoot_fraction"] > 0 for r in full]) == 1.0
+    big = [r for r in full if r["overshoot_fraction"] > 0.05]
+    assert big and all(_furthest(r) > 1.02 for r in big)
+    assert all(r["path"][-1][:2] == r["end"] for r in full)
+
+
+def test_overshoot_grows_with_stress_but_stays_bounded():
+    size = lambda s: np.median([r["overshoot_fraction"] for r in swipes(s, n=2000)
+                                if not r["released_early"]])
+    assert size(1.0) > 1.5 * size(0.0)
+    assert max(r["overshoot_fraction"] for r in swipes(1.0, n=2000)) <= 0.25
+
+
+def test_a_finger_that_lets_go_early_does_not_overshoot():
+    early = [r for r in swipes(1.0, n=2000) if r["released_early"]]
+    assert early and all(r["overshoot_fraction"] == 0.0 for r in early)
+
+
+def test_overshoot_leaves_the_end_points_of_older_seeds_alone():
+    with_it, without = synth(seed=5), synth(seed=5)
+    without.OVERSHOOT_SIGMA_FRACTION = 0.0
+    for _ in range(50):
+        a = with_it.synthesize(100, 800, 900, 800, 0.6)
+        b = without.synthesize(100, 800, 900, 800, 0.6)
+        assert (a["start"], a["end"], a["bow_px"]) == (b["start"], b["end"], b["bow_px"])

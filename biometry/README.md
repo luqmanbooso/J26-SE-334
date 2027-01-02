@@ -1,103 +1,108 @@
 # Component 2: Human Stress-Aware Input Interaction Engine
 
 **Student:** L.T. Jayawardhana (IT23156760)  
-**Research Project:** J26-SE-334 — Human Behavior-Aware Robustness Testing Framework for Mobile Applications
+**Research project:** J26-SE-334, Human Behavior-Aware Robustness Testing Framework for Mobile Applications
 
----
+Testing tools tap the exact centre of a button at fixed intervals. People do not. This engine
+operates an Android app the way an imperfect, sometimes frustrated person would: taps land off
+centre, delays vary, swipes bend, and when the app hangs the virtual user gets impatient and the
+next touches get worse.
 
-## Overview
-
-Existing mobile GUI test automation tools (such as Appium or Monkey) either execute geometrically perfect coordinate taps or inject blind random noise. They fail to reflect realistic human motor behaviors, tremors, finger geometry, or stress-induced cognitive variations (e.g. rage clicking, panic swiping, or tremor during latency).
-
-The **Human Stress-Aware Input Interaction Engine** operationalizes validated human-computer interaction (HCI) models—specifically **FFitts Law** and the **Rotational Dual Gaussian Model**—to generate realistic, biomechanically distorted touch inputs conditioned on dynamic user stress states.
-
----
-
-## Key Features & Capabilities
-
-### Implemented
-- **Rotational Dual Gaussian touch distortion:** samples a touch offset from two Gaussians in the
-  movement frame, rotated to the approach angle, so scatter elongates along the direction of travel.
-- **Stress-scaled spread:** both axes of that distribution widen as the modelled stress value rises.
-- **Inter-action delay sampling:** a per-action delay drawn around a base interval, its variance
-  rising with stress.
-- **Live device integration:** UIAutomator hierarchy dump, element lookup by text / content-desc /
-  resource-id, and coordinate tap injection over ADB.
-- **Offline validation harness:** scatter-versus-approach-angle experiment that runs with no device
-  attached.
-
-### Designed, not yet implemented
-- **Cognitive stress model** — a Markov state machine (calm → impatient → frustrated) driven by app
-  behaviour. `models/stress.py` is currently only a clamped scalar, not this model.
-- **Adaptive feedback loop** — raising stress in response to measured UI latency, ANR and
-  no-response conditions.
-- **FFitts target-width dependence** — scatter growing as the target shrinks.
-- **Right-skewed delays, hesitation gaps and rage-click bursts.**
-- **Gesture distortion** — Bézier-path deviation, shaky swipes, early-release drags.
-
-## Directory Structure
+## How one action works
 
 ```text
-biometry/
-├── bridge/
-│   └── adb_bridge.py                # ADB interface: hierarchy dump, element lookup, tap injection
-├── models/
-│   ├── spatial.py                   # RotationalSpatialModel — anisotropic touch scatter
-│   ├── timing.py                    # TimingModel — inter-action delay sampling
-│   └── stress.py                    # StressModel — scalar stress holder (not the cognitive model)
-├── simulation/
-│   └── simulator.py                 # BiometricSimulator — composes spatial + timing into one tap
-├── experiment_rotational_model.py   # Offline scatter-vs-approach-angle experiment (no device)
-├── main.py                          # Batch runner: distributions across stress levels
-├── demo_live_calculator.py          # Live demo script against the Android Calculator
-├── demo_live_dialer.py              # Live demo script against the Android Dialer
-├── demo_live_pixel_detector.py      # Screen capture + clickable-element overlay
-└── results/                         # Generated figures and summary metrics
+read the screen -> pick a target -> distort the touch by the current stress -> send it over ADB
+      ^                                                                              |
+      +---- update frustration, urgency, distraction <---- measure how the app reacted
 ```
 
----
+## What is implemented
 
-## Prerequisites & Installation
+| Requirement (proposal, section 5.3) | Where |
+|---|---|
+| FR1 personas from YAML files | `personas/`, `models/profiles.py` |
+| FR2 frustration, urgency and distraction as one stress value | `models/cognitive.py` |
+| FR3 screen reading and target selection | `bridge/hierarchy.py`, `engine/explorer.py` |
+| FR4 touch scatter (FFitts, rotated to the movement direction) | `models/spatial.py` |
+| FR5 delays, hesitation, rage taps, touch duration | `models/timing.py` |
+| FR6 curved swipes with tremor, overshoot and early release | `models/gesture.py`, `engine/scrolling.py` |
+| FR7 touches by coordinate, never by element | `engine/events.py`, `bridge/adb_bridge.py`, `bridge/gesture_driver.py` |
+| FR8 stress driven by how the app responds | `bridge/frame_probe.py`, `bridge/fault_monitor.py`, `engine/controller.py` |
+| FR9 action-complete trigger for Component 3 | `bridge/oracle_client.py` |
+| FR10 run log, shared database, trace for Component 4 | `engine/controller.py`, `engine/store.py` |
+| FR11 same seed, same touches | one seed for hand and mind, `models/profiles.py` |
 
-1. **Prerequisites:**
-   - Python 3.10+
-   - Android SDK Platform-Tools (`adb` configured in system PATH)
-   - Connected physical device or emulator with USB debugging enabled
+Two points differ from the proposal's wording. FR7 names Appium; touches go out over ADB instead.
+FR8 names Component 1 as the source of the performance signals; this component measures them itself,
+as agreed with Component 1's owner.
 
-2. **Setup:**
-   ```bash
-   cd biometry
-   python -m venv .venv
-   # Windows:
-   .venv\Scripts\activate
-   # Linux/macOS:
-   source .venv/bin/activate
-   pip install matplotlib pillow
-   ```
+## Known limits
 
----
+- The size of the stress response is mostly an assumption. The tap scatter at rest is checked against
+  published data (EXP-03); behaviour under stress is not validated with people.
+- Whether the stress coupling finds more failures is **not shown yet**. The real sessions of the
+  ablation (EXP-02) and of the comparison with other tools (EXP-01) have not taken place.
+  `run_simulated_exp02.py` produces simulated data; its output is not a result.
+- An app that answers a tap at once and then waits for the network without drawing anything looks
+  finished to the probe.
+- A replay sends its taps to the centre of each button, so that it stays on the mapped path. The log
+  holds where the persona would have touched and says `sent_as: centre`. `--raw-taps` sends the
+  persona's own taps instead, which may leave the path.
+- Exploring is slow on a real phone, because reading the screen takes seconds. Map once, then replay.
+- Touch pressure is out of scope.
 
-## Usage
+## Setup
 
-### 1. Run Distribution Experiment
-Validate the Rotational Dual Gaussian touch endpoints:
+Python 3.10 or newer, and `adb` on the path for anything that uses a phone.
+
 ```bash
-python experiment_rotational_model.py
+pip install -r biometry/requirements.txt      # from the repository root
+python -m pytest biometry/tests -q            # no phone needed
 ```
 
-> **Note:** `demo_live_*.py` drive a real device and are demonstrations, not tests. The
-> automated suite is in `tests/` and needs no device.
+## Use
 
+Run these from `biometry/`. Buttons that look like they delete data or spend money are left alone
+unless `--allow-risky` is given. This goes by their English labels, so use a test account.
 
-### 2. Run Live Application Tests
-Execute stress-conditioned human-like touch inputs on a connected device:
 ```bash
-# Test on Calculator:
-python demo_live_calculator.py
+# Without a phone: adaptive and static arms against a scripted app
+python demo_adaptive_loop.py
 
-# Test on Dialer:
-python demo_live_dialer.py
+# 1. Learn how the app behaves when it is healthy (once per app and phone)
+python calibrate_probe.py --package com.example.app
 
-# General test runner:
-python main.py
+# 2. Explore the app and save a map of it
+python run_live_adaptive.py --package com.example.app --accurate --out results/map
+
+# 3. Walk the saved map as another persona, much faster
+python replay_live.py --plan results/map_plan.json --profile rushed
+
+# Show the adaptive loop: pause the app at actions 3 to 7 (debug builds only)
+python run_live_adaptive.py --package com.example.app --sequential --actions 10 \
+    --baseline results/baselines/com.example.app.json --pause-app 3-7
+```
+
+Every run writes `<out>_timeline.json` and a figure. `--store` also saves it to the group's
+database, and `--oracle-url` tells Component 3 when each action is complete.
+
+## Experiments
+
+| Script | Experiment | Needs a phone |
+|---|---|---|
+| `exp03_realism_check.py` | EXP-03: tap scatter and delays against published data | no |
+| `exp04_parameter_sensitivity.py` | EXP-04: do the conclusions depend on the chosen values? | no |
+| `exp05_gesture_behaviour_check.py` | EXP-05: swipe shape and behaviour under stress | no |
+| `measure_overhead.py` | EXP-06: the engine's own time per action | no |
+| `run_exp02.py`, `analyze_exp02.py` | EXP-02: does the stress coupling matter? | yes, with Component 1 |
+
+## Layout
+
+```text
+models/       the virtual user: mind (cognitive), hand (spatial, timing, gesture), personas
+engine/       the loop: controller, explorer, replay, run log
+bridge/       the phone: ADB, screen reading, swipes, responsiveness, crashes
+simulation/   composes one touch; a simulated phone for the tests
+personas/     one YAML file per persona
+tests/        no phone needed
 ```

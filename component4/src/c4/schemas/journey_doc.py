@@ -9,6 +9,8 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from c4.schemas.session import FailureJourney
 
+_IMPORTED_SEED_METADATA_KEY = "_c4_imported_seed"
+
 
 class JourneyStep(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -117,12 +119,22 @@ def journey_to_document(
     ]
     action_steps = [step for step in steps if step.action != "unknown"]
     failing_step_index = action_steps[-1].index if action_steps else None
-    hints = _hints(
-        exception_type,
-        _failure_message(journey),
-        failing_step_index,
-        hint_rules or [],
-    )
+    imported_seed = journey.metadata.get(_IMPORTED_SEED_METADATA_KEY)
+    if imported_seed is not None:
+        seed = JourneySeed.model_validate(imported_seed)
+    else:
+        seed = JourneySeed(
+            targets=targets,
+            failing_step_index=failing_step_index,
+            failing_screen=failing_screen,
+            exception_type=exception_type,
+            perturbation_hints=_hints(
+                exception_type,
+                _failure_message(journey),
+                failing_step_index,
+                hint_rules or [],
+            ),
+        )
     app_version = next(
         (event.app_version for event in [*journey.events, journey.failure] if event.app_version),
         None,
@@ -145,13 +157,7 @@ def journey_to_document(
             message=_failure_message(journey),
             timestamp=journey.failure.timestamp,
         ),
-        seed=JourneySeed(
-            targets=targets,
-            failing_step_index=failing_step_index,
-            failing_screen=failing_screen,
-            exception_type=exception_type,
-            perturbation_hints=hints,
-        ),
+        seed=seed,
     )
 
 
@@ -198,6 +204,7 @@ def document_to_journey(doc: JourneyDocument) -> FailureJourney:
             "not_reproducible_reason": doc.not_reproducible_reason,
             "truncated": doc.truncated,
             "action_count": doc.action_count,
+            _IMPORTED_SEED_METADATA_KEY: doc.seed.model_dump(mode="json"),
         },
     )
 

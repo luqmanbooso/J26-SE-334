@@ -1,0 +1,13 @@
+name: calm
+description: Unhurried and even-tempered - slower cadence, escalates reluctantly, settles quickly.
+stress_baseline: 0.05
+urgency: 0.00
+distraction: 0.00
+skill:
+  finger_sd_mm: 1.50
+  decision_time_s: 0.40
+tolerance:
+  patience: 5
+  escalate_rate: 0.40
+  settle_rate: 0.50
+exploration: in-order

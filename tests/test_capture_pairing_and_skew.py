@@ -198,3 +198,42 @@ def test_old_database_gains_the_new_columns():
     cols = {row[1] for row in conn.execute("PRAGMA table_info(captures)")}
     conn.close()
     assert {"previous_capture_id", "hierarchy_dump_ms"} <= cols
+
+
+class _FocusStub:
+    """Answers `dumpsys` like Android 17 with Google Clock in front."""
+
+    FOCUS = ("  mCurrentFocus=Window{14de4ca u0 com.google.android.deskclock/com.android.deskclock.DeskClock}\n"
+             "  mFocusedApp=ActivityRecord{86858601 u0 com.google.android.deskclock/com.android.deskclock.DeskClock t29}\n")
+
+    def __init__(self, displays=FOCUS, full=""):
+        self.answers = {
+            ("dumpsys", "window", "displays"): displays,
+            ("dumpsys", "window"): full,
+            ("dumpsys", "window", "windows"): "WINDOW MANAGER WINDOWS\n",
+            ("dumpsys", "activity", "top"): "  ACTIVITY com.google.android.apps.nexuslauncher/.Launcher 1 pid=1\n",
+        }
+
+    def shell(self, *args):
+        return self.answers[args]
+
+
+def test_foreground_app_is_not_mistaken_for_the_launcher():
+    from vision_oracle.services.capture_service import extract_foreground_package
+
+    assert extract_foreground_package(_FocusStub()) == "com.google.android.deskclock"
+
+
+def test_foreground_app_skips_the_screen_saved_at_the_last_anr():
+    from vision_oracle.services.capture_service import extract_foreground_package
+
+    full = ("  mCurrentFocus=Window{1 u0 com.old.frozen/com.old.frozen.Main}\n"
+            "WINDOW MANAGER DISPLAY CONTENTS (dumpsys window displays)\n" + _FocusStub.FOCUS)
+    assert extract_foreground_package(_FocusStub(displays="", full=full)) == "com.google.android.deskclock"
+
+
+def test_foreground_app_behind_the_notification_shade():
+    from vision_oracle.services.capture_service import extract_foreground_package
+
+    shade = "  mCurrentFocus=Window{2 u0 NotificationShade}\n" + _FocusStub.FOCUS.splitlines()[1]
+    assert extract_foreground_package(_FocusStub(displays=shade)) == "com.google.android.deskclock"

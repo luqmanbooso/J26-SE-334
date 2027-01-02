@@ -1,0 +1,744 @@
+{
+ "seed": 2027,
+ "pool": 762,
+ "apps": [
+  {
+   "file": "net.olejon.spotcommander_74.apk",
+   "pkg": "net.olejon.spotcommander",
+   "activity": "net.olejon.spotcommander.MainActivity",
+   "version": "7.4",
+   "sha256": "317a3d4c7db8f03e841ac2429fac3c75367967cce9e93f877e3636562b28bc76"
+  },
+  {
+   "file": "org.toulibre.cdl_7.apk",
+   "pkg": "org.toulibre.cdl",
+   "activity": "org.toulibre.cdl.activities.MainActivity",
+   "version": "1.3.7-fdroid",
+   "sha256": "a18843fc8c8c647db8a335570958afd89b33dec89d192ab3e9018d4e54f1aa9d"
+  },
+  {
+   "file": "itkach.aard2_43.apk",
+   "pkg": "itkach.aard2",
+   "activity": "itkach.aard2.MainActivity",
+   "version": "0.43",
+   "sha256": "d0c026f59afb8c56c9175aa9268dcf8899a7a6e8a47f1c60ab48d02e6a6634b3"
+  },
+  {
+   "file": "org.surrel.facebooknotifications_2.apk",
+   "pkg": "org.surrel.facebooknotifications",
+   "activity": "org.surrel.facebooknotifications.MainActivity",
+   "version": "1.5.2",
+   "sha256": "76dd7a5d192b866c4b833b0f209ffc115669bc52766c336cb9e3203f0b655283"
+  },
+  {
+   "file": "net.fred.feedex_58.apk",
+   "pkg": "net.fred.feedex",
+   "activity": "net.fred.feedex.activity.HomeActivity",
+   "version": "1.9.1",
+   "sha256": "2a3fd37741cd8ad2fdd34a82725e85ee7527b3490518730b4f7ca126038a38c6"
+  },
+  {
+   "file": "io.gitlab.mudassir.youtubecacher_1.apk",
+   "pkg": "io.gitlab.mudassir.youtubecacher",
+   "activity": "io.gitlab.mudassir.youtubecacher.MainActivity",
+   "version": "1.0",
+   "sha256": "8d6ee18df30fda24df7f1ae2478bb3926dde9fb688cad40589f5fd809ea846c0"
+  },
+  {
+   "file": "ch.rmy.android.statusbar_tacho_3.apk",
+   "pkg": "ch.rmy.android.statusbar_tacho",
+   "activity": "ch.rmy.android.statusbar_tacho.SettingsActivity",
+   "version": "1.2",
+   "sha256": "6ef1006d85acb57c45338a713f961a7955aeebcb9a6d4cfbef0f05b971ec67a9"
+  },
+  {
+   "file": "org.y20k.transistor_69.apk",
+   "pkg": "org.y20k.transistor",
+   "activity": "org.y20k.transistor.MainActivity",
+   "version": "3.2.2",
+   "sha256": "c1e70ffa0736ba41213f9e151e020aa093a2973c8a85450d7568a93628168b3e"
+  },
+  {
+   "file": "com.dozingcatsoftware.bouncy_21.apk",
+   "pkg": "com.dozingcatsoftware.bouncy",
+   "activity": "com.dozingcatsoftware.bouncy.BouncyActivity",
+   "version": "1.5.6",
+   "sha256": "aca0a30eb064cd70836b00c0518e8c82bb1a0777202a70a38c886411ebefddc7"
+  },
+  {
+   "file": "com.knirirr.beecount_120.apk",
+   "pkg": "com.knirirr.beecount",
+   "activity": "com.knirirr.beecount.WelcomeActivity",
+   "version": "2.4.7",
+   "sha256": "19576a32afabb4b19287236f35e84c33e9fea660e6863b601b3f85557c4ce5a9"
+  },
+  {
+   "file": "com.easwareapps.marbleone_ad_free_3.apk",
+   "pkg": "com.easwareapps.marbleone_ad_free",
+   "activity": "com.easwareapps.marbleone_ad_free.MASPebbleActivity",
+   "version": "2.0",
+   "sha256": "26b41b3987af5ae29ca656e1ca015c6b65804d8e01939ca985fe02646f6d381f"
+  },
+  {
+   "file": "com.github.mofosyne.tagdrop_4.apk",
+   "pkg": "com.github.mofosyne.tagdrop",
+   "activity": "com.github.mofosyne.tagdrop.main",
+   "version": "1.3",
+   "sha256": "ea78dab9518cbd77c9ba3ae57480e9b58805da453125d717e92dca10f79c8714"
+  },
+  {
+   "file": "com.slothwerks.hearthstone.compendiumforhearthstone_2.apk",
+   "pkg": "com.slothwerks.hearthstone.compendiumforhearthstone",
+   "activity": "com.slothwerks.hearthstone.compendiumforhearthstone.ui.browse.BrowseActivity",
+   "version": "0.4.0",
+   "sha256": "209d6a2ba48dacc860f4b259c4d5ec8de9c3be2b674c00dcb18bbbd7ed2d5df2"
+  },
+  {
+   "file": "swati4star.createpdf_72.apk",
+   "pkg": "swati4star.createpdf",
+   "activity": "swati4star.createpdf.activity.WelcomeActivity",
+   "version": "8.4.5",
+   "sha256": "507a5eee8dd82d7ea0b208d758a42123498985408475969fe94b85a547b9b9e4"
+  },
+  {
+   "file": "com.gitlab.ardash.appleflinger.android_1005006.apk",
+   "pkg": "com.gitlab.ardash.appleflinger.android",
+   "activity": "com.gitlab.ardash.appleflinger.android.AndroidLauncher",
+   "version": "1.5.6",
+   "sha256": "e1fdeba633708aa6557d07c885ed1842d1dee0e14a787228f28defde8bab72fe"
+  },
+  {
+   "file": "com.example.hochi.nextcompanion_3.apk",
+   "pkg": "com.example.hochi.nextcompanion",
+   "activity": "com.example.hochi.nextcompanion.MainActivity",
+   "version": "0.1.2",
+   "sha256": "a7d704215e096ffe25da50abd45f00968f6af6a25d4fd8dbdb1858d4c324cfb9"
+  },
+  {
+   "file": "org.catrobat.paintroid_30.apk",
+   "pkg": "org.catrobat.paintroid",
+   "activity": "org.catrobat.paintroid.MainActivity",
+   "version": "2.4.1",
+   "sha256": "c9a31151b65da3f5828bab03075c6789fb57df736467d7b7bb5593214682fdda"
+  },
+  {
+   "file": "de.devmil.paperlaunch_11.apk",
+   "pkg": "de.devmil.paperlaunch",
+   "activity": "de.devmil.paperlaunch.MainActivity",
+   "version": "1.0.9",
+   "sha256": "a45c7548a0aaec9c84e3b0372808acc4ca7f1a1e88d3000cd628bf432001d20d"
+  },
+  {
+   "file": "de.tobiasbielefeld.brickgames_18.apk",
+   "pkg": "de.tobiasbielefeld.brickgames",
+   "activity": "de.tobiasbielefeld.brickgames.ui.Main",
+   "version": "2.2.4",
+   "sha256": "99b7422c01cfbbfabf3d9857c860f1c19570ba770e3303a585b7bac02cddb737"
+  },
+  {
+   "file": "org.secuso.privacyfriendlyruler_3.apk",
+   "pkg": "org.secuso.privacyfriendlyruler",
+   "activity": "org.secuso.privacyfriendlyruler.activities.SplashActivity",
+   "version": "1.1",
+   "sha256": "7e8de72fe1be5a2c558751ef8b05ff5bec4fef8ace1d7c41a4bb28432ed46266"
+  },
+  {
+   "file": "com.ultramegasoft.flavordex2_22.apk",
+   "pkg": "com.ultramegasoft.flavordex2",
+   "activity": "com.ultramegasoft.flavordex2.EntryListActivity",
+   "version": "2.5.1",
+   "sha256": "38a41688a379189beb3d595fa50e5cc79364bcd3b8a6fa469994a57b344392bc"
+  },
+  {
+   "file": "tkj.android.homecontrol.mythmote_2608.apk",
+   "pkg": "tkj.android.homecontrol.mythmote",
+   "activity": "tkj.android.homecontrol.mythmote.MythMote",
+   "version": "1.9.0.2",
+   "sha256": "2d49a6838bba9bbb172e7bff069bb1763f7a2c3f3ab83c9a3b106ca5871c96bf"
+  },
+  {
+   "file": "app.reading.stoic.stoicreading_46.apk",
+   "pkg": "app.reading.stoic.stoicreading",
+   "activity": "app.reading.stoic.stoicreading.MainActivity",
+   "version": "1.3.1",
+   "sha256": "dc2c5c2adf2c69ec6537b58cc7f877cf53fc1d57220eed3582a291453caf49f1"
+  },
+  {
+   "file": "com.vadimfrolov.duorem_4.apk",
+   "pkg": "com.vadimfrolov.duorem",
+   "activity": "com.vadimfrolov.duorem.MainActivity",
+   "version": "1.1.2",
+   "sha256": "f6fecbd6b2109f3418e1d2f43766978bdff7344a0616bb05d37a08974e84a5d9"
+  },
+  {
+   "file": "kaba.yucata.envoy_500.apk",
+   "pkg": "kaba.yucata.envoy",
+   "activity": "kaba.yucata.envoy.GameCountActivity",
+   "version": "0.5.0",
+   "sha256": "9e435fabf57ebf1477d994fe86767922f0598bae177582a88a3e8ec7a51c7d76"
+  },
+  {
+   "file": "net.wireloss.android.fahrplan.pw16_5.apk",
+   "pkg": "net.wireloss.android.fahrplan.pw16",
+   "activity": "nerd.tuxmobil.fahrplan.congress.MainActivity",
+   "version": "0.6",
+   "sha256": "a417f5fef4bd1be85207228f70b8ba3a9c64956b3cd07b2ed68ebd69cdf46caf"
+  },
+  {
+   "file": "foss.cnugteren.nlweer_2.apk",
+   "pkg": "foss.cnugteren.nlweer",
+   "activity": "foss.cnugteren.nlweer.MainActivity",
+   "version": "1.1.0",
+   "sha256": "1ea4c1ceb8a3e46952dbd485a41417a9bcb06ea5b41211730ed2bb038069471e"
+  },
+  {
+   "file": "me.johnmh.boogdroid_15.apk",
+   "pkg": "me.johnmh.boogdroid",
+   "activity": "me.johnmh.boogdroid.ui.ActivityServer",
+   "version": "0.0.3",
+   "sha256": "ebac8ab70b4a66db147da1c3c651c11d5ff20df852e53a37ca73803c8dd0c9dd"
+  },
+  {
+   "file": "eu.prismsw.lampshade_134.apk",
+   "pkg": "eu.prismsw.lampshade",
+   "activity": "eu.prismsw.lampshade.MainActivity",
+   "version": "1.3.4",
+   "sha256": "75fd5db9aef23150936a60b9c1348ba2f9f02cf622f3abbf6816c5de7fc223c5"
+  },
+  {
+   "file": "me.echeung.moemoekyun.fdroid_84.apk",
+   "pkg": "me.echeung.moemoekyun.fdroid",
+   "activity": "me.echeung.moemoekyun.ui.activity.MainActivity",
+   "version": "5.0.0-rc.3",
+   "sha256": "04f0cba0af70aebd5b77c724f05b1750980a461ab3b30fb8e4eb1c7a9ad65648"
+  },
+  {
+   "file": "ro.mihai.tpt_41.apk",
+   "pkg": "ro.mihai.tpt",
+   "activity": "ro.mihai.tpt.LoadCity",
+   "version": "4.1",
+   "sha256": "dd40596e4fb5a99e9d7c521893ab033961decfa5cf34c2025601d5c8c62200aa"
+  },
+  {
+   "file": "org.dmfs.tasks_77600.apk",
+   "pkg": "org.dmfs.tasks",
+   "activity": "org.dmfs.tasks.TaskListActivity",
+   "version": "1.2.3",
+   "sha256": "dc0cf08570f4456603037cdc1797e3b17d8bf21ee2d9501e843849e0a9c980a3"
+  },
+  {
+   "file": "com.dozingcatsoftware.vectorcamera_11.apk",
+   "pkg": "com.dozingcatsoftware.vectorcamera",
+   "activity": "com.dozingcatsoftware.vectorcamera.MainActivity",
+   "version": "1.4.3",
+   "sha256": "c3792ac4c49211a2b0880926506b6315ab1953c129bc58c3d60a3885f384fdea"
+  },
+  {
+   "file": "net.sourceforge.opencamera_74.apk",
+   "pkg": "net.sourceforge.opencamera",
+   "activity": "net.sourceforge.opencamera.MainActivity",
+   "version": "1.47.3",
+   "sha256": "e65cfe2c1a44b139649073bb9da0fb5397796068efe240a86e8558684efb9bf3"
+  },
+  {
+   "file": "org.voidsink.anewjkuapp_140072.apk",
+   "pkg": "org.voidsink.anewjkuapp",
+   "activity": "org.voidsink.anewjkuapp.activity.MainActivity",
+   "version": "0.51.9",
+   "sha256": "7ed977e31799ec985e5097e94a8135dafba88087455ae6f351894cd9c949c9bb"
+  },
+  {
+   "file": "privacyfriendlyshoppinglist.secuso.org.privacyfriendlyshoppinglist_6.apk",
+   "pkg": "privacyfriendlyshoppinglist.secuso.org.privacyfriendlyshoppinglist",
+   "activity": "privacyfriendlyshoppinglist.secuso.org.privacyfriendlyshoppinglist.ui.main.SplashActivity",
+   "version": "1.0.8",
+   "sha256": "48dff4f4cde30d43a90f5304dbb1a5f1b22415686e5d2a0cd9919b8f035befde"
+  },
+  {
+   "file": "ohm.quickdice_48.apk",
+   "pkg": "ohm.quickdice",
+   "activity": "ohm.quickdice.activity.QuickDiceActivity",
+   "version": "2.1.4",
+   "sha256": "14a4caf7ac40036e9559fdf3456d18bfb2add4dd2ae548dacdf560604a3ee99e"
+  },
+  {
+   "file": "pro.rudloff.openvegemap_8011.apk",
+   "pkg": "pro.rudloff.openvegemap",
+   "activity": "pro.rudloff.openvegemap.MainActivity",
+   "version": "0.8.1",
+   "sha256": "28f31e2acd639640fbc07b8deebbfb48069d0d7a72939f447c063e4f9a43bb2d"
+  },
+  {
+   "file": "org.ligi.fahrplan_50.apk",
+   "pkg": "org.ligi.fahrplan",
+   "activity": "org.ligi.fahrplan.MainActivity",
+   "version": "1.33.12",
+   "sha256": "c4ee9377acade9276fc74d3f74cb2f84d206ed15fa934dc9c1f576092cfbc27a"
+  },
+  {
+   "file": "com.sunyata.kindmind_65.apk",
+   "pkg": "com.sunyata.kindmind",
+   "activity": "com.sunyata.kindmind.Main.MainActivityC",
+   "version": "1.2.1_BETA",
+   "sha256": "0c211c61bfaec95cc7bc787ed8ea4f40ebe685e61e2571d63dd38aca251fe076"
+  },
+  {
+   "file": "org.fossasia.openevent_101.apk",
+   "pkg": "org.fossasia.openevent",
+   "activity": "org.fossasia.openevent.activities.MainActivity",
+   "version": "1.0.1",
+   "sha256": "4cf1b99d3631e810a37bc5c06c3acbbe488172f3a93c27e50dbc9e982a2a2ace"
+  },
+  {
+   "file": "ee.ioc.phon.android.speak_1712.apk",
+   "pkg": "ee.ioc.phon.android.speak",
+   "activity": "ee.ioc.phon.android.speak.activity.SpeechActionActivity",
+   "version": "1.7.12",
+   "sha256": "54f6640900676936e642b4aa4a687f790a039c666cd7d6c5843702566757f2f1"
+  },
+  {
+   "file": "com.ymber.eleven_1.apk",
+   "pkg": "com.ymber.eleven",
+   "activity": "com.ymber.eleven.ui.activities.HomeActivity",
+   "version": "1.0",
+   "sha256": "2f4437bc2d629a38127ac99ca0ddbdc750ea691bb133a028498d04fa55f6c990"
+  },
+  {
+   "file": "io.github.baiatbun.react_1.apk",
+   "pkg": "io.github.baiatbun.react",
+   "activity": "io.github.baiatbun.react.MainActivity",
+   "version": "1.2.1",
+   "sha256": "dd2529b4b98c32dd52d1d35178f425ea496b3b1277dbba207b6508a13f23b139"
+  },
+  {
+   "file": "cl.coders.faketraveler_6.apk",
+   "pkg": "cl.coders.faketraveler",
+   "activity": "cl.coders.faketraveler.MainActivity",
+   "version": "1.6",
+   "sha256": "31556838a48ba04c497bd192d9d92d082fb3eff8a582a142784eebd729f37a18"
+  },
+  {
+   "file": "de.nico.ha_manager_23.apk",
+   "pkg": "de.nico.ha_manager",
+   "activity": "de.nico.ha_manager.activities.Main",
+   "version": "0.94",
+   "sha256": "0f2d450feda921d8e2f1304b2dfaac4a10d2b3c9e5135d91e2aad28053e39267"
+  },
+  {
+   "file": "us.koller.cameraroll_36.apk",
+   "pkg": "us.koller.cameraroll",
+   "activity": "us.koller.cameraroll.ui.MainActivity",
+   "version": "v1.0.6",
+   "sha256": "b3b3ef4b6fe9c297dd40d7e116e3804f6c381c27df48d69a56de2b2a5cf487e1"
+  },
+  {
+   "file": "com.alienpants.leafpicrevived_20.apk",
+   "pkg": "com.alienpants.leafpicrevived",
+   "activity": "com.alienpants.leafpicrevived.activities.SplashScreen",
+   "version": "v0.8.2",
+   "sha256": "ed4ba3b1a3c321b0d5bcbdc9b9bf0bf14705a646b06b85f41b338cf85ba6e678"
+  },
+  {
+   "file": "de.dennisguse.opentracks_3213.apk",
+   "pkg": "de.dennisguse.opentracks",
+   "activity": "de.dennisguse.opentracks.TrackListActivity",
+   "version": "v3.2.11",
+   "sha256": "af46a2d84a402ec4c63e9c66aa4402e5b8e520c7c68844d24958b69b543d2e3c"
+  },
+  {
+   "file": "me.anuraag.grader_3.apk",
+   "pkg": "me.anuraag.grader",
+   "activity": "me.anuraag.grader.MainActivity",
+   "version": "1.1",
+   "sha256": "168b7779f9ff8b08dc624553cd53715070b8301da37297ef77167c32ef6e09fc"
+  },
+  {
+   "file": "com.pierreduchemin.punchlinebingo_6.apk",
+   "pkg": "com.pierreduchemin.punchlinebingo",
+   "activity": "com.pierreduchemin.punchlinebingo.activities.MainActivity",
+   "version": "1.7",
+   "sha256": "214d8fb5d052f1749dc32cd8b7dd3172a0140dc338904f64a29f48f7f5d3dcce"
+  },
+  {
+   "file": "com.gianlu.aria2app_196.apk",
+   "pkg": "com.gianlu.aria2app",
+   "activity": "com.gianlu.aria2app.LoadingActivity",
+   "version": "5.4.5",
+   "sha256": "76224349c42bd704a68a5ac71d3ef25270f4f7c446fa429a89b02fed269bd6e8"
+  },
+  {
+   "file": "org.y20k.escapepod_23.apk",
+   "pkg": "org.y20k.escapepod",
+   "activity": "org.y20k.escapepod.PodcastPlayerActivity",
+   "version": "0.8.5",
+   "sha256": "7d24b9e141dfbdd33c0c8456c62ac38c992d2d89c4583dc6613f2a180b3f8510"
+  },
+  {
+   "file": "com.vonglasow.michael.satstat_3020.apk",
+   "pkg": "com.vonglasow.michael.satstat",
+   "activity": "com.vonglasow.michael.satstat.ui.MainActivity",
+   "version": "3.2",
+   "sha256": "1575da913134e876e3e5157f7ae874642ffc98dbfbe53336cab473304b56561b"
+  },
+  {
+   "file": "it.linuxday.torino_1.apk",
+   "pkg": "it.linuxday.torino",
+   "activity": "it.linuxday.torino.activities.MainActivity",
+   "version": "ldto.1.0.0",
+   "sha256": "1821865c80215a18ff04e50032c48a781828f9f17f39edf795321f928b3bf2c9"
+  },
+  {
+   "file": "org.secuso.privacyfriendlyludo_5.apk",
+   "pkg": "org.secuso.privacyfriendlyludo",
+   "activity": "org.secuso.privacyfriendlyludo.activities.SplashActivity",
+   "version": "2.2",
+   "sha256": "c58dc78c5b3e6c9ec4a51aa04a372e52811a93bef471ece81af5d2ba0c5cdda7"
+  },
+  {
+   "file": "com.nathanosman.chronosnap_6.apk",
+   "pkg": "com.nathanosman.chronosnap",
+   "activity": "com.nathanosman.chronosnap.ui.MainActivity",
+   "version": "1.0.5",
+   "sha256": "9705c975dfcf1d7da19387b0d151a69f9f790923472fe7aad831c2be64f319dc"
+  },
+  {
+   "file": "info.zamojski.soft.towercollector_2010044.apk",
+   "pkg": "info.zamojski.soft.towercollector",
+   "activity": "info.zamojski.soft.towercollector.SplashActivity",
+   "version": "2.1.0",
+   "sha256": "448bc98dce02bf23e5ae5fdb199350fee6fda6dd6212a736023fb00d9c23e00f"
+  },
+  {
+   "file": "org.thecongers.mtpms_4.apk",
+   "pkg": "org.thecongers.mtpms",
+   "activity": "org.thecongers.mtpms.MainActivity",
+   "version": "1.3",
+   "sha256": "47e7cdb6b70e8fec195750e83ed546ebeaa42a31f931324d721d768fa3d79e47"
+  },
+  {
+   "file": "org.secuso.privacyfriendlyintervaltimer_2.apk",
+   "pkg": "org.secuso.privacyfriendlyintervaltimer",
+   "activity": "org.secuso.privacyfriendlyintervaltimer.activities.SplashActivity",
+   "version": "1.0.2",
+   "sha256": "e557b76f4b40f7f45c7d8894d08a76f75e2c443c7e64f6c15e1ef9ff317bb4a7"
+  },
+  {
+   "file": "com.manichord.mgit_214.apk",
+   "pkg": "com.manichord.mgit",
+   "activity": "com.manichord.mgit.repolist.RepoListActivity",
+   "version": "1.5.5.1",
+   "sha256": "0d2cc202ba5c6d49f6ddc5560e589c35d79a91ba5eb9b2e5a615ac61685afd64"
+  },
+  {
+   "file": "me.danielbarnett.addresstogps_14.apk",
+   "pkg": "me.danielbarnett.addresstogps",
+   "activity": "me.danielbarnett.AddressToGPS.MainActivity",
+   "version": "1.32",
+   "sha256": "8ae8a3f117f04048cc9795f69f49a95b3afb35ed30a2e65f3edf28ba59eb6948"
+  },
+  {
+   "file": "org.privacyhelper_5.apk",
+   "pkg": "org.privacyhelper",
+   "activity": "org.privacyhelper.activities.HomeActivity",
+   "version": "0.4",
+   "sha256": "13ebe9c367224dcb1d644161c1290cebfba34039aa1514bab3f4cfeba7cf8acd"
+  },
+  {
+   "file": "com.github.gotify_12.apk",
+   "pkg": "com.github.gotify",
+   "activity": "com.github.gotify.init.InitializationActivity",
+   "version": "2.0.9",
+   "sha256": "7ae5547f998b44fd577a61fd8c4d83b82622aa34234824f59e77e91b9aeb03d8"
+  },
+  {
+   "file": "io.github.lonamiwebs.klooni_820.apk",
+   "pkg": "io.github.lonamiwebs.klooni",
+   "activity": "io.github.lonamiwebs.klooni.AndroidLauncher",
+   "version": "0.8.2",
+   "sha256": "f1ffee33445ead7dadf1e69d5d9df3114e4b439499ba0085b70f6e9367060ca5"
+  },
+  {
+   "file": "org.secuso.privacyfriendlypausinghealthily_7.apk",
+   "pkg": "org.secuso.privacyfriendlypausinghealthily",
+   "activity": "org.secuso.privacyfriendlypausinghealthily.activities.SplashActivity",
+   "version": "1.3",
+   "sha256": "28ff2e98da5c36fc0d99138ab89936d624825f5ffd48b687915e4010afcf6b19"
+  },
+  {
+   "file": "me.echeung.cdflabs_31.apk",
+   "pkg": "me.echeung.cdflabs",
+   "activity": "me.echeung.cdflabs.ui.activities.MainActivity",
+   "version": "3.3.0",
+   "sha256": "6545e737c669ff15af67f7a771d3b7652529165e3b3252ffd95b4d03ac73791c"
+  },
+  {
+   "file": "click.dummer.funphonepuppet_12.apk",
+   "pkg": "click.dummer.funphonepuppet",
+   "activity": "click.dummer.funphonepuppet.FaceActivity",
+   "version": "1.2",
+   "sha256": "ac76378433d956519e8e90660f36d2bcf255679159ffea6ec4da249551e7fd0c"
+  },
+  {
+   "file": "com.cleveroad.sample_1.apk",
+   "pkg": "com.cleveroad.sample",
+   "activity": "com.cleveroad.sample.MusicListActivity",
+   "version": "1.0",
+   "sha256": "eb201828366a155fcfea2766dafb3cdf09f5a13da10c1c32f2a600e5fa73c947"
+  },
+  {
+   "file": "com.fisheradelakin.interactivestory_1.apk",
+   "pkg": "com.fisheradelakin.interactivestory",
+   "activity": "com.fisheradelakin.interactivestory.ui.MainActivity",
+   "version": "1.0",
+   "sha256": "642edf6ae0db74dd48cdd473eb12810d36c4ccda4192d6c64f15c8201e1784d2"
+  },
+  {
+   "file": "ru.valle.btc_260.apk",
+   "pkg": "ru.valle.btc",
+   "activity": "ru.valle.btc.MainActivity",
+   "version": "2.6.0",
+   "sha256": "2c2c6b959b942b7eec3b0046d3747b4296dd96aa9a8526c04729d92482e5834e"
+  },
+  {
+   "file": "com.sduduzog.slimlauncher_41.apk",
+   "pkg": "com.sduduzog.slimlauncher",
+   "activity": "com.sduduzog.slimlauncher.MainActivity",
+   "version": "2.4.6",
+   "sha256": "1b30d4846aac64e7d3585ad0be3d3f871dccc41104a8814fa2d0fbd5c5bb37c3"
+  },
+  {
+   "file": "com.dev.xavier.tempusromanum_221.apk",
+   "pkg": "com.dev.xavier.tempusromanum",
+   "activity": "com.dev.xavier.tempusromanum.MainActivity",
+   "version": "2.2.1",
+   "sha256": "21ca38fca9817f4b332077e29daa0b715a0f9a0a34181b1d9b1d11f210b2fa7e"
+  },
+  {
+   "file": "de.markusfisch.android.shadereditor_52.apk",
+   "pkg": "de.markusfisch.android.shadereditor",
+   "activity": "de.markusfisch.android.shadereditor.activity.SplashActivity",
+   "version": "2.17.0",
+   "sha256": "ef3f196adb869724e1a65cc65d818860afefa5833704f339ea9fd335162118bf"
+  },
+  {
+   "file": "fr.tvbarthel.apps.simpleweatherforcast_8.apk",
+   "pkg": "fr.tvbarthel.apps.simpleweatherforcast",
+   "activity": "fr.tvbarthel.apps.simpleweatherforcast.MainActivity",
+   "version": "1.3.0",
+   "sha256": "a324198420917f929ec004f9bffbe9a917ebfc95f2c9f22c519f81412a43e5f1"
+  },
+  {
+   "file": "org.tmurakam.presentationtimer_3.apk",
+   "pkg": "org.tmurakam.presentationtimer",
+   "activity": "org.tmurakam.presentationtimer.MainActivity",
+   "version": "1.2",
+   "sha256": "5643401e2ca3f78e13c9d25629215f14c12a659632a31451461d90ddb6cc3d67"
+  },
+  {
+   "file": "de.tobiasbielefeld.solitaire_37.apk",
+   "pkg": "de.tobiasbielefeld.solitaire",
+   "activity": "de.tobiasbielefeld.solitaire.ui.GameSelector",
+   "version": "3.4",
+   "sha256": "80598f3ccf591073c8362eed2e1f8ef0c544cf48a6b708b42a63fd3eecac47fb"
+  },
+  {
+   "file": "io.github.gsantner.memetastic_65.apk",
+   "pkg": "io.github.gsantner.memetastic",
+   "activity": "net.gsantner.memetastic.activity.MainActivity",
+   "version": "1.6.4",
+   "sha256": "d3dd9dcb88d80a5b3def760f947876d4626160328f9f9e578a615f5175d0ef57"
+  },
+  {
+   "file": "com.eletac.tronwallet_37.apk",
+   "pkg": "com.eletac.tronwallet",
+   "activity": "com.eletac.tronwallet.MainActivity",
+   "version": "1.1.8.0",
+   "sha256": "94c2fc2f2116bc25c1b24486fcf9975afea9512354b38cf8f819556efe185471"
+  },
+  {
+   "file": "com.GTP.eveminer_19.apk",
+   "pkg": "com.GTP.eveminer",
+   "activity": "org.devfleet.android.minerhelper.LaunchActivity",
+   "version": "1.3",
+   "sha256": "68c61bf7620372687adb18e78bd449bb8506a55eab7daca651783f167569e04e"
+  },
+  {
+   "file": "sh.ftp.rocketninelabs.meditationassistant.opensource_158.apk",
+   "pkg": "sh.ftp.rocketninelabs.meditationassistant.opensource",
+   "activity": "sh.ftp.rocketninelabs.meditationassistant.MainActivity",
+   "version": "1.5.8",
+   "sha256": "85a12f379f47dc8da2c628f7d30474056107c4e6bd50dacda3f55a6cf067fab1"
+  },
+  {
+   "file": "tk.elevenk.dailybread_5.apk",
+   "pkg": "tk.elevenk.dailybread",
+   "activity": "tk.elevenk.dailybread.activity.LandingPage",
+   "version": "0.2",
+   "sha256": "9ebf7689c802b4f9759a4d9b073c1e197fca3336942edb88268e5e28f18f9cd5"
+  },
+  {
+   "file": "it.ecosw.dudo_20.apk",
+   "pkg": "it.ecosw.dudo",
+   "activity": "it.ecosw.dudo.DudoMainActivity",
+   "version": "0.7.1",
+   "sha256": "f2fe31ba2cb0cc75d65de8213a8af7a43696a599fb2964e64c9213f9e16faac5"
+  },
+  {
+   "file": "com.anthony.deepl.openl_6.apk",
+   "pkg": "com.anthony.deepl.openl",
+   "activity": "com.anthony.deepl.openl.view.translation.TranslationActivity",
+   "version": "2.1.0",
+   "sha256": "794bf5b057c469ff375a4821b35be8c16343281d5ce99f18ebceb7ab2fdde311"
+  },
+  {
+   "file": "org.birthdayadapter_19.apk",
+   "pkg": "org.birthdayadapter",
+   "activity": "org.birthdayadapter.ui.BaseActivity",
+   "version": "2.0",
+   "sha256": "46661149d8fcde60dd4e218b85cb29a5abc200c5d4e61ad83c81d27fdfe7a2d9"
+  },
+  {
+   "file": "com.corvettecole.gotosleep_57.apk",
+   "pkg": "com.corvettecole.gotosleep",
+   "activity": "com.corvettecole.gotosleep.MainActivity",
+   "version": "1.2.5.5",
+   "sha256": "ff6535294e5981d574f9cad864f43cb6e49cb2571573853788ed4075439e9590"
+  },
+  {
+   "file": "com.dkanada.chip_2.apk",
+   "pkg": "com.dkanada.chip",
+   "activity": "com.dkanada.chip.activities.MainActivity",
+   "version": "0.7.1",
+   "sha256": "6b5291ae1b19a7226b0bc4a9b2c86eaf2e6fd02846a33c9eddabace5ef89f8de"
+  },
+  {
+   "file": "click.dummer.yidkey_11.apk",
+   "pkg": "click.dummer.yidkey",
+   "activity": "click.dummer.yidkey.MainActivity",
+   "version": "1.1",
+   "sha256": "2c4327c4ee6d1199d0d2254333b18090d6d18caa665a05cd8ae1beef65543e5e"
+  },
+  {
+   "file": "za.co.lukestonehm.logicaldefence_20.apk",
+   "pkg": "za.co.lukestonehm.logicaldefence",
+   "activity": "za.co.lukestonehm.logicaldefence.MainActivity",
+   "version": "1.4.1",
+   "sha256": "1e4c77d8c9fa03b3a9c42360dc55468f378bbacadeaf694daea304fe1a2750f4"
+  },
+  {
+   "file": "de.chaosdorf.meteroid_33.apk",
+   "pkg": "de.chaosdorf.meteroid",
+   "activity": "de.chaosdorf.meteroid.MainActivity",
+   "version": "2.6.1",
+   "sha256": "c54bc6551d12b7e0b782d732313d64c8fd345cc1539abdfa0edef86f1cad9fda"
+  },
+  {
+   "file": "de.vanitasvitae.enigmandroid_18.apk",
+   "pkg": "de.vanitasvitae.enigmandroid",
+   "activity": "de.vanitasvitae.enigmandroid.MainActivity",
+   "version": "1.0.2-01.01.2019",
+   "sha256": "e2bf7fba77049e65dee9cf5062ace458f604fb7ddd9a14ed9301c0beefd6bc33"
+  },
+  {
+   "file": "info.aario.snotepad_2.apk",
+   "pkg": "info.aario.snotepad",
+   "activity": "info.aario.snotepad.MainActivity",
+   "version": "1.2.1",
+   "sha256": "b2d34d8317ff743b5e646ac9d7f7d2d3ab560599e071ee877693af45b211b985"
+  },
+  {
+   "file": "eu.pretix.pretixdroid_15.apk",
+   "pkg": "eu.pretix.pretixdroid",
+   "activity": "eu.pretix.pretixdroid.ui.MainActivity",
+   "version": "1.11.2",
+   "sha256": "834b1181380813206031f5af12c66d0cfba7c4f1daa0c798cc1541afd12e586a"
+  },
+  {
+   "file": "jackpal.androidterm_72.apk",
+   "pkg": "jackpal.androidterm",
+   "activity": "jackpal.androidterm.Term",
+   "version": "1.0.70-rebuild",
+   "sha256": "95095176ca3fa421102352ecaea0fffb6d13527db023967a7cfa280f7bc05cb5"
+  },
+  {
+   "file": "github.yaa110.piclice_2.apk",
+   "pkg": "github.yaa110.piclice",
+   "activity": "github.yaa110.piclice.MainActivity",
+   "version": "0.2",
+   "sha256": "9e5a056260430e11cfe0d73240e3257a6e2db81be960c3701d2589432192a2f4"
+  },
+  {
+   "file": "de.nulide.shiftcal_3.apk",
+   "pkg": "de.nulide.shiftcal",
+   "activity": "de.nulide.shiftcal.CalendarActivity",
+   "version": "1.2",
+   "sha256": "43831c120d18b1882bdfb6615b05d85bebf5ae045e10b9f94ad0cc78ed83a9b2"
+  },
+  {
+   "file": "de.naturalnet.mirwtfapp_9.apk",
+   "pkg": "de.naturalnet.mirwtfapp",
+   "activity": "de.naturalnet.mirwtfapp.MainActivity",
+   "version": "1.1.3",
+   "sha256": "3e72c5cf1443d342f9b2c34afb866a642dca6485f8567ed11235029ebb1ce4e5"
+  },
+  {
+   "file": "de.live.gdev.timetracker_23.apk",
+   "pkg": "de.live.gdev.timetracker",
+   "activity": "net.gsantner.webappwithlogin.activity.MainActivity",
+   "version": "1.3.10",
+   "sha256": "6a0ae9b2d19ba7d09a800999f3260e8099e49c0600143f3a89a25126156eeb2c"
+  },
+  {
+   "file": "de.christinecoenen.code.zapp_37.apk",
+   "pkg": "de.christinecoenen.code.zapp",
+   "activity": "de.christinecoenen.code.zapp.app.MainActivity",
+   "version": "3.2.0",
+   "sha256": "d1bd3426266ed104d34effdea31724ad8fb5e2fb4e5972b2c422a71734089882"
+  },
+  {
+   "file": "ch.bailu.aat_30.apk",
+   "pkg": "ch.bailu.aat",
+   "activity": "ch.bailu.aat.activities.MainActivity",
+   "version": "v1.17",
+   "sha256": "80b239cc6e79ef72d1cf52906e7462239d4bb1f2eeae477313e34b344e66b1ec"
+  }
+ ],
+ "dropped": [
+  {
+   "package": "org.schabi.svgredirect",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "de.msal.muzei.nationalgeographic",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "org.fitchfamily.android.wifi_backend",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "net.osmand.srtmPlugin.paid",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "com.anysoftkeyboard.languagepack.spain",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "org.epstudios.morbidmeter",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "com.anysoftkeyboard.languagepack.hebrew",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "hashengineering.groestlcoin.wallet",
+   "why": "no launcher activity"
+  },
+  {
+   "package": "com.simplemobiletools.gallery",
+   "why": "no launcher activity"
+  }
+ ]
+}

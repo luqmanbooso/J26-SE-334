@@ -65,10 +65,10 @@ def generate_findings_image():
             color="#34d399", fontsize=10, fontweight="bold", ha="right", fontfamily="sans-serif")
 
     kpis = [
-        ("INJECTED STRESSORS", f"{total_events} Events", "4 Pillars Compound Stress", "#0284c7", "#1e293b"),
+        ("INJECTED STRESSORS", f"{total_events} Events", "Recorded in the event log", "#0284c7", "#1e293b"),
         ("INJECTION LATENCY", lat_disp, "RQ1 Compliant (<100ms)" if rq1_ok else f"Mean {kpi.get('last_measured_latency_ms', 0.0):.1f}ms", "#10b981" if rq1_ok else "#f59e0b", "#1e293b"),
         ("ANALYZED FAILURES", f"{fail_cnt} Fatal/ANR", attr.get("failure_type", "0 Crashes Observed") if attr else "Clean Stability Sweep", "#ef4444" if fail_cnt else "#10b981", "#1e293b"),
-        ("ATTRIBUTION CONFIDENCE", conf_str, "Causal Window (±3.5s)", "#a855f7", "#1e293b"),
+        ("ATTRIBUTION CONFIDENCE", conf_str, "Rule-based score, 3.5 s window", "#a855f7", "#1e293b"),
     ]
 
     for idx, (title, val, sub, acc, bg) in enumerate(kpis):

@@ -19,10 +19,10 @@ C3_ROOT = Path(__file__).resolve().parents[1]
 FINDING_LABELS = {'component_overlap': 'Overlapping elements', 'text_truncation': 'Cut-off text',
                   'missing_component': 'Missing image or icon', 'data_binding_null': 'Placeholder text shown'}
 # HEART design tokens: the same values as THEME in heart_desktop_app.py, so this tab reads as part of the app.
-T = {'card': '#ffffff', 'box': '#f1f5f9', 'border': '#e2e8f0', 'heading': '#0f172a', 'body': '#334155', 'muted': '#64748b',
-     'primary': '#2563eb', 'primary_hover': '#1d4ed8', 'primary_light': '#eff6ff', 'primary_border': '#bfdbfe',
-     'success': '#059669', 'success_bg': '#ecfdf5', 'danger': '#dc2626', 'danger_bg': '#fef2f2',
-     'warning': '#d97706', 'warning_bg': '#fffbeb'}
+T = {'card': '#ffffff', 'box': '#f5f6fb', 'border': '#e8ecf5', 'heading': '#181c32', 'body': '#3f465e', 'muted': '#7e869e',
+     'primary': '#5b5ce6', 'primary_hover': '#4a4ad8', 'primary_light': '#efefff', 'primary_border': '#d6d4fc',
+     'success': '#059669', 'success_bg': '#ecfaf4', 'danger': '#dc2626', 'danger_bg': '#fdf0f2',
+     'warning': '#d97706', 'warning_bg': '#fff5ec'}
 FONT = 'Segoe UI'
 DECISION_COLORS = {'defect_detected': T['danger'], 'no_defect_detected': T['success'], 'inconclusive': T['warning']}
 DECISION_FILL = {'defect_detected': T['danger_bg'], 'no_defect_detected': T['success_bg'], 'inconclusive': T['warning_bg']}

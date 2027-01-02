@@ -1,0 +1,81 @@
+{
+  "limit_ms": 50.0,
+  "min_actions_per_s": 2.0,
+  "per_action": {
+    "calm/healthy": {
+      "n": 1000,
+      "mean_ms": 0.665,
+      "p95_ms": 0.995,
+      "max_ms": 2.41
+    },
+    "calm/slow": {
+      "n": 1000,
+      "mean_ms": 0.646,
+      "p95_ms": 1.153,
+      "max_ms": 4.819
+    },
+    "default/healthy": {
+      "n": 1000,
+      "mean_ms": 0.58,
+      "p95_ms": 1.009,
+      "max_ms": 1.945
+    },
+    "default/slow": {
+      "n": 1000,
+      "mean_ms": 0.869,
+      "p95_ms": 1.359,
+      "max_ms": 2.6
+    },
+    "in-motion/healthy": {
+      "n": 1000,
+      "mean_ms": 0.592,
+      "p95_ms": 0.959,
+      "max_ms": 2.241
+    },
+    "in-motion/slow": {
+      "n": 1000,
+      "mean_ms": 0.869,
+      "p95_ms": 1.657,
+      "max_ms": 6.341
+    },
+    "rushed/healthy": {
+      "n": 1000,
+      "mean_ms": 0.99,
+      "p95_ms": 3.054,
+      "max_ms": 9.652
+    },
+    "rushed/slow": {
+      "n": 1000,
+      "mean_ms": 1.03,
+      "p95_ms": 2.663,
+      "max_ms": 8.724
+    },
+    "tremor/healthy": {
+      "n": 1000,
+      "mean_ms": 0.634,
+      "p95_ms": 0.993,
+      "max_ms": 3.679
+    },
+    "tremor/slow": {
+      "n": 1000,
+      "mean_ms": 0.794,
+      "p95_ms": 1.292,
+      "max_ms": 2.319
+    }
+  },
+  "reading_a_screen": {
+    "n": 200,
+    "mean_ms": 18.58,
+    "p95_ms": 30.408,
+    "max_ms": 42.712
+  },
+  "worst_mean_ms": 19.61,
+  "worst_p95_ms": 33.462,
+  "engine_actions_per_s": 51.0,
+  "checks": {
+    "overhead_within_limit": true,
+    "rate_reached": true
+  },
+  "machine": "x86_64",
+  "note": "engine only; on a phone the app's reaction and adb take most of the time"
+}

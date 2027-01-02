@@ -63,6 +63,29 @@ class RotationalSpatialModel:
         sigma_mm = math.hypot(sigma_relative_mm, self.sigma_absolute_mm)
         return sigma_mm * self.px_per_mm
 
+    def axis_sigmas(self, width, height, stress):
+        """Spread in pixels along (u) and across (v) the approach, after stress."""
+        sigma_base = self.base_sigma(width, height)
+        # Split sigma_base across the two axes so that the resulting bivariate
+        # deviation SDxy = sqrt((sigma_u^2 + sigma_v^2)/2) equals sigma_base.
+        # Without this the anisotropy quietly shrinks the delivered spread below
+        # the calibrated value — it measured 22.8% low before EXP-03 caught it.
+        sigma_u = sigma_base * self.ANISOTROPY_NORM * self.coupling.factor(
+            stress, self.SENSITIVITY_ALONG)
+        sigma_v = (sigma_base * self.ANISOTROPY_NORM * self.aspect_ratio) * self.coupling.factor(
+            stress, self.SENSITIVITY_LATERAL)
+        return sigma_u, sigma_v
+
+    def delivered_sigma_mm(self, width, height, stress):
+        """Bivariate SDxy in mm that a touch at this stress is drawn with.
+
+        This is the same quantity Bi et al. report as sigma, so it can enter
+        their FFitts index of difficulty directly. At rest it equals
+        base_sigma; stress widens it through the shared coupling.
+        """
+        sigma_u, sigma_v = self.axis_sigmas(width, height, stress)
+        return math.sqrt((sigma_u ** 2 + sigma_v ** 2) / 2.0) / self.px_per_mm
+
     def calculate_approach_angle(self, prev_x, prev_y, target_x, target_y):
         """Angle theta (radians) of the vector from the previous touch to the target."""
         dx = target_x - prev_x
@@ -81,15 +104,7 @@ class RotationalSpatialModel:
         else:
             theta = math.pi / 4.0  # default bottom-right thumb reach
 
-        sigma_base = self.base_sigma(width, height)
-        # Split sigma_base across the two axes so that the resulting bivariate
-        # deviation SDxy = sqrt((sigma_u^2 + sigma_v^2)/2) equals sigma_base.
-        # Without this the anisotropy quietly shrinks the delivered spread below
-        # the calibrated value — it measured 22.8% low before EXP-03 caught it.
-        sigma_u = sigma_base * self.ANISOTROPY_NORM * self.coupling.factor(
-            stress, self.SENSITIVITY_ALONG)
-        sigma_v = (sigma_base * self.ANISOTROPY_NORM * self.aspect_ratio) * self.coupling.factor(
-            stress, self.SENSITIVITY_LATERAL)
+        sigma_u, sigma_v = self.axis_sigmas(width, height, stress)
 
         delta_u = self.rng.normal(0.0, sigma_u)
         delta_v = self.rng.normal(0.0, sigma_v)

@@ -185,6 +185,11 @@ Results:
   0.50 and 0.55, 89.7% at 0.60, 80.9% at 0.65, 63.2% at 0.70; false repair 0% at every
   threshold. Lexical: 100% to 0.50, 94.1% at 0.55 and 0.60, 73.5% at 0.65, 61.8% at 0.70.
 
+Metric reporting now includes in-scope/out-of-scope denominators, safe-refusal
+and unsafe-refusal-case rates, and marks threshold-sweep post-heal execution as
+`not_run`. The rates recorded above are historical results and have not been
+recomputed to add those fields; no new device or APK experiment was run.
+
 ## Experiment 5: healing on a real replay failure
 
 Input: the one `locator_not_found` from experiment 3 (`andror2-174`, step 0, `org.mozilla.focus:id/skip`).

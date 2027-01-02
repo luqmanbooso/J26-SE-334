@@ -1,0 +1,301 @@
+{
+  "device": "PHONE0001",
+  "model": "Xiaomi 23129RAA4G (Android 15)",
+  "timestamp": "2027-01-01T04:22:17Z",
+  "passed": 44,
+  "total": 45,
+  "skipped": 3,
+  "checks": [
+    {
+      "req": "SETUP",
+      "feature": "ADBClient attaches to real device",
+      "ok": true,
+      "evidence": "simulated=False device=PHONE0001"
+    },
+    {
+      "req": "SETUP",
+      "feature": "phone lets adb inject input (needed for swipes)",
+      "ok": true,
+      "evidence": "input allowed"
+    },
+    {
+      "req": "FR-C1-07",
+      "feature": "monitor: windowed samples in timeline",
+      "ok": true,
+      "evidence": "{'dialog_dismissed': False, 'effective_interval_sec': 8.097, 'windows': [{'frames_rendered': 218, 'jank_pct': 1.83, 'ui_delay_ms': 26.0, 'sample_cost_ms': 486.49}, {'frames_rendered': 547, 'jank_pct': 0.37, 'ui_delay_ms': 23.0, 'sample_cost_ms': 560.5}, {'frames_rendered': 405, 'jank_pct': 0.25, 'ui"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "offline (airplane on)",
+      "ok": true,
+      "evidence": "airplane_mode_on"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "wifi_only",
+      "ok": true,
+      "evidence": "wifi_on=1 mobile_data=0"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "wifi->mobile handover",
+      "ok": true,
+      "evidence": "wifi_on=0 mobile_data=1"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "latency +1200 ms through the phone's proxy",
+      "ok": true,
+      "evidence": "baseline=[('200', 0.008695, 2), ('200', 0.021274, 2), ('200', 0.00927, 2), ('200', 0.010639, 2), ('200', 0.011214, 2)] stressed=[('200', 1.211931, 2), ('200', 1.211664, 2), ('200', 1.211854, 2), ('200', 1.211775, 2), ('200', 1.210982, 2)]"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "latency cleared (after it was really attached)",
+      "ok": true,
+      "evidence": "null"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "bandwidth EDGE 250 kbit/s: 200 kB takes about 6.4 s",
+      "ok": true,
+      "evidence": "full=('200', 0.028147, 200000) edge=('200', 6.462431, 200000)"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "app traffic really goes through the chaos proxy",
+      "ok": true,
+      "evidence": "37 app connections in 12 s"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "packet loss 50% via proxy (some fail, some pass)",
+      "ok": true,
+      "evidence": "http_proxy=127.0.0.1:8899 codes=['204', '503', '503', '503', '503', '503', '503', '503', '503', '503', '503', '204']"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "DNS failure -> 502 on every request",
+      "ok": true,
+      "evidence": "['502', '502', '502']"
+    },
+    {
+      "req": "FR-C1-01",
+      "feature": "proxy detached when cleared",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU 85% target reached on device",
+      "ok": true,
+      "evidence": "baseline=22.5% stressed=94.1% plan={'full_workers': 6, 'duty_fraction': 0.8, 'cores': 8}"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU load still held after 65 s",
+      "ok": true,
+      "evidence": "busy=94.2% state=85"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU 40% target tracks (35-60% incl. baseline)",
+      "ok": false,
+      "evidence": "busy=66.6%"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "CPU cleared, no workers left",
+      "ok": true,
+      "evidence": "busy=37.4% (40% stage 66.6%, idle baseline 22.5%) workers=0 sentinel=gone"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "RAM 85% really allocated on device",
+      "ok": true,
+      "evidence": "MemAvailable 3577->1181 MB of 7601 MB (used 84.5%), C1 allocated=3008 MB, dd holders=47, stressor_reached=84.4%"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "RAM released on clear",
+      "ok": true,
+      "evidence": "MemAvailable back to 4263 MB"
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "trim level TRIM_MEMORY_RUNNING_LOW accepted",
+      "ok": true,
+      "evidence": "sent=RUNNING_LOW direct am check=\"Exception occurred while executing 'send-trim-memory':\\njava.lang.IllegalArgumentException: Unable to set a higher trim level than current level\\n\\tat com.android.server.am.ActivityManagerService.setProcessMemoryTrimLevel(ActivityManagerService.java:3570)\\n\\tat com."
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "battery 5% unplugged",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "thermal Critical (status 4)",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-02",
+      "feature": "disk I/O runs in background (non-blocking)",
+      "ok": true,
+      "evidence": "call=7ms dd_seen=1"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "incoming-call banner posted",
+      "ok": true,
+      "evidence": "tag=call_tag"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "SMS banner posted",
+      "ok": true,
+      "evidence": "matches 0->1"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "real call ringing / SMS in inbox",
+      "ok": null,
+      "skipped": true,
+      "evidence": "needs the emulator modem; a phone gets notification banners instead"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "app switch: leaves the screen, then returns",
+      "ok": true,
+      "evidence": "method=KEYCODE_HOME during=her t4346}\nFailed to write while dumping service activity: Broken pipe after=ngs t4435}\nFailed to write while dumping service activity: Broken pipe"
+    },
+    {
+      "req": "FR-C1-03",
+      "feature": "Doze force-idle",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "orientation landscape",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "dark theme",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "font scale 1.3",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "brightness 20",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "unsupported device locale is logged FAILED",
+      "ok": true,
+      "evidence": "SDK 35"
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "device locale ar-EG (RTL)",
+      "ok": null,
+      "skipped": true,
+      "evidence": "needs Android 16 (SDK 36); this device is SDK 35"
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "per-app locale de-DE",
+      "ok": true,
+      "evidence": "Locales for com.android.settings for user 0 are [de-DE]"
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "unsupported GPS spoofing is logged FAILED",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-04",
+      "feature": "GPS fix observed on device (Kandy)",
+      "ok": null,
+      "skipped": true,
+      "evidence": "needs an emulator; a phone requires a mock-location app"
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "armed profile: IMMEDIATE ran, step actions wait",
+      "ok": true,
+      "evidence": "armed=['PRE_INPUT', 'MID_TRANSACTION'] immediate=['APPLIED'] night='Night mode: yes' font=1.0 no_latency=True"
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "trigger_step(PRE_INPUT) -> font 1.3 only",
+      "ok": true,
+      "evidence": "[{'action': 'font_scale', 'params': {'scale': 1.3}, 'status': 'APPLIED', 'dispatch_ms': 169.78}]"
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "trigger_step(MID_TRANSACTION) -> +1500 ms latency",
+      "ok": true,
+      "evidence": "baseline=0ms stressed=1512ms dispatch=317.56ms"
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "named-step hook fires",
+      "ok": true,
+      "evidence": ""
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "timeline dispatches font/battery/locale",
+      "ok": true,
+      "evidence": "steps=3"
+    },
+    {
+      "req": "FR-C1-05",
+      "feature": "compound YAML profile: CPU+RAM+thermal+latency+loss/DNS on device",
+      "ok": true,
+      "evidence": "cpu=97.7% mem_used=78.2% latency=True proxy=127.0.0.1:8899 unapplied=None refused=None"
+    },
+    {
+      "req": "FR-C1-06",
+      "feature": "timestamped timeline",
+      "ok": true,
+      "evidence": "107 events"
+    },
+    {
+      "req": "FR-C1-06",
+      "feature": "attribution finds still-active network stressor",
+      "ok": true,
+      "evidence": "trigger=BANDWIDTH_PROFILE_SET conf=0.85 basis=active_stressor"
+    },
+    {
+      "req": "FR-C1-07",
+      "feature": "app telemetry fps/jank/p95/ANR/errors",
+      "ok": true,
+      "evidence": "{'app_alive': True, 'fps': 46.48, 'jank_pct': 22.54, 'ui_delay_ms': 200.0, 'anr_flag': False, 'error_count': 0}"
+    },
+    {
+      "req": "FR-C1-07",
+      "feature": "monitor flags killed app -> attributed to active stressor",
+      "ok": true,
+      "evidence": "alive_before=True flagged=1 failure=[{'id': 'MON_1', 'type': 'CRASH_LMK', 'description': 'App process not running (killed or crashed) during monitoring', 'component': 'com.android.settings', 'epoch_ms': 1798777324940}] trigger=LMK_MEMORY_PRESSURE basis=active_stressor"
+    },
+    {
+      "req": "RESET",
+      "feature": "reset_all restores the device's own settings",
+      "ok": true,
+      "evidence": "{'changed': {}, 'thermal_override': False, 'locale': None, 'app_locale': 'Locales for com.android.settings for user 0 are []', 'cpu_workers': '0', 'ram_holders': '0', 'mem_avail_mb': 4233, 'doze': 'ACTIVE', 'latency_clear': True}"
+    }
+  ]
+}

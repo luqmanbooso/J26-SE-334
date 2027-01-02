@@ -101,13 +101,14 @@ def check_structure():
 
 def check_gesture_stress():
     out = {}
-    dev, dur, early = {}, {}, {}
+    dev, dur, early, over = {}, {}, {}, {}
     for s in STRESS_LEVELS:
         runs = _synth(s)
         dev[s] = float(np.median([_chord_deviation(r["path"]) for r in runs]))
         full = [r for r in runs if not r["released_early"]]
         dur[s] = float(np.median([r["duration_s"] for r in full])) if full else None
         early[s] = float(np.mean([r["released_early"] for r in runs]))
+        over[s] = float(np.median([r["overshoot_fraction"] for r in full])) if full else None
     lo, hi = STRESS_LEVELS[0], STRESS_LEVELS[-1]
     return {
         "median_deviation_px": {str(s): round(dev[s], 2) for s in STRESS_LEVELS},
@@ -116,6 +117,8 @@ def check_gesture_stress():
         "duration_shortens_with_stress": dur[hi] < dur[lo],
         "early_release_rate": {str(s): round(early[s], 4) for s in STRESS_LEVELS},
         "early_release_rises_with_stress": early[hi] > early[lo],
+        "median_overshoot_fraction": {str(s): round(over[s], 4) for s in STRESS_LEVELS},
+        "overshoot_rises_with_stress": over[hi] > over[lo],
     }
 
 
@@ -203,6 +206,7 @@ def main():
         "gesture.deviation_rises_with_stress": gesture["deviation_rises_with_stress"],
         "gesture.duration_shortens_with_stress": gesture["duration_shortens_with_stress"],
         "gesture.early_release_rises_with_stress": gesture["early_release_rises_with_stress"],
+        "gesture.overshoot_rises_with_stress": gesture["overshoot_rises_with_stress"],
         "timing.hesitation_rises_with_stress": timing["hesitation_rises_with_stress"],
         "timing.gap_reads_as_pause": timing["gap_reads_as_pause"],
         "timing.rage_rises_with_stress": timing["rage_rises_with_stress"],

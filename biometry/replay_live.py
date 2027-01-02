@@ -21,23 +21,24 @@ import os
 import time
 
 from bridge.adb_bridge import ADBBridge
-from bridge.device import AdbDispatcher, foreground_activity, foreground_package
-from bridge.frame_probe import FrameProbe
-from bridge.oracle_client import OracleNotifier
+from bridge.checked_device import PhoneGone
+from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
+                           frame_probe, probe_conditions, screen_scale, warn_if_disturbed)
 from engine.controller import AdaptiveFeedbackController
+from engine.store import SHARED_STORE, save_run
 from engine.fingerprint import DEFAULT_MAX_DISTANCE, ahash
 from engine.replay import ReplayEngine
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import PROFILES, build_engine
+from models.profiles import STRENGTHS, build_engine, engine_conditions, persona_argument
 
 
 def main():
     ap = argparse.ArgumentParser(description="Replay a compiled traversal plan fast, as a persona.")
     ap.add_argument("--plan", required=True, help="the <out>_plan.json produced by a map run")
     ap.add_argument("--device", default=None, help="adb device serial")
-    ap.add_argument("--profile", default="default", choices=sorted(PROFILES),
-                    help="behaviour persona for the replay")
+    ap.add_argument("--profile", default="default", type=persona_argument,
+                    help="a persona from personas/, or the path of a persona YAML file")
     ap.add_argument("--static", action="store_true",
                     help="use a fixed stress level (--stress) instead of the adaptive source")
     ap.add_argument("--stress", type=float, default=0.9,
@@ -64,6 +65,11 @@ def main():
     ap.add_argument("--no-app-guard", dest="app_guard", action="store_false", default=True,
                     help="disable the pre-tap check that we are still in the app under test "
                          "(default on; ~60 ms/tap, stops a tap ever landing in another app)")
+    ap.add_argument("--baseline", default=None,
+                    help="healthy floors for this app, from calibrate_probe.py")
+    ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
+                    help="how hard stress bites: 'published' matches measured human "
+                         "stress, 'exaggerated' stresses the app (default)")
     ap.add_argument("--raw-taps", action="store_true",
                     help="dispatch the persona's imperfect (distorted) tap point instead of "
                          "snapping to the target — realistic but may miss and derail the walk")
@@ -74,10 +80,13 @@ def main():
     ap.add_argument("--launch-wait", type=float, default=2.5, help="seconds to wait after a (re)launch")
     ap.add_argument("--on-drift", choices=["relaunch", "stop", "skip"], default="relaunch",
                     help="what to do when the live screen no longer matches the plan")
+    ap.add_argument("--allow-risky", action="store_true",
+                    help="also press buttons that say they delete data or spend money "
+                         "(reset, delete, pay, ...); without this they are left alone")
     ap.add_argument("--max-resyncs", type=int, default=3)
-    ap.add_argument("--oracle-url", default=None,
-                    help="C3 Vision Oracle base URL (e.g. http://127.0.0.1:8003) for IF-C2-to-C3 triggers")
     ap.add_argument("--out", default="results/replay")
+    ap.add_argument("--store", nargs="?", const=str(SHARED_STORE), default=None,
+                    help="also save the run to the group's database (or the one named)")
     ap.add_argument("--no-report", dest="report", action="store_false", default=True)
     ap.add_argument("--no-stamp", dest="stamp", action="store_false", default=True,
                     help="write straight to --out and overwrite it. By default each run gets a "
@@ -102,36 +111,28 @@ def main():
           f"{len(plan.get('fingerprints', {}))} fingerprints, app {package}")
 
     bridge = ADBBridge(device_id=args.device)
+    warn_if_disturbed(bridge.device)
     px_per_mm = args.px_per_mm or plan.get("px_per_mm")
     if not px_per_mm:
-        out = bridge.device.shell("wm", "density")
-        dpi = next((float(t) for t in out.replace(":", " ").split()
-                    if t.replace(".", "", 1).isdigit()), None)
-        px_per_mm = (dpi / 25.4) if dpi else 16.0
+        px_per_mm = screen_scale(bridge.device) or 16.0
     print(f"[replay] px/mm = {px_per_mm:.2f}; persona = {args.profile}"
           f"{' static s=' + str(args.stress) if args.static else ''}")
 
-    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm)
+    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm,
+                                     strength=args.strength)
     if args.static:
         source = StaticStress(args.stress)
 
-    notify = None
-    if args.oracle_url:
-        notify = OracleNotifier(args.oracle_url,
-                                session_id=f"replay-{args.profile}-{args.seed}",
-                                device_serial=bridge.device_id,
-                                app_package=package,
-                                include_observation=True)
-        print(f"[replay] triggering C3 oracle at {notify.url}")
-
+    probe = frame_probe(bridge.device, package, args.baseline)
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=source,
-        probe=FrameProbe(bridge.device, package),
+        probe=probe,
         dispatch=AdbDispatcher(bridge),
-        notify=notify,
         run_id=f"replay-{'static' if args.static else args.profile}",
         persona_id=args.profile,
+        conditions={**engine_conditions(args.profile, args.strength, args.seed, simulator),
+                    **probe_conditions(probe, args.baseline)},
         # Land taps on their targets so the saved traversal is actually followed;
         # the timeline still records the persona's distorted aim + timing. Use
         # --raw-taps to dispatch the imperfect point (may miss and derail).
@@ -176,6 +177,8 @@ def main():
         relaunch=lambda: bridge.launch_package(package),
         set_text=bridge.set_text,
         raw_tap=lambda x, y: bridge.execute_tap(x, y),
+        raw_swipe=lambda path: bridge.execute_swipe(path, path[-1][2] / 1000.0),
+        dump=bridge.dump_ui_hierarchy,
         fingerprint_fn=lambda: ahash(bridge.device.screencap(as_pil=True)),
         current_package=lambda: foreground_package(bridge.device),
         current_activity=lambda: foreground_activity(bridge.device),
@@ -188,6 +191,7 @@ def main():
         launch_wait_s=args.launch_wait,
         max_resyncs=args.max_resyncs,
         on_drift=args.on_drift,
+        allow_risky=args.allow_risky,
         reporter=reporter,
     )
 
@@ -198,7 +202,7 @@ def main():
     log_path = f"{args.out}_replay.log"
     with open(log_path, "w", encoding="utf-8") as fh:
         fh.write("\n".join(result.log_lines) + "\n")
-    controller.timeline.write_json(f"{args.out}_timeline.json")
+    save_run(controller.timeline, args.out, package, args.store)
 
     # A reliability sidecar next to the timeline: build_report reads it to show a
     # banner when the run was disrupted, so a stuck/relaunched replay can never
@@ -208,13 +212,11 @@ def main():
     with open(rel_path, "w", encoding="utf-8") as fh:
         json.dump(rel, fh, indent=2)
 
-    print(f"\n[replay] {result.taps} taps, {result.backs} backs, {result.relaunches} relaunches, "
+    print(f"\n[replay] {result.taps} taps, {result.swipes} swipes, {result.backs} backs, {result.relaunches} relaunches, "
           f"{result.verified} verified, {result.drifts} drifts, {result.resyncs} resyncs "
-          f"in {elapsed:.1f}s ({elapsed / max(1, result.taps):.2f}s/tap)")
+          f"in {elapsed:.1f}s ({elapsed / max(1, result.taps + result.swipes):.2f}s/action)")
     print(f"[replay] stopped: {result.stop_reason}")
     print(f"[replay] reliability: {rel.get('level', '?').upper()} — {rel.get('message', '')}")
-    if notify is not None:
-        print(f"[replay] oracle triggers: sent={notify.sent} failed={notify.failed}")
     print(f"wrote {log_path}, {args.out}_timeline.json and {rel_path}")
 
     if controller.timeline.records:
@@ -231,7 +233,12 @@ def main():
                 print(f"wrote {rp}")
             except Exception as exc:
                 print(f"[replay] report skipped: {exc}")
+    if "stopped_early" in controller.timeline.conditions:
+        raise SystemExit(f"[replay] INCOMPLETE: {controller.timeline.conditions['stopped_early']}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PhoneGone as gone:
+        raise SystemExit(f"[replay] the phone was disconnected ({gone}); check the cable") from None

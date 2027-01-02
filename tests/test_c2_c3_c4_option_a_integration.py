@@ -23,8 +23,8 @@ import json
 import sys
 import tempfile
 import time
-from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import pytest
@@ -42,6 +42,7 @@ for candidate in (
         sys.path.insert(0, str(candidate))
 
 from bridge.oracle_client import OracleNotifier  # noqa: E402
+from engine.controller import ActionRecord  # noqa: E402
 from c4.c3_interface.inbox_client import InboxC3Client  # noqa: E402
 from c4.config import TargetAppConfig  # noqa: E402
 from c4.ingestion import TelemetryIngestionService  # noqa: E402
@@ -134,21 +135,17 @@ class SequencedOracleBackend(MockInferenceBackend):
         })
 
 
-@dataclass
-class C2ActionStub:
-    target_element_id: str
-    x: float
-    y: float
-    stress_s: float
-    gesture_type: str = "tap"
-    delay_s: float = 0.12
-    ui_delay_ms: float = 45.0
-    responded: bool = True
-    rage_taps: int = 0
-    hit_flag: bool = True
-    cognitive_state: str = "elevated"
-    contended: bool = False
-    error_px: float = 9.5
+def _action(target: str, x: float, y: float, stress: float, **extra) -> ActionRecord:
+    """A real C2 ActionRecord, so a change to C2's fields breaks this test."""
+    fields = dict(
+        t_ms=0.0, target_element_id=target, x=x, y=y, hit_flag=True, error_px=9.5,
+        delay_s=0.12, stress_s=stress, cognitive_state="elevated", ui_delay_ms=45.0,
+        responded=True, provocation=0.0, contended=False, signal="slow",
+        response_ms=45.0, started_epoch_ms=1_767_139_200_000,
+        completed_epoch_ms=1_767_139_200_120,
+    )
+    fields.update(extra)
+    return ActionRecord(**fields)
 
 
 class DeterministicSynthesisLLM:
@@ -196,13 +193,13 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
                 settle_ms=0,
                 device_serial="emulator-5554",
                 app_package="com.demo.shop",
-                include_observation=True,
             )
 
             actions = [
-                C2ActionStub("com.demo.shop:id/nav_services", 270.0, 2210.0, 0.35, gesture_type="tap"),
-                C2ActionStub("service_list_scroll", 540.0, 900.0, 0.62, gesture_type="swipe"),
-                C2ActionStub("Choose Service", 310.0, 620.0, 0.88, gesture_type="rage_burst", rage_taps=2),
+                _action("com.demo.shop:id/nav_services", 270.0, 2210.0, 0.35),
+                _action("service_list_scroll", 540.0, 1500.0, 0.62, gesture="swipe",
+                        end_x=540.0, end_y=900.0),
+                _action("Choose Service", 310.0, 620.0, 0.88, rage_taps=2),
             ]
 
             with (
@@ -233,8 +230,9 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
             cap3 = repo.get_capture_by_action(f"{session_id}-0003", session_id=session_id)
             assert cap3 is not None
             assert cap3.hierarchy_status == "available"  # 2.1s fresh dump was NOT discarded!
-            assert cap3.observation["gesture_type"] == "rage_burst"
-            assert cap3.observation["final_point"] == [310.0, 620.0]
+            assert cap3.observation["gesture_type"] == "tap"
+            assert cap3.observation["repeat_taps"] == 2
+            assert cap3.observation["final_point"] == {"x": 310.0, "y": 620.0}
 
             verdict3 = repo.get_verdict_by_capture(cap3.capture_id)
             assert verdict3 is not None
@@ -249,6 +247,15 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
             inbox_dir = root / "c4_inbox"
             trace_file = Path(c4_ho["latest_trace_path"])
             assert trace_file.is_file()
+
+            # C2's observation reaches C4's trace unchanged
+            steps = json.loads(trace_file.read_text(encoding="utf-8"))["steps"]
+            assert steps[1]["final_point"] == {"x": 540.0, "y": 900.0}  # where the swipe ended
+            assert steps[2]["hit"] is True
+            assert steps[2]["repeat_taps"] == 2
+            assert steps[2]["app_signal"] == "slow"
+            assert steps[2]["response_ms"] == 45.0
+            assert steps[2]["schema_version"] == cap3.observation["schema_version"]
 
             # --- Component 4 Real Ingestion + Sessionization + C3 Inbox Matching + Appium Synthesis ---
             report = TelemetryIngestionService().parse_file_report(trace_file, EventSource.TRACE)
@@ -291,3 +298,20 @@ def test_option_a_c2_to_c3_to_c4_end_to_end_trace_and_appium_synthesis():
             assert "data_binding_null" in llm.prompts[0]
     finally:
         svc.close()
+
+
+def test_trace_keeps_observation_keys_of_older_captures():
+    from vision_oracle.services.c4_handover import build_c4_trace_payload
+
+    legacy = {"gesture_type": "tap", "final_point": [10.0, 20.0], "hit_flag": False,
+              "rage_taps": 1, "ui_delay_ms": 300.0, "error_px": 12.0}
+    capture = SimpleNamespace(
+        capture_id="cap_1", session_id="s", action_id="s-0001", image_sha256="0" * 64,
+        artifact_path="x.png", app_package="com.demo.shop", device_serial="emulator-5554",
+        observation=legacy, action_completed_epoch_ms=1_767_139_200_000,
+        target_element_id="com.demo.shop:id/row", stress_level=0.5,
+        capture_completed_epoch_ms=1_767_139_201_000,
+    )
+    verdict = SimpleNamespace(session_id="s", primary_finding=None, findings=[], verdict_id="v1")
+    step = build_c4_trace_payload([capture], capture, verdict)["steps"][0]
+    assert {key: step[key] for key in legacy} == legacy

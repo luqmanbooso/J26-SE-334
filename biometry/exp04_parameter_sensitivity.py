@@ -1,12 +1,13 @@
 """EXP-04 — Parameter sensitivity: do the conclusions depend on alpha?
 
-Every other parameter in the engine is taken from published data. Alpha is not,
-and cannot be: it scales the *coupling* between cognitive state and physical
-input, which is the part of the model no prior work provides a value for. There
-is nothing to calibrate it against.
+Alpha scales the *coupling* between cognitive state and physical input, the
+part of the model no prior work builds. One published measurement anchors its
+size, the tap offset under induced stress in Sarsenbayeva et al. (2019), and
+that was social stress, not frustration with an app. The weights of urgency and
+distraction have no published anchor at all.
 
-So this experiment cannot validate alpha. What it can do is establish that the
-conclusions do not hinge on a lucky choice of it. Three checks:
+So this experiment cannot validate them. What it can do is establish that the
+conclusions do not hinge on a lucky choice. Five checks:
 
   A. At rest, alpha does nothing. It only ever acts through s, so every alpha
      must reproduce the EXP-03 calibration identically at s = 0. If it does not,
@@ -17,6 +18,13 @@ conclusions do not hinge on a lucky choice of it. Three checks:
 
   C. The adaptive-vs-static divergence survives the whole band. If the coupling
      only shows up at one hand-picked alpha, it is an artefact of that choice.
+
+  D. A bad app leaves every persona more stressed than a healthy one, however
+     urgency and distraction are weighted.
+
+  E. The "published" strength lands inside the measured rise in tap offset.
+     Also reported: how many taps a comparison needs before that rise can be
+     seen at all, which EXP-02 has to plan for.
 
 Runs offline, seeded. Writes figures and a summary to results/exp-04/.
 """
@@ -29,12 +37,13 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
-from models.cognitive import StaticStress  # noqa: E402
+from models.cognitive import TARGET_STRESS, CognitiveState, StaticStress  # noqa: E402
+from models.profiles import STRENGTHS, build_engine  # noqa: E402
 from simulation.simulator import BiometricSimulator  # noqa: E402
 
 OUT = "results/exp-04"
 SEED = 2026
-ALPHAS = [0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0]
+ALPHAS = [0.0, 0.05, 0.1, 0.2, 0.3, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 5.0]
 STRESSES = [0.0, 0.2, 0.4, 0.6, 0.8, 1.0]
 # Two targets, because miss rate is meaningless without a physical size. At
 # 16 px/mm these are 6.9 x 2.8 mm (a cramped control) and 20.8 x 10.6 mm (a real
@@ -43,6 +52,55 @@ TARGETS = {"small (2.8 mm)": dict(x=500.0, y=800.0, width=110.0, height=44.0),
            "realistic (10.6 mm)": dict(x=500.0, y=800.0, width=332.0, height=170.0)}
 TARGET = TARGETS["small (2.8 mm)"]
 N = 6000
+
+
+# Sarsenbayeva et al. (2019): mean tap offset under induced stress and in the
+# recovery after it, against baseline. 15.9 mm target, 17.01 px/mm phone.
+MEASURED_RISE = (0.057, 0.080)
+MEASURED_TARGET_PX, MEASURED_PX_PER_MM = 270.0, 17.01
+
+WEIGHTS = [0.0, 0.25, 0.5, 0.75, 1.0]
+BAD_APP = 0.578     # FrameProbe's provocation for a 2 s delay, default floors
+
+
+def offset_rise(alpha, n=20000):
+    """How much further off target a frustrated user lands than a calm one, and
+    how many taps per group a comparison needs to see it (two-sided 5%, 80%)."""
+    d = {}
+    for state in (CognitiveState.CALM, CognitiveState.FRUSTRATED):
+        sim = BiometricSimulator(alpha=alpha, seed=SEED, px_per_mm=MEASURED_PX_PER_MM)
+        d[state] = np.array([np.hypot(*sim.spatial_model.generate_touch(
+            0.0, 0.0, MEASURED_TARGET_PX, MEASURED_TARGET_PX, TARGET_STRESS[state])[:2])
+            for _ in range(n)])
+    calm, tense = d[CognitiveState.CALM], d[CognitiveState.FRUSTRATED]
+    gap = float(tense.mean() - calm.mean())
+    needed = None
+    if gap > 0:
+        needed = int(np.ceil((1.960 + 0.842) ** 2 * (calm.var() + tense.var()) / gap ** 2))
+    return gap / float(calm.mean()), needed
+
+
+def mean_stress(persona, provocation, w_urgency, w_distraction, seeds=60, actions=40):
+    """Average stress over a session, for one weighting of the dimensions."""
+    total = 0.0
+    for seed in range(seeds):
+        _, mind = build_engine(persona, seed=seed)
+        mind.WEIGHT_URGENCY, mind.WEIGHT_DISTRACTION = w_urgency, w_distraction
+        total += sum(mind.update(provocation) for _ in range(actions))
+    return total / (seeds * actions)
+
+
+def check_dimensions():
+    """D. Does any conclusion hang on the two assumed weights?"""
+    out = {}
+    for persona in ("default", "rushed", "in-motion"):
+        cells = {}
+        for wu in WEIGHTS:
+            for wd in WEIGHTS:
+                cells[f"{wu}/{wd}"] = [round(mean_stress(persona, p, wu, wd), 4)
+                                       for p in (0.0, BAD_APP)]
+        out[persona] = cells
+    return out
 
 
 def run(alpha, stress, n=N, seed=SEED, target=None):
@@ -76,10 +134,18 @@ def main():
         static_err = run(a, static.stress)[0]
         divergence[a] = adaptive_err - static_err
 
+    # --- E: where the one published measurement falls -------------------------
+    rises = {a: offset_rise(a) for a in ALPHAS}
+
+    # --- D: the weights of urgency and distraction ----------------------------
+    dimensions = check_dimensions()
+
     fig, (ax1, ax2, ax3) = plt.subplots(1, 3, figsize=(15, 4.4))
-    for a in ALPHAS:
+    # One hue from light to dark: 13 lines outrun any palette of distinct colours.
+    shades = plt.cm.viridis_r(np.linspace(0.08, 1.0, len(ALPHAS)))
+    for a, shade in zip(ALPHAS, shades):
         ax1.plot(STRESSES, [grid[a][s][0] for s in STRESSES], marker="o", ms=4,
-                 label=f"α={a}", lw=1.6)
+                 label=f"α={a}", lw=1.6, color=shade)
     ax1.set_xlabel("stress $s$"); ax1.set_ylabel("mean touch error (px)")
     ax1.set_title("A/B. Response across the alpha band", fontsize=11)
     ax1.grid(alpha=.3, ls="--"); ax1.legend(fontsize=7, ncol=2)
@@ -102,16 +168,27 @@ def main():
         "B_monotone_across_band": bool(monotone),
         "C_coupling_visible_above_zero_alpha": bool(
             all(divergence[a] > 0 for a in ALPHAS if a > 0) and abs(divergence[0.0]) < 0.5),
+        "D_bad_app_always_more_stressful_whatever_the_weights": bool(all(
+            bad > healthy for cells in dimensions.values()
+            for healthy, bad in cells.values())),
+        "E_published_strength_within_measured_rise": bool(
+            MEASURED_RISE[0] <= rises[STRENGTHS["published"]][0] <= MEASURED_RISE[1]),
     }
     summary = {
         "experiment": "EXP-04", "seed": SEED, "alphas": ALPHAS, "stresses": STRESSES,
-        "note": "alpha has no published value and cannot be calibrated; this tests "
-                "whether conclusions depend on the choice, not whether the value is right",
+        "note": "alpha has one published anchor, the tap offset in Sarsenbayeva et al. "
+                "(2019), measured under social stress; the weights of urgency and "
+                "distraction have none. This tests whether conclusions depend on the "
+                "choices, not whether the values are right",
         "mean_error_px": {str(a): {str(s): round(grid[a][s][0], 3) for s in STRESSES}
                           for a in ALPHAS},
         "miss_rate_pct": {str(a): {str(s): round(grid[a][s][1], 2) for s in STRESSES}
                           for a in ALPHAS},
         "spread_at_rest_px": round(rest_spread, 4),
+        "offset_rise_calm_to_frustrated": {str(a): round(r, 4) for a, (r, _) in rises.items()},
+        "taps_per_group_to_detect_it": {str(a): n for a, (_, n) in rises.items()},
+        "measured_offset_rise": MEASURED_RISE,
+        "mean_stress_healthy_vs_bad_app_by_weights_urgency/distraction": dimensions,
         "divergence_from_static_px": {str(a): round(v, 3) for a, v in divergence.items()},
         "verdicts": verdicts,
     }
@@ -123,7 +200,7 @@ def main():
     print("   α   " + "".join(f"{s:>9.1f}" for s in STRESSES) + "   miss@s=1")
     for a in ALPHAS:
         row = "".join(f"{grid[a][s][0]:>9.2f}" for s in STRESSES)
-        print(f"  {a:>4.1f} {row}   {grid[a][1.0][1]:>7.1f}%")
+        print(f"  {a:>4.2f} {row}   {grid[a][1.0][1]:>7.1f}%")
     print("\nmiss rate (%) at s=1, by physical target size")
     print("   α   " + "".join(f"{n:>22}" for n in TARGETS))
     miss_by_target = {}
@@ -133,7 +210,7 @@ def main():
             m = run(a, 1.0, target=t)[1]
             miss_by_target.setdefault(name, {})[a] = round(m, 2)
             cells.append(f"{m:>21.1f}%")
-        print(f"  {a:>4.1f} " + "".join(cells))
+        print(f"  {a:>4.2f} " + "".join(cells))
     print("   -> a cramped control misses often even at rest; a real dialer key does not.")
     print("      That gap IS the FFitts absolute floor, and it is why miss rate alone")
     print("      is a poor headline metric. Mean error is the one to quote.")
@@ -146,6 +223,15 @@ def main():
     print(f"B. error at s=1 monotone in alpha: {monotone}")
     print(f"C. adaptive-vs-static divergence positive for every alpha > 0: "
           f"{all(divergence[a] > 0 for a in ALPHAS if a > 0)}")
+    print("\nD. mean stress over a session, healthy app -> app with 2 s delays")
+    for persona, cells in dimensions.items():
+        used = cells["0.5/0.5"]
+        gaps = [bad - healthy for healthy, bad in cells.values()]
+        print(f"   {persona:<10} {used[0]:.2f} -> {used[1]:.2f} at the weights in use; "
+              f"rise {min(gaps):.2f} to {max(gaps):.2f} over all weights")
+    print("\nE. tap offset, calm -> frustrated (measured: +5.7% to +8.0%)")
+    for a, (rise, needed) in rises.items():
+        print(f"   alpha {a:<5} {rise:>+8.1%}   taps per group to detect it: {needed}")
     print("\nverdicts:")
     for k, v in verdicts.items():
         print(f"   {'PASS' if v else 'FAIL'}  {k}")

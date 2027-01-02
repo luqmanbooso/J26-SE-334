@@ -1,4 +1,4 @@
-"""Curated F-Droid (25-app) & Themis (52-bug) benchmark catalogs + paired t-test helper."""
+"""F-Droid app corpus, C1 stress scenarios and the paired t-test helper."""
 
 from __future__ import annotations
 
@@ -35,49 +35,65 @@ FDROID_CORPUS_25: List[Dict[str, str]] = [
 ]
 
 
-_THEMIS_APPS = [
-    ("AnkiDroid", "com.ichi2.anki", "SQLITE_DISK_LOCK", "battery_low"),
-    ("K-9 Mail", "com.fsck.k9", "SOCKET_TIMEOUT", "packet_loss"),
-    ("AntennaPod", "de.danoeh.antennapod", "CONCURRENT_MEDIA_RACE", "incoming_call"),
-    ("OpenTracks", "de.dennisguse.opentracks", "LMK_OOM_KILLED", "ram_pressure"),
-    ("LibreTube", "com.github.libretube", "ANR_THREAD_STARVATION", "thermal_critical"),
-    ("ownCloud", "com.owncloud.android", "NETWORK_HANDOFF_CRASH", "wifi_to_cellular"),
-    ("Nextcloud", "com.nextcloud.client", "CHUNK_UPLOAD_NPE", "dns_failure"),
-    ("NewPipe", "org.schabi.newpipe", "UI_ORIENTATION_RESET", "orientation_flip"),
-    ("OsmAnd~", "net.osmand.plus", "GPS_PROVIDER_NULL", "geo_jump"),
-    ("AFWall+", "dev.ukanth.ufirewall", "DOZE_WAKE_TIMEOUT", "doze_idle"),
-    ("WordPress", "org.wordpress.android", "STATE_SAVE_FRAGMENT_NPE", "app_background"),
-    ("Commons", "fr.free.nrw.commons", "FONT_SCALE_OVERFLOW", "accessibility_zoom"),
-    ("Amaze", "com.amaze.filemanager", "IO_BUFFER_STARVATION", "disk_io"),
+# Stress scenarios written by the C1 author: which stressor to try on which app, and the kind of
+# failure it is meant to provoke. They are hypotheses to test. They are NOT entries of the Themis
+# benchmark (Su et al., ESEC/FSE 2021); those are replayed by evaluation/themis_replay_experiment.py.
+STRESS_SCENARIOS: List[Dict[str, Any]] = [
+    {"id": f"SCN-{i:02d}", "app_name": name, "package": pkg, "bug_type": bug, "trigger": trig}
+    for i, (name, pkg, bug, trig) in enumerate([
+        ("AnkiDroid", "com.ichi2.anki", "SQLITE_DISK_LOCK", "battery_low"),
+        ("K-9 Mail", "com.fsck.k9", "SOCKET_TIMEOUT", "packet_loss"),
+        ("AntennaPod", "de.danoeh.antennapod", "CONCURRENT_MEDIA_RACE", "incoming_call"),
+        ("OpenTracks", "de.dennisguse.opentracks", "LMK_OOM_KILLED", "ram_pressure"),
+        ("LibreTube", "com.github.libretube", "ANR_THREAD_STARVATION", "thermal_critical"),
+        ("ownCloud", "com.owncloud.android", "NETWORK_HANDOFF_CRASH", "wifi_to_cellular"),
+        ("Nextcloud", "com.nextcloud.client", "CHUNK_UPLOAD_NPE", "dns_failure"),
+        ("NewPipe", "org.schabi.newpipe", "UI_ORIENTATION_RESET", "orientation_flip"),
+        ("OsmAnd~", "net.osmand.plus", "GPS_PROVIDER_NULL", "geo_jump"),
+        ("AFWall+", "dev.ukanth.ufirewall", "DOZE_WAKE_TIMEOUT", "doze_idle"),
+        ("WordPress", "org.wordpress.android", "STATE_SAVE_FRAGMENT_NPE", "app_background"),
+        ("Commons", "fr.free.nrw.commons", "FONT_SCALE_OVERFLOW", "accessibility_zoom"),
+        ("Amaze", "com.amaze.filemanager", "IO_BUFFER_STARVATION", "disk_io"),
+    ], start=1)
 ]
 
-THEMIS_FULL_CATALOG_52: List[Dict[str, Any]] = [
-    {
-        "id": f"THEMIS-{idx:02d}",
-        "app_name": app[0],
-        "package": app[1],
-        "bug_type": app[2],
-        "trigger": app[3],
-        "cohort": "Hao_et_al_2024_52_Dataset",
-    }
-    for idx, app in enumerate(
-        [_THEMIS_APPS[i % len(_THEMIS_APPS)] for i in range(52)],
-        start=1,
-    )
-]
+
+def _t_sf_two_sided(t: float, df: int) -> float:
+    """P(|T| >= t) for Student's t: the regularised incomplete beta I_x(df/2, 1/2), x = df/(df+t^2)."""
+    x = df / (df + t * t)
+    if x >= 1.0:
+        return 1.0
+    a, b = df / 2.0, 0.5
+    swap = x >= (a + 1.0) / (a + b + 2.0)          # the continued fraction converges fast below this
+    if swap:
+        a, b, x = b, a, 1.0 - x
+    front = math.exp(math.lgamma(a + b) - math.lgamma(a) - math.lgamma(b)
+                     + a * math.log(x) + b * math.log1p(-x)) / a
+    tiny = 1e-300
+    c, d = 1.0, 1.0 / max(tiny, 1.0 - (a + b) * x / (a + 1.0))
+    h = d
+    for m in range(1, 300):                        # Lentz's method
+        for num in (m * (b - m) * x / ((a + 2 * m - 1) * (a + 2 * m)),
+                    -(a + m) * (a + b + m) * x / ((a + 2 * m) * (a + 2 * m + 1))):
+            d = 1.0 / (1.0 + num * d or tiny)
+            c = 1.0 + num / c or tiny
+            h *= c * d
+        if abs(c * d - 1.0) < 1e-14:
+            break
+    p = front * h
+    return 1.0 - p if swap else p
 
 
 def paired_t_test(before: List[float], after: List[float]) -> Tuple[float, float]:
-    """Two-sided paired Student t-test using normal tail approximation for df >= 2."""
+    """Two-sided paired Student t-test: (|t|, p) with n - 1 degrees of freedom."""
     n = min(len(before), len(after))
     if n < 2:
         return 0.0, 1.0
     diffs = [float(b) - float(a) for a, b in zip(before[:n], after[:n])]
     mean_d = sum(diffs) / n
-    var_d = sum((d - mean_d) ** 2 for d in diffs) / max(1, n - 1)
-    std_d = math.sqrt(var_d)
-    if std_d == 0.0:
+    std_d = math.sqrt(sum((d - mean_d) ** 2 for d in diffs) / (n - 1))
+    if std_d == 0.0:   # t is undefined without spread; report "no evidence" rather than infinity
         return 0.0, 1.0
     t_stat = abs(mean_d) / (std_d / math.sqrt(n))
-    p_val = math.erfc(t_stat / math.sqrt(2.0))
+    p_val = _t_sf_two_sided(t_stat, n - 1)
     return round(t_stat, 3), float(f"{max(0.0, min(1.0, p_val)):.3e}")

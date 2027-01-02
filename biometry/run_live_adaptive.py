@@ -8,25 +8,33 @@ the device instead of a stub.
 
 By default the run *explores*: it taps every reachable target, follows
 navigations into new screens, and uses Android Back to climb out, exhausting
-the app recursively. `--sequential` restores the old behaviour of cycling the
-first screen's targets in place (kept for parity with the ablation harness).
+the app recursively. `--sequential` is quicker and draws no map: it taps the
+buttons of the page in front in turn and moves on when a tap opens another page.
 """
 import argparse
+import atexit
 import json
 import time
 
 from bridge.adb_bridge import ADBBridge
-from bridge.oracle_client import OracleNotifier
-from bridge.device import AdbDispatcher, foreground_activity, foreground_package
-from bridge.frame_probe import FrameProbe
+from bridge.checked_device import PhoneGone
+from bridge.freezer import AppFreezer, parse_actions
+from bridge.oracle_client import OracleNotifier, new_session_id
+from bridge.device import (AdbDispatcher, foreground_activity, foreground_package,
+                           frame_probe, probe_conditions, screen_scale, wait_until_usable,
+                           warn_if_disturbed)
 from bridge.hierarchy import (frame_signature, full_signature, parse_hierarchy,
                               structural_signature, tappable_targets)
+from engine.caution import leave_alone
 from engine.controller import AdaptiveFeedbackController
+from engine.cycle import PageCycle
+from engine.store import SHARED_STORE, save_run
 from engine.explorer import AppExplorer
 from engine.fingerprint import ahash
 from engine.visualise import plot_timeline
 from models.cognitive import StaticStress
-from models.profiles import PROFILES, build_engine
+from models.profiles import (STRENGTHS, build_engine, careful_engine, engine_conditions,
+                             get_profile, persona_argument)
 
 
 def main():
@@ -43,8 +51,13 @@ def main():
                     help="device scale; read from the device when omitted")
     ap.add_argument("--package", default=None,
                     help="app under test; read from the foreground window when omitted")
-    ap.add_argument("--profile", default="default", choices=sorted(PROFILES),
-                    help="named behaviour profile (IF-Orchestrator-to-C2)")
+    ap.add_argument("--profile", default="default", type=persona_argument,
+                    help="a persona from personas/, or the path of a persona YAML file")
+    ap.add_argument("--baseline", default=None,
+                    help="healthy floors for this app, from calibrate_probe.py")
+    ap.add_argument("--strength", default="exaggerated", choices=sorted(STRENGTHS),
+                    help="how hard stress bites: 'published' matches measured human "
+                         "stress, 'exaggerated' stresses the app (default)")
     ap.add_argument("--accurate", action="store_true",
                     help="MAP MODE: tap calmly and accurately regardless of --profile/--stress "
                          "so taps land and the whole app is discovered. Use this when the run's "
@@ -55,8 +68,10 @@ def main():
                          "when set, every completed action triggers a capture "
                          "(IF-C2-to-C3)")
     ap.add_argument("--sequential", action="store_true",
-                    help="legacy mode: cycle the initial screen's targets in "
-                         "place instead of exploring (parity with run_exp02)")
+                    help="quick mode without a map: tap the buttons of the page "
+                         "in front in turn instead of exploring")
+    ap.add_argument("--scroll-pages", type=int, default=5,
+                    help="how far down a list to scroll, in heights of the list; 0 = never")
     ap.add_argument("--max-depth", type=int, default=None,
                     help="deepest screen to descend to; omit for unlimited (default)")
     ap.add_argument("--signature", choices=["auto", "structural", "frame", "full"],
@@ -77,6 +92,9 @@ def main():
                          "cold-starts straight to home diverges from the plan at step 0.")
     ap.add_argument("--no-relaunch", action="store_true",
                     help="do not relaunch the app if Back leaves it; just stop")
+    ap.add_argument("--allow-risky", action="store_true",
+                    help="also press buttons that say they delete data or spend money "
+                         "(reset, delete, pay, ...); without this they are left alone")
     ap.add_argument("--max-relaunches", type=int, default=5,
                     help="how many times the app may be relaunched to continue")
     ap.add_argument("--fill-forms", action="store_true",
@@ -108,7 +126,14 @@ def main():
     ap.add_argument("--stay-grace", type=float, default=None,
                     help="seconds to wait before re-checking an apparent no-op tap "
                          "(default: max(1.0, 2*settle); raise it for a very slow app)")
+    ap.add_argument("--pause-app", default=None, metavar="ACTIONS", type=parse_actions,
+                    help="pause the app on purpose around these actions (e.g. 3-7) to "
+                         "demonstrate the loop; debug builds only, not for experiments")
+    ap.add_argument("--pause-s", type=float, default=2.6,
+                    help="how long the app stays paused after the touch (at most 4)")
     ap.add_argument("--out", default="results/live_run")
+    ap.add_argument("--store", nargs="?", const=str(SHARED_STORE), default=None,
+                    help="also save the run to the group's database (or the one named)")
     args = ap.parse_args()
 
     # Resolve speed knobs: explicit value wins, else the --fast preset, else normal.
@@ -119,19 +144,17 @@ def main():
     args.stable_interval = _pick(args.stable_interval, 0.2, 0.4)
 
     bridge = ADBBridge(device_id=args.device)
+    warn_if_disturbed(bridge.device)
 
     # The spatial model is calibrated in millimetres against published data, so
     # the pixel scale has to be this device's, not an assumed one. Android
     # reports density in dpi; 25.4 mm to the inch.
     px_per_mm = args.px_per_mm
     if px_per_mm is None:
-        out = bridge.device.shell("wm", "density")
-        dpi = next((float(tok) for tok in out.replace(":", " ").split()
-                    if tok.replace(".", "", 1).isdigit()), None)
-        if dpi is None:
+        px_per_mm = screen_scale(bridge.device)
+        if px_per_mm is None:
             raise SystemExit("could not read device density; pass --px-per-mm")
-        px_per_mm = dpi / 25.4
-        print(f"[live] device density {dpi:.0f} dpi -> {px_per_mm:.2f} px/mm")
+        print(f"[live] screen density {px_per_mm:.2f} px/mm")
 
     package = args.package or foreground_package(bridge.device)
     if not package:
@@ -155,72 +178,94 @@ def main():
         # Wait until the app under test is *itself* foreground AND has tappable
         # targets — not the launcher (foreground right after a pm clear, and it has
         # its own tappable icons) and not a bare splash with nothing to tap.
-        for _ in range(15):
-            if (foreground_package(bridge.device) == package
-                    and tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))):
-                break
-            time.sleep(1.0)
+        wait_until_usable(bridge, package)
         landed = foreground_package(bridge.device)
         if landed and landed != package:
             print(f"[live] warning: foreground is {landed}, not {package} "
                   f"(launch may have failed or the device is locked)")
 
-    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm)
+    simulator, source = build_engine(args.profile, seed=args.seed, px_per_mm=px_per_mm,
+                                     strength=args.strength)
     if args.static:
         source = StaticStress(args.stress)
     if args.accurate:
-        # Mapping must land its taps to discover the app, so ignore the persona
-        # entirely — both the cognitive stress (→ 0.0) *and* the profile's motor
-        # params (tremor etc.) → the default simulator. The plan stores clean
-        # target centres, so the chosen persona is re-applied later by
-        # replay_live.py, never baked into the map.
-        simulator, _ = build_engine("default", seed=args.seed, px_per_mm=px_per_mm)
-        source = StaticStress(0.0)
-        print("[live] accurate map mode: persona ignored, tapping calmly (stress 0.0, default motor)")
-    print(f"[live] behaviour profile: {args.profile}")
+        # A replay taps the centre of each mapped button, so the map has to
+        # record what the centre does. Even a calm hand lands beside it, and on a
+        # button that spans two tabs that opened the other one. The persona is
+        # applied later by replay_live.py, never baked into the map.
+        simulator, source = careful_engine(args.seed, px_per_mm), StaticStress(0.0)
+        print("[live] accurate map mode: persona ignored, one tap in the centre of each button")
+    persona = get_profile("default" if args.accurate else args.profile)
+    print(f"[live] behaviour profile: {args.profile}, stress strength: {args.strength}")
 
     notify = None
     if args.oracle_url:
         notify = OracleNotifier(args.oracle_url,
-                                session_id=f"live-{args.profile}-{args.seed}",
+                                session_id=new_session_id(f"live-{args.profile}-{args.seed}"),
                                 device_serial=bridge.device_id,
-                                app_package=package,
-                                include_observation=True)
+                                app_package=package)
         print(f"[live] triggering C3 oracle at {notify.url}")
 
+    probe = frame_probe(bridge.device, package, args.baseline)
+    dispatch, paused = AdbDispatcher(bridge), {}
+    if args.pause_app:
+        freezer = AppFreezer(bridge.device, package, args.pause_app, args.pause_s)
+        freezer.check()
+        atexit.register(freezer.release)     # also after Ctrl-C or a lost phone
+        probe, dispatch, paused = freezer.watch(probe), freezer.wrap(dispatch), freezer.conditions()
+        print(f"[live] DEMONSTRATION: the app is paused for {args.pause_s:g} s "
+              f"at actions {sorted(args.pause_app)}")
     controller = AdaptiveFeedbackController(
         simulator=simulator,
         cognitive=source,
-        probe=FrameProbe(bridge.device, package),
-        dispatch=AdbDispatcher(bridge),
+        probe=probe,
+        dispatch=dispatch,
         notify=notify,
+        land_taps=args.accurate,
         run_id=f"live-{'static' if args.static else 'adaptive'}",
         persona_id=args.profile,
+        conditions={**engine_conditions(persona, args.strength, args.seed, simulator),
+                    **probe_conditions(probe, args.baseline), **paused},
     )
 
-    def _row(index, state, stress_s, ui_delay_ms, hit, label, suffix=""):
-        ui = f"{ui_delay_ms:>7.1f}ms" if ui_delay_ms is not None else "  stalled"
+    def _row(index, state, stress_s, ui_delay_ms, hit, label, signal, suffix=""):
+        ui = f"{ui_delay_ms:>7.1f}ms" if ui_delay_ms is not None else f"{'-':>9}"
+        ui = f"{ui} {signal:<7}"
         print(f"  {index:>3} {state:<11} s={stress_s:.2f} ui={ui} "
-              f"{'hit' if hit else 'MISS'} {label:<30}{suffix}")
+              f"{'hit' if hit or args.accurate else 'MISS'} {label:<30}{suffix}")
 
     if args.sequential:
-        # Legacy control path: cycle the first screen's targets in place. Keeps
-        # byte-for-byte parity with the ablation harness (run_exp02) which does
-        # the same, so the two runs stay directly comparable.
-        targets = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
-        if not targets:
-            raise SystemExit("no tappable elements on the current screen")
-        # Cycling a fixed list "unlimited" times is meaningless, so legacy mode
-        # keeps a concrete count (the historical default when --actions is omitted).
+        # Quick path without a map: tap the buttons of the page in front. The
+        # ablation harness (run_exp02) does the same but goes back to its page.
+        def read_targets():
+            found = tappable_targets(parse_hierarchy(bridge.dump_ui_hierarchy()))
+            return found if args.allow_risky else leave_alone(found)[0]
+
+        def return_to_app():
+            bridge.launch_package(package)
+            wait_until_usable(bridge, package)
+
+        cycle = PageCycle(lambda: foreground_activity(bridge.device),
+                          read_targets, return_to_app, package)
+        # There is no end to reach here, so this mode always has a count.
         seq_actions = args.actions if args.actions is not None else 60
-        print(f"[live] sequential over {len(targets)} targets on screen "
-              f"({seq_actions} taps)")
+        print(f"[live] sequential over the page in front ({seq_actions} taps)")
+        ref_target = None
         for i in range(seq_actions):
-            target = targets[i % len(targets)]
-            record = controller.act(target.as_target())
+            try:
+                time.sleep(args.settle)     # a tap may only just be opening a page
+                target = cycle.next()
+                if target is None:
+                    controller.timeline.conditions["stopped_early"] = "a page without buttons"
+                    break
+                ref_target = ref_target or target.as_target()
+                record = controller.act(target.as_target())
+            except PhoneGone as gone:
+                controller.timeline.conditions["stopped_early"] = (
+                    f"the phone was disconnected ({gone})")
+                break
             _row(i, record.cognitive_state, record.stress_s, record.ui_delay_ms,
-                 record.hit_flag, target.element_id[:30])
-        ref_target = targets[0].as_target()
+                 record.hit_flag, target.element_id[:30], record.signal)
         title = "Live adaptive run"
     else:
         base_signature = {"auto": structural_signature,
@@ -230,7 +275,7 @@ def main():
 
         def reporter(index, label, record, event, depth):
             _row(index, record.cognitive_state, record.stress_s, record.ui_delay_ms,
-                 record.hit_flag, label, suffix=f"  d{depth} {event}")
+                 record.hit_flag, label, record.signal, suffix=f"  d{depth} {event}")
 
         explorer = AppExplorer(
             controller=controller,
@@ -260,6 +305,10 @@ def main():
             # ...and the foreground activity per tap, so replay can verify the
             # screen by activity name (robust, pixel-free) rather than a screenshot.
             activity=lambda: foreground_activity(bridge.device),
+            strategy=persona.exploration,
+            max_scroll_pages=args.scroll_pages,
+            allow_risky=args.allow_risky,
+            seed=args.seed,
         )
         print("[live] exploring "
               f"(actions={'unlimited' if args.actions is None else args.actions}, "
@@ -285,7 +334,7 @@ def main():
             "px_per_mm": px_per_mm,
             "map": {"profile": args.profile, "seed": args.seed,
                     "signature": args.signature, "stop_reason": result.stop_reason,
-                    "taps": result.actions},
+                    "taps": result.actions - result.swipes, "swipes": result.swipes},
             "fingerprints": result.fingerprints,
             "steps": result.plan,
         }
@@ -295,20 +344,29 @@ def main():
               f"({len(result.plan)} actions, {len(result.fingerprints)} fingerprints)")
 
         print(f"\n[explore] {result.screens_discovered} screens discovered, "
-              f"{result.screens_exhausted} exhausted, {result.actions} taps, "
+              f"{result.screens_exhausted} exhausted, "
+              f"{result.actions - result.swipes} taps, {result.swipes} swipes, "
               f"{result.navigations} navigations, {result.relaunches} relaunches")
         print(f"[explore] stopped: {result.stop_reason}")
+        if result.left_alone:
+            print("[explore] left alone (could change data or cost money): "
+                  + ", ".join(result.left_alone))
         print(f"wrote {log_path} and {args.out}_traversal.json")
         title = "Live adaptive run (recursive exploration)"
 
-    controller.timeline.write_json(f"{args.out}_timeline.json")
+    save_run(controller.timeline, args.out, package, args.store)
     if controller.timeline.records and ref_target is not None:
         plot_timeline(controller.timeline, ref_target,
                       path=f"{args.out}_timeline.png", title=title)
         print(f"wrote {args.out}_timeline.json and {args.out}_timeline.png")
     else:
         print(f"wrote {args.out}_timeline.json (no actions recorded; figure skipped)")
+    if "stopped_early" in controller.timeline.conditions:
+        raise SystemExit(f"[live] INCOMPLETE: {controller.timeline.conditions['stopped_early']}")
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except PhoneGone as gone:
+        raise SystemExit(f"[live] the phone was disconnected ({gone}); check the cable") from None

@@ -165,3 +165,19 @@ def test_timestamps_increase_monotonically():
     c.run([TARGET] * 10)
     stamps = [r.t_ms for r in c.timeline.records]
     assert stamps == sorted(stamps)
+
+
+# --- movement time reaches the timeline --------------------------------------
+
+def test_timeline_records_fitts_movement_inside_the_delay():
+    """First touch has no reach (intercept only); a reach to a far target costs more."""
+    from models.timing import TimingModel
+    far = {"id": "btn_far", "x": 100.0, "y": 200.0, "width": 160.0, "height": 70.0}
+    c, _, taps = build()
+    first = c.act(TARGET)
+    second = c.act(far)
+    assert first.movement_s == pytest.approx(TimingModel.FITTS_A_S, abs=1e-4)
+    assert second.movement_s > TimingModel.FITTS_A_S
+    # the movement is part of the wait before the tap, not added after it
+    assert second.delay_s >= second.movement_s + TimingModel.MIN_DELAY - 1e-3
+    assert taps[1][2] == second.delay_s

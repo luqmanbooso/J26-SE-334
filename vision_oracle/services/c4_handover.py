@@ -31,6 +31,23 @@ logger = logging.getLogger("vision_oracle.c4_handover")
 
 _RESOURCE_ID_RE = re.compile(r"^[a-zA-Z0-9_.]+:id/[a-zA-Z0-9_.-]+$|^id/[a-zA-Z0-9_.-]+$")
 
+# C2 observation fields copied onto each trace step. The first group is what C2's
+# OracleNotifier sends now; the second is its earlier naming, which captures
+# already stored in the database still use.
+_OBSERVATION_STEP_KEYS = (
+    "schema_version",
+    "final_point",  # {"x": ..., "y": ...} now, [x, y] in older captures
+    "hit",
+    "repeat_taps",
+    "cognitive_state",
+    "app_signal",
+    "response_ms",
+    "hit_flag",
+    "rage_taps",
+    "ui_delay_ms",
+    "error_px",
+)
+
 
 def _safe_slug(value: str) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_.-]+", "_", (value or "").strip())
@@ -189,16 +206,9 @@ def build_c4_trace_payload(
             step["stress_level"] = cap.stress_level
         if gesture_type:
             step["gesture_type"] = gesture_type
-        if obs.get("final_point") is not None:
-            step["final_point"] = obs.get("final_point")
-        if obs.get("ui_delay_ms") is not None:
-            step["ui_delay_ms"] = obs.get("ui_delay_ms")
-        if obs.get("hit_flag") is not None:
-            step["hit_flag"] = obs.get("hit_flag")
-        if obs.get("rage_taps") is not None:
-            step["rage_taps"] = obs.get("rage_taps")
-        if obs.get("error_px") is not None:
-            step["error_px"] = obs.get("error_px")
+        for key in _OBSERVATION_STEP_KEYS:
+            if obs.get(key) is not None:
+                step[key] = obs[key]
         steps.append(step)
 
     defect_type = primary.type if primary else "other_defect"
