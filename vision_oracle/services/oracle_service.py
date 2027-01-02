@@ -652,6 +652,7 @@ class OracleService:
         action_started_epoch_ms: Optional[int] = None,
         action_completed_epoch_ms: Optional[int] = None,
         observation: Optional[Dict[str, Any]] = None,
+        perturbation_event_ids: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Synchronously evaluates screen image and hierarchy via canonical AnalysisPipeline."""
         if isinstance(image_input, str):
@@ -702,6 +703,7 @@ class OracleService:
             action_started_epoch_ms=action_started_epoch_ms,
             action_completed_epoch_ms=action_completed_epoch_ms,
             observation=observation,
+            perturbation_event_ids=perturbation_event_ids,
         )
         self._repo.save_capture(bundle)
 
@@ -832,6 +834,7 @@ class OracleService:
         action_started_epoch_ms: Optional[int] = None,
         action_completed_epoch_ms: Optional[int] = None,
         observation: Optional[Dict[str, Any]] = None,
+        perturbation_event_ids: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Captures and evaluates screen from Android device via canonical AnalysisPipeline."""
         if device is None:
@@ -865,6 +868,7 @@ class OracleService:
             action_started_epoch_ms=action_started_epoch_ms,
             action_completed_epoch_ms=action_completed_epoch_ms,
             observation=observation,
+            perturbation_event_ids=perturbation_event_ids,
         )
         eval_res["oracle_result"]["metadata"]["device_serial"] = getattr(device, "serial", "unknown")
         eval_res["oracle_result"]["metadata"]["viewport_resolution"] = [

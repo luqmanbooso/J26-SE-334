@@ -209,6 +209,8 @@ def build_c4_trace_payload(
         for key in _OBSERVATION_STEP_KEYS:
             if obs.get(key) is not None:
                 step[key] = obs[key]
+        if cap.perturbation_event_ids:
+            step["perturbation_event_ids"] = cap.perturbation_event_ids
         steps.append(step)
 
     defect_type = primary.type if primary else "other_defect"
@@ -242,6 +244,12 @@ def build_c4_trace_payload(
             "confidence": primary.confidence if primary else None,
         },
     }
+    if failing_capture.perturbation_event_ids:
+        payload["failure"]["perturbation_event_ids"] = failing_capture.perturbation_event_ids
+        # C4 keeps only the message in its journey and its prompt
+        payload["failure"]["message"] += (
+            " Active C1 fault: " + "; ".join(failing_capture.perturbation_event_ids)
+        )
     if app_pkg:
         payload["app_package"] = app_pkg
     if device_serial:

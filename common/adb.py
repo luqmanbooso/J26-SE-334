@@ -249,6 +249,8 @@ class AdbDevice:
 
     # --- hierarchy, cached --------------------------------------------------
 
+    NULL_ROOT_TRIES = 5
+
     def dump_hierarchy(self, max_age_s: float = 0.0, max_retries: int = 2, backoff_s: float = 0.2) -> str:
         """Current UI hierarchy as XML text.
 
@@ -266,9 +268,15 @@ class AdbDevice:
         for attempt in range(max_retries + 1):
             try:
                 with DeviceLock(self.serial, self._lock_timeout):
-                    subprocess.run(self._argv(["shell", "uiautomator", "dump",
-                                               "/sdcard/window_dump.xml"]),
-                                   capture_output=True, text=True, timeout=60)
+                    # A dump can fail ("null root node") and leave the last screen's file
+                    # in place, so the old file goes first. Some phones (OnePlus 3T, Android 9)
+                    # fail most dumps at random; asking again at once is the cure.
+                    for _ in range(self.NULL_ROOT_TRIES):
+                        dump = subprocess.run(self._argv(["shell", "rm -f /sdcard/window_dump.xml; "
+                                                          "uiautomator dump /sdcard/window_dump.xml"]),
+                                              capture_output=True, text=True, timeout=60)
+                        if "null root node" not in f"{dump.stdout}{dump.stderr}":
+                            break
                     raw = subprocess.run(self._argv(["exec-out", "cat", "/sdcard/window_dump.xml"]),
                                          capture_output=True, text=True, errors="ignore",
                                          timeout=60).stdout
@@ -278,7 +286,7 @@ class AdbDevice:
                 if not match:
                     raise NoDeviceError(
                         f"no <hierarchy> element in the device dump from {self.serial!r} "
-                        f"(device disconnected or offline)"
+                        f"(the dump failed, or the device is disconnected or offline)"
                     )
                 xml = match.group(1).strip()
                 self._cache = (time.monotonic(), xml)

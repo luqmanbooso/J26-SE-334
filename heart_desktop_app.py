@@ -73,6 +73,8 @@ if RESULTS_DIR not in sys.path:
 BIOMETRY_DIR = os.path.join(ROOT_DIR, "biometry")
 if BIOMETRY_DIR not in sys.path:
     sys.path.insert(0, BIOMETRY_DIR)
+
+from common.perturbation import perturbation_id
 try:
     from simulation.simulator import BiometricSimulator  # type: ignore
     BIOMETRY_AVAILABLE = True
@@ -4652,6 +4654,7 @@ class HeartSimpleApp(ctk.CTk):
             plan = [key for key in chaos_profiles_keys for _ in range(taps_per_fault)]
             total_actions = len(plan)
             applied_profile = None
+            active_faults = []
             defects_found = []
             pipeline_records = []
 
@@ -4674,6 +4677,9 @@ class HeartSimpleApp(ctk.CTk):
                     if not self._wait_for_fault(events_before):
                         self._append_log(f"[PIPELINE WARN] C1 did not confirm '{prof_data.get('name')}' in time.")
                     applied_profile = chosen_profile_key
+                    active_faults = [] if "Clean Reset" in chosen_profile_key else [
+                        perturbation_id(e) for e in self.orchestrator.logger.events[events_before:]
+                        if e.get("action") == "PROFILE_APPLIED"]
                     if not self._e2e_pipeline_active:
                         break
 
@@ -4754,6 +4760,7 @@ class HeartSimpleApp(ctk.CTk):
                                 "app_signal": touch.signal,
                                 "response_ms": touch.response_ms,
                             },
+                            perturbation_event_ids=active_faults,
                         )
                         v2 = v_res.get("verdict_v2", {})
                         decision = v2.get("decision", "inconclusive")

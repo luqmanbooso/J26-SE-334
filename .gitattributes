@@ -1,2 +1,4 @@
 *.safetensors filter=lfs diff=lfs merge=lfs -text
 models/**/*.safetensors filter=lfs diff=lfs merge=lfs -text
+# read by checksum, so line endings must not change
+vision_oracle/notebooks/old/pp1/evidence_bundle.json -text

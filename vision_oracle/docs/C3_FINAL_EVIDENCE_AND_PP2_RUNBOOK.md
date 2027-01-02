@@ -86,7 +86,7 @@ What C3 adds, as a combination not found in the papers read so far: the defect i
 The live runs were made on the merge of `64a86f3`. The only later change on `develop` was C1's walkthrough page.
 
 ### Automated tests
-CPU only, with the `c4` package importable and no Android device attached.
+CPU only, with the `c4` package importable and no Android device attached. These are the counts for the merge above. After the changes for the phone run, `tests/` has 106 passed, C2 525, C3 291 and C4 252, with no failures. With a phone attached C1 skips 7 more tests by design (234 passed, 8 skipped).
 
 | Suite | Passed | Skipped |
 |---|---:|---:|
@@ -139,9 +139,29 @@ An earlier attempt the same day recorded the launcher instead of the Clock app a
 4. C3 wrote the verdict to `results/c4_inbox/` and the action trace to `results/c4_traces/`.
 5. `python -m c4 journeys --source trace` read the trace: 1 journey, 3 steps, nothing rejected. C4 matched the verdict by session.
 
+### Live C1 to C4 on a phone
+`evidence/26_live_closed_loop/run5/summary.json` (SHA-256 `56877642292940153b5153f94ffe28bbed4a1ffe10b3b091b65134c518f81d1b`). OnePlus 3T, Android 9, connected by USB, 2 January 2027. The app is `vision_oracle/demo_app`. **Its bug is planted:** a failed request shows "null" instead of the event details.
+
+C2 made 18 taps in three equal parts. C1 dropped all network requests in the second part only. C3 stored the fault name but its model saw only the screenshot, and the frozen model and the 0.70 threshold were unchanged. The app's own layout gave the true answer for each screen.
+
+| Part | Screens showing "null" | Caught by C3 | Clean screens | False alarms |
+|---|---:|---:|---:|---:|
+| No fault | 0 | 0 | 6 | 0 |
+| C1 network fault | 3 | 3 (0.998 each) | 3 | 0 |
+| Fault removed | 0 | 0 | 6 | 0 |
+
+- C3 wrote each defect to C4 with C1's fault name. `python -m c4 journeys` built a 10-step journey from the trace, and its failure message names the fault.
+- The element is approximate: C3 pointed to the "Venue" label, directly above the "null" value.
+- Time between screenshot and layout: 3.66 s median, 8.40 s maximum. This phone often refuses to return a layout and has to be asked again, so the demo waits up to 45 s instead of C2's usual 10 s.
+- C4's own hint list stayed empty. Its rules look only for words such as "timeout", not for C1's fault names.
+
+**Every run made that day:** `trial` and `run1` stopped before the first tap (phone locked, then USB disconnected). `run2` finished, but C3 and C2 were given the previous screen's layout on some taps, because a failed layout read returned the old file. Judged by its screenshots, C3 caught 4 of 4 "null" screens with no false alarms, but one element was wrong. That bug is fixed in `common/adb.py` with tests. `run3` stopped when the phone refused the layout three times. `run4` and `run5` finished with the same result: 3 of 3 caught, 0 false alarms on 15 clean screens.
+
+This shows the four components working together. It is one planted bug on two page designs, and the three "null" screens are the same page, so it is not an accuracy measurement.
+
 ### Not run
 - **Test generation with Qwen3.** Ollama is not installed on this machine. The automated test covers that step with a fixed reply in place of the model.
-- **A defect on a real running app**, and a run on a physical phone.
+- **A bug that was not planted**, in an app we did not write.
 
 ## 7. Limits to state openly
 
@@ -198,7 +218,17 @@ python -m c4 journeys --telemetry $trace.FullName --source trace --print
 ```
 Eight actions take about three minutes. Clock is expected to be clean, so show C4 with the saved trace from section 6.
 
-**C. Notebook**
+**C. All four components on a phone**
+
+Install the demo app once (`vision_oracle/demo_app/README.md`). Unlock the phone, turn on Do Not Disturb and keep it plugged in. Start C3 as in B, then:
+```powershell
+python vision_oracle/live_demo.py --serial <serial from adb devices> --out vision_oracle/results/live_demo
+$trace = Get-ChildItem vision_oracle\results\c4_traces\live-closed-loop-*_latest_trace.json | Sort-Object LastWriteTime | Select-Object -Last 1
+python -m c4 journeys --telemetry $trace.FullName --source trace --print
+```
+It takes three to four minutes; `--taps 2` is shorter. Say that the bug is planted. The fault is removed from the phone at the end. If the USB cable is pulled during the fault, run `adb shell settings put global http_proxy :0` after reconnecting, or the phone stays without internet.
+
+**D. Notebook**
 ```powershell
 code vision_oracle\notebooks\10_Live_Frozen_V4_Proof_Test.ipynb
 ```

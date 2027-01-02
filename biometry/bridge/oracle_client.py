@@ -41,7 +41,7 @@ class OracleNotifier:
 
     def __init__(self, base_url, session_id="live_session", settle_ms=200.0,
                  timeout_s=10.0, sleep=time.sleep, device_serial=None,
-                 app_package=None):
+                 app_package=None, active_faults=None):
         self.url = base_url.rstrip("/") + "/api/oracle/trigger"
         self.session_id = session_id
         self.settle_ms = settle_ms
@@ -49,6 +49,7 @@ class OracleNotifier:
         self.sleep = sleep
         self.device_serial = device_serial
         self.app_package = app_package
+        self.active_faults = active_faults    # returns the ids of the C1 faults in force now
         self.sent = 0
         self.failed = 0
         self._action_seq = 0
@@ -81,6 +82,8 @@ class OracleNotifier:
                 "response_ms": record.response_ms,
             },
         }
+        if self.active_faults is not None:
+            payload["perturbation_event_ids"] = list(self.active_faults())
         req = urllib.request.Request(
             self.url, data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type": "application/json"}, method="POST")
